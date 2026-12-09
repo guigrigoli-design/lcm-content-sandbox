@@ -12,6 +12,7 @@ function createInstallationIssuer({clientId,installationId,privateKey,request,cl
  if(typeof clientId!=="string"||!/^[A-Za-z0-9_]{1,100}$/.test(clientId)||!Number.isSafeInteger(installationId)||installationId<1||typeof request!=="function"||typeof clock!=="function")throw Error("Invalid App configuration");
  let key;try{key=createPrivateKey(privateKey);}catch{throw Error("Invalid App signing key");}
  if(key.asymmetricKeyType!=="rsa"||key.asymmetricKeyDetails?.modulusLength<2048)throw Error("RSA signing key required");
+ request=require("./sandbox-boundary.cjs").restrictTransport(request,{allowMint:true});
  const url="https://api.github.com/app/installations/"+installationId+"/access_tokens";
  async function mint(){
   try{
