@@ -1,0 +1,15 @@
+[
+  {
+    "title": {
+      "pt": "Notícia fictícia de homologação",
+      "en": "Synthetic test news",
+      "es": "Noticia ficticia de prueba"
+    },
+    "desc": {
+      "pt": "Registro artificial, sem conteúdo institucional.",
+      "en": "Artificial record, no institutional content.",
+      "es": "Registro artificial, sin contenido institucional."
+    },
+    "image": "sandbox-fixture.png"
+  }
+]
