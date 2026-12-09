@@ -38,7 +38,8 @@ async function openLocalJournal(connect){
  }catch{try{await db.close();}catch{}fail("LOCAL_JOURNAL_UNCONFIRMED");}
 }
 function createLocalExecutor({auth,githubRequest,localRequest,connect,app,loadAppKey,enableDraftWrites=false}={}){
- const verifySession=createAuthAdapter({...auth,url:AUTH,localFetch:restrictLocalAuth(localRequest)});
+ if(!auth||auth.url!==AUTH)fail("LOCAL_AUTH_DESTINATION_DENIED");
+ const verifySession=createAuthAdapter({...auth,localFetch:restrictLocalAuth(localRequest)});
  const reader=createGithubReader({request:githubRequest});
  const snapshot=async path=>{
   const s=await reader.readSnapshot(path),type=Object.keys(paths).find(k=>paths[k]===path);
@@ -47,7 +48,7 @@ function createLocalExecutor({auth,githubRequest,localRequest,connect,app,loadAp
  };
  const gate=createReviewGate({verifySession,readSnapshot:snapshot,readHead:reader.readHead});
  async function prepareInput({bearer,type}={}){
-  if(!Object.hasOwn(paths,type))fail("INVALID_SYNTHETIC_TYPE");
+  if(typeof type!=="string"||!Object.hasOwn(paths,type))fail("INVALID_SYNTHETIC_TYPE");
   // Auth precedes any remote read. Never emulate AAL2 with a local username.
   const a=await verifySession(bearer);if(!a)fail("FORBIDDEN");
   const s=await snapshot(paths[type]),rows=JSON.parse(JSON.stringify(s.rows));
