@@ -1,0 +1,49 @@
+{
+  "news": [
+    {
+      "title": {
+        "pt": "Notícia fictícia de homologação",
+        "en": "Synthetic test news",
+        "es": "Noticia ficticia de prueba"
+      },
+      "desc": {
+        "pt": "Registro artificial, sem conteúdo institucional.",
+        "en": "Artificial record, no institutional content.",
+        "es": "Registro artificial, sin contenido institucional."
+      },
+      "image": "sandbox-fixture.png"
+    }
+  ],
+  "events": [
+    {
+      "id": 1,
+      "active": true,
+      "day": "15",
+      "month": {
+        "pt": "Janeiro",
+        "en": "January",
+        "es": "Enero"
+      },
+      "type": {
+        "pt": "Teste",
+        "en": "Test",
+        "es": "Prueba"
+      },
+      "title": {
+        "pt": "Evento fictício",
+        "en": "Synthetic event",
+        "es": "Evento ficticio"
+      },
+      "desc": {
+        "pt": "Apenas homologação.",
+        "en": "Test only.",
+        "es": "Solo prueba."
+      },
+      "time": "10:00",
+      "material_link": "https://example.invalid/sandbox"
+    }
+  ],
+  "assets": [
+    "sandbox-fixture.png"
+  ]
+}
