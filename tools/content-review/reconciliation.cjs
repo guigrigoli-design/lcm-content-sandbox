@@ -8,6 +8,7 @@ const isSha=s=>typeof s==="string"&&SHA.test(s);
 const fail=()=>{throw Error("RECONCILIATION_UNCONFIRMED");};
 function createReadOnlyInspector({request,token}){
  if(typeof request!=="function"||typeof token!=="string"||!token||token.length>8192||/[\r\n]/.test(token))throw Error("Explicit read-only transport required");
+ request=require("./sandbox-boundary.cjs").restrictTransport(request);
  async function get(route,absent=false){
   const r=await request(API+route,{method:"GET",redirect:"error",signal:AbortSignal.timeout(15000),headers:{Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"LCM-reconciliation-readonly",Authorization:"Bearer "+token}});
   if(absent&&r.status===404)return null;
