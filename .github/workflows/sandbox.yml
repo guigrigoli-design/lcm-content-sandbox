@@ -1,0 +1,75 @@
+name: LCM sandbox isolated checks
+on:
+  push:
+    branches: ['dev/**']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  sandbox-core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify sandbox identity
+        run: |
+          test "$GITHUB_REPOSITORY" = "guigrigoli-design/lcm-content-sandbox"
+          test "$GITHUB_REPOSITORY_ID" = "1489289295"
+      - name: Run synthetic API and authorization tests
+        run: node --require ./tests/no-network.cjs --test tests/*.test.cjs
+  sandbox-journal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: disposable_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+      PGPASSWORD: disposable_ci_only
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify sandbox identity
+        run: |
+          test "$GITHUB_REPOSITORY" = "guigrigoli-design/lcm-content-sandbox"
+          test "$GITHUB_REPOSITORY_ID" = "1489289295"
+      - name: Validate durable journal, observer and human decisions
+        run: |
+          psql -v ON_ERROR_STOP=1 -c 'CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role; CREATE ROLE lcm_journal_writer NOLOGIN NOINHERIT; CREATE ROLE lcm_journal_reader NOLOGIN NOINHERIT; CREATE ROLE lcm_journal_decider NOLOGIN NOINHERIT;'
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/journal-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/content-review-journal.sql
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/journal-reader-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/content-review-journal-reader.sql
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/human-decisions-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/content-review-human-decisions.sql
+      - name: Repeat concurrent reservation tests
+        run: |
+          set -euo pipefail
+          for n in $(seq 1 20); do
+            digest="$(printf '%064x' "$n")"
+            sql="set session authorization lcm_journal_writer; select lcm_review_journal.reserve('$digest','11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222',repeat('c',40),'data_news.json','content-review/'||'$digest');"
+            psql -v ON_ERROR_STOP=1 -qAt -c "$sql" > "$RUNNER_TEMP/race1" &
+            first=$!
+            psql -v ON_ERROR_STOP=1 -qAt -c "$sql" > "$RUNNER_TEMP/race2" &
+            second=$!
+            wait "$first"
+            wait "$second"
+            test "$(sort "$RUNNER_TEMP/race1" "$RUNNER_TEMP/race2" | tr -d '\n')" = ft
+            test "$(psql -qAt -c "select count(*) from lcm_review_journal.events where digest='$digest'")" = 1
+          done
