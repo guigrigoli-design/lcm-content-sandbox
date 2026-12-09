@@ -22,6 +22,7 @@ function actor(a){
 }
 function createGithubWriter({request,installationToken}){
  if(typeof request!=="function"||!validToken(installationToken))throw Error("Explicit trusted transport and installation token required");
+ request=require("./sandbox-boundary.cjs").restrictTransport(request,{allowWrite:true});
  async function call(method,route,body){
   const r=await request(API+route,{method,headers:{Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"LCM-content-review","Content-Type":"application/json",Authorization:"Bearer "+installationToken},redirect:"error",signal:AbortSignal.timeout(15000),...(body?{body:JSON.stringify(body)}:{})});
   if(!r.ok||!r.body)fail("GITHUB_OPERATION_UNCONFIRMED");
