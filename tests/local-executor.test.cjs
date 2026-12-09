@@ -64,3 +64,11 @@ test("local Auth transport blocks hosted endpoints, alternate routes and redirec
  for(const url of ["https://example.supabase.co/auth/v1/user","http://localhost:54321/auth/v1/user","http://127.0.0.1:54321/auth/v1/admin/users","http://127.0.0.1:54321/rest/v1/profiles"])await assert.rejects(send(url));
  await send("http://127.0.0.1:54321/auth/v1/user",{redirect:"follow"});assert.equal(calls.length,1);assert.equal(calls[0][1].redirect,"error");
 });
+
+test("CLI accepts only explicit synthetic commands, never reads bearer before confirmation",async()=>{
+ const {parseArgs,runCommand}=require("../tools/content-review/local-command.cjs");
+ for(const args of [["merge","news"],["submit","news"],["preview","news","secret"],["preview","arbitrary"]])assert.throws(()=>parseArgs(args));
+ let reads=0;const f=setup(),deps={executor:f.executor,getBearer:async()=>{reads++;return bearer;},confirm:async()=>"no"};
+ const p=await runCommand(["preview","news"],deps);assert.equal(reads,1);
+ await assert.rejects(runCommand(["submit","news",p.digest],deps),{message:"OPERATOR_CONFIRMATION_REQUIRED"});assert.equal(reads,1);assert.equal(f.keys(),0);
+});
