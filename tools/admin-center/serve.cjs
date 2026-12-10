@@ -5,6 +5,7 @@ const routes=new Map([
  ["/",["text/html; charset=utf-8",path.join(admin,"index.html")]],
  ["/admin.css",["text/css; charset=utf-8",path.join(admin,"admin.css")]],
  ["/admin-editor.js",["text/javascript; charset=utf-8",path.join(admin,"editor.js")]],
+ ["/transfer-preview.js",["text/javascript; charset=utf-8",path.join(admin,"transfer-preview.js")]],
  ["/admin-model.js",["text/javascript; charset=utf-8",path.join(admin,"model.cjs")]],
  ["/admin-fixtures.js",["text/javascript; charset=utf-8",path.join(admin,"fixtures.js")]],
  ["/safety.js",["text/javascript; charset=utf-8",path.join(tools,"../js/content-safety.js")]],

@@ -1,0 +1,2 @@
+ # 03E.6 — interface e histórico candidato
+Interface local sintética prepara proposta isolada dos dois arquivos sem mutar inventário, exporta relatório não executável, exige domínio, funções trilíngues e fotografia. Invalida prévia quando campos ou rascunhos mudam. SQL candidato registra evidência de proposta (não admissão efetivada) em schema privado sem acesso direto do writer ou API. Persistência ainda não conectada a serviço real; executor multi-arquivo, reconciliação e política de retenção permanecem pendentes. Nenhum dado real, credencial ou serviço hospedado alterado.

@@ -11,7 +11,7 @@
   join_date:"Ingresso (AAAA-MM-DD)",description:"Descrição",image:"Imagem autorizada",desc:"Descrição",active:"Evento ativo",day:"Dia",month:"Mês",time:"Horário",material_link:"Link do material"};
  const langs={pt:"Português",en:"English",es:"Español"};
  const editable=id=>app.sections.includes(id)&&!app.readOnly.includes(id);
- let section="intro",index=0,dirty=false;
+ let section="intro",index=0,dirty=false,admission=null;
  function node(tag,txt){const e=document.createElement(tag);if(txt!==undefined)e.textContent=String(txt);return e;}
  function status(msg,error=false){$("status").textContent=msg;$("status").className=error?"error":"ok";}
  function select(values,value,placeholder){
@@ -113,7 +113,7 @@
   $("total").textContent=Object.entries(inv.counts).map(([k,v])=>(titles[k]||k)+": "+v).join(" · ");
  }
  function review(){
-  const diff=app.changes();
+  const diff=app.changes();if(dirty||diff.length){admission=null;$("admission-export").disabled=true;$("admission-result").textContent="";}
   $("revision").textContent=diff.length+" alteração(ões) no rascunho"+(dirty?" · formulário não aplicado":"");
   $("changes").replaceChildren();
   for(const d of diff)$("changes").append(node("li",titles[d.section]+" · "+(d.language?langs[d.language]:"#"+(d.index+1))+
@@ -121,6 +121,14 @@
   $("export").disabled=dirty||!diff.length;
  }
  function confirmDiscard(){return !dirty||window.confirm("Descartar alterações não aplicadas do formulário?");}
+ function admissionForm(){
+  const wrap=$("admission-wrap"),form=$("admission-form");wrap.hidden=section!=="ic.students"||index<0||!app.select("ic.students")[index];
+  $("admission-result").textContent="";$("admission-export").disabled=true;admission=null;form.reset();
+  if(wrap.hidden)return;
+  const student=app.select("ic.students")[index];$("admission-student").textContent=student.name;
+  $("admission-photo").replaceChildren(new Option("Selecione fotografia autorizada",""));for(const photo of app.assets().members)$("admission-photo").add(new Option(photo,photo));
+  if(app.assets().members.includes(student.photo))$("admission-photo").value=student.photo;
+ }
  function render(){
   const ro=!editable(section),intro=section==="intro",gov=section==="governance";
   for(const b of document.querySelectorAll("[data-section]"))b.setAttribute("aria-current",String(b.dataset.section===section));
@@ -133,7 +141,7 @@
   $("read-only").textContent=gov?"Relatórios sintéticos exigem revisão humana. Não existe autenticação, convite, escrita remota ou publicação.":"Notícias e eventos são somente leitura nesta fase; não possuem editor integrado homologado.";
   dirty=false;if(!intro&&!gov&&editable(section))index=Math.max(-1,Math.min(index,app.select(section).length-1));
   if(intro)index=0;
-  fields();if(!intro&&!gov)list();if(!gov)preview();inventory();review();status("");
+  fields();if(!intro&&!gov)list();if(!gov)preview();inventory();review();admissionForm();status("");
  }
  for(const b of document.querySelectorAll("[data-section]"))b.addEventListener("click",()=>{
   if(b.dataset.section===section||!confirmDiscard())return;section=b.dataset.section;index=0;for(const id of ["query","domain-filter","year-filter"])$(id).value="";render();$("section-name").focus();
@@ -154,7 +162,7 @@
   }catch{status("Registro inválido. Confira campos, traduções, domínio, data e referências autorizadas.",true);}
  });
  $("new").addEventListener("click",()=>{
-  if(!confirmDiscard())return;index=-1;dirty=false;fields();list();preview();review();status("");
+  if(!confirmDiscard())return;index=-1;dirty=false;fields();list();preview();review();admissionForm();status("");
  });
  $("reset").addEventListener("click",()=>{
   if(window.confirm("Restaurar esta seção ao conteúdo fictício original?")){
@@ -175,6 +183,17 @@
    status("Relatório sintético exportado. Nenhuma escrita remota.");
   }catch{status("Não existem alterações válidas para exportar.",true);}
  });
+ $("admission-form").addEventListener("input",()=>{admission=null;$("admission-export").disabled=true;$("admission-result").textContent="";});
+ $("admission-form").addEventListener("submit",event=>{
+  event.preventDefault();admission=null;$("admission-export").disabled=true;
+  try{
+   if(dirty||app.changes().length)throw Error("APPLY_OR_RESET");
+   const student=app.select("ic.students")[index];
+   admission=LCMTransferPreview.prepareTransfer({data:app.snapshot(),assets:app.assets(),index,studentSnapshot:LCMTransferPreview.studentSnapshot(student),domain_id:Number($("admission-domain").value),role:{pt:$("admission-pt").value,en:$("admission-en").value,es:$("admission-es").value},photo:$("admission-photo").value});
+   $("admission-result").textContent="Proposta sintética: alunos "+admission.counts.studentsBefore+" → "+admission.counts.studentsAfter+"; pesquisadores "+admission.counts.researchersBefore+" → "+admission.counts.researchersAfter+". Nenhuma alteração aplicada.";$("admission-export").disabled=false;
+  }catch{$("admission-result").textContent="Proposta não preparada. Confira domínio, função, fotografia, duplicidades e descarte os demais rascunhos.";} 
+ });
+ $("admission-export").addEventListener("click",()=>{if(!admission||dirty||app.changes().length)return;const blob=new Blob([JSON.stringify({...admission,syntheticOnly:true,kind:"ic-admission-browser-preview-v1"},null,2)+"\n"],{type:"application/json"}),url=URL.createObjectURL(blob),a=node("a");a.href=url;a.download="lcm-admissao-sintetica.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
  window.addEventListener("beforeunload",event=>{if(dirty||app.changes().length){event.preventDefault();event.returnValue="";}});
  render();
 })();
