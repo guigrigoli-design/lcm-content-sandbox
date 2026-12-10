@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LCM — Central administrativa | sandbox</title><link rel="stylesheet" href="/admin.css">
+<script defer src="/safety.js"></script>
+<script defer src="/academic-model.js"></script><script defer src="/members-model.js"></script>
+<script defer src="/structure-model.js"></script><script defer src="/ic-model.js"></script><script defer src="/intro-model.js"></script>
+<script defer src="/academic-fixtures.js"></script><script defer src="/members-fixtures.js"></script>
+<script defer src="/structure-fixtures.js"></script><script defer src="/ic-fixtures.js"></script><script defer src="/intro-fixtures.js"></script>
+<script defer src="/admin-fixtures.js"></script><script defer src="/admin-model.js"></script><script defer src="/admin-editor.js"></script>
+</head><body>
+<header><p class="eyebrow">LABORATÓRIO DE CIÊNCIAS MILITARES · SANDBOX ISOLADO</p>
+<h1>Central administrativa</h1><p>Protótipo integrado 03D.6 — dados exclusivamente fictícios, sem autenticação ou publicação</p></header>
+<div class="shell">
+<nav class="sidebar" aria-label="Seções da central">
+<h2>Conteúdo institucional</h2>
+<button type="button" data-section="intro">Apresentação</button>
+<button type="button" data-section="news">Notícias · somente leitura</button>
+<button type="button" data-section="events">Eventos · somente leitura</button>
+<h2>Gestão acadêmica</h2>
+<button type="button" data-section="researchers">Pesquisadores</button>
+<button type="button" data-section="coordinators">Coordenadores</button>
+<button type="button" data-section="emeriti">Eméritos</button>
+<button type="button" data-section="domains_info">Domínios oficiais</button>
+<button type="button" data-section="publications">Publicações</button>
+<button type="button" data-section="theses">Teses e trabalhos</button>
+<button type="button" data-section="ic.coords">Orientadores de IC</button>
+<button type="button" data-section="ic.docs">Documentação de IC</button>
+<button type="button" data-section="ic.students">Pesquisadores (alunos)</button>
+<h2>Revisão e segurança</h2><button type="button" data-section="governance">Governança</button>
+</nav>
+<main>
+<p class="notice">Esta ferramenta não está conectada ao site institucional, a contas de usuários ou a dados de produção. Os rascunhos são mantidos somente na memória da página e desaparecem ao fechá-la.</p>
+<section aria-labelledby="inventory-title"><h2 id="inventory-title">Inventário consolidado</h2><ul id="inventory"></ul>
+<p id="total" class="counts"></p></section>
+<h2 id="section-name">Apresentação institucional</h2><p id="read-only" hidden></p>
+<div class="work">
+<section id="records-wrap"><h3>Registros</h3><label id="query-wrap">Buscar registros<input id="query" type="search" placeholder="Buscar no conjunto"></label>
+<p id="record-count" role="status"></p><ul id="records"></ul><button id="new" type="button" class="secondary">Adicionar registro</button></section>
+<section id="editor-wrap"><h3>Rascunho</h3><form id="editor"><div id="fields"></div><button type="submit">Aplicar ao rascunho</button></form>
+<button id="reset" type="button" class="secondary">Descartar alterações desta seção</button></section>
+<section id="preview-wrap"><h3>Prévia textual</h3>
+<label>Idioma da prévia<select id="language"><option value="pt">Português</option><option value="en">English</option><option value="es">Español</option></select></label>
+<div id="preview" class="preview" aria-live="polite"></div></section>
+</div><p id="status" role="status" aria-live="polite"></p>
+<section class="review"><h2>Propostas de alteração</h2><p id="revision" role="status"></p>
+<ul id="changes"></ul><button id="export" type="button" disabled>Exportar relatório de revisão JSON</button>
+<button id="reset-all" class="secondary" type="button">Descartar todos os rascunhos</button>
+<p class="notice-small">Relatório não executável. Nenhuma alteração é enviada ao GitHub, ao Supabase ou ao site. A revisão independente e a autorização formal continuam obrigatórias.</p>
+</section></main></div></body></html>

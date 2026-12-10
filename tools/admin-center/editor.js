@@ -1,0 +1,168 @@
+"use strict";
+(()=>{
+ const $=id=>document.getElementById(id),app=LCMAdmin.createCenter(LCMAdminFixtures);
+ const titles={intro:"Apresentação institucional",news:"Notícias",events:"Eventos",researchers:"Pesquisadores",
+  coordinators:"Coordenadores",emeriti:"Eméritos",domains_info:"Três domínios",publications:"Publicações",
+  theses:"Teses e trabalhos","ic.coords":"Orientadores de IC","ic.docs":"Documentação de IC",
+  "ic.students":"Pesquisadores (alunos)",governance:"Governança"};
+ const labels={domain_id:"Domínio",name:"Nome",role:"Função",bio:"Biografia",lattes:"Referência Lattes",
+  photo:"Fotografia",title:"Título",authors:"Autores",journal:"Periódico",year:"Ano",link:"Link HTTPS",
+  type:"Tipo",researcher:"Pesquisador",file_link:"Link do trabalho",date:"Data (AAAA-MM-DD)",
+  join_date:"Ingresso (AAAA-MM-DD)",description:"Descrição",image:"Imagem autorizada"};
+ const langs={pt:"Português",en:"English",es:"Español"};
+ const editable=id=>app.sections.includes(id)&&!app.readOnly.includes(id);
+ let section="intro",index=0,dirty=false;
+ function node(tag,txt){const e=document.createElement(tag);if(txt!==undefined)e.textContent=String(txt);return e;}
+ function status(msg,error=false){$("status").textContent=msg;$("status").className=error?"error":"ok";}
+ function select(values,value,placeholder){
+  const s=node("select");if(placeholder)s.add(new Option(placeholder,""));
+  for(const v of values)s.add(new Option(typeof v==="number"?LCMAdmin.DOMAIN_TITLES[v].pt:v,String(v)));
+  s.value=value===undefined||value===null?"":String(value);return s;
+ }
+ function field(key,value,lang){
+  const wrap=node("label",labels[key]||"Apresentação");let el;
+  if(key==="domain_id")el=select([1,2,3],value,value===undefined?"Selecione explicitamente o domínio":null);
+  else if(key==="type")el=select(["Tese","Dissertação","TCC"],value,value===undefined?"Selecione o tipo":null);
+  else if(key==="photo"||key==="image"){
+   const a=app.assets();const all=key==="image"?a.domains:section.startsWith("ic.")?a.ic:a.members;
+   el=select([...new Set([...(value?[value]:[]),...all])],value);
+  }else{
+   el=node(lang||["bio","description"].includes(key)?"textarea":"input");el.value=value??"";
+   el.maxLength=key==="year"?4:key==="name"?300:12000;
+   if(key==="year")el.inputMode="numeric";
+   if(key==="date"||key==="join_date")el.placeholder="AAAA-MM-DD";
+  }
+  el.required=true;el.dataset.field=key;if(lang)el.dataset.language=lang;
+  wrap.append(el);return wrap;
+ }
+ function readValue(key,lang){
+  const selector='[data-field="'+key+'"]'+(lang?'[data-language="'+lang+'"]':':not([data-language])');
+  const el=$("fields").querySelector(selector);if(!el)throw Error("MISSING_FIELD");
+  if(key==="domain_id")return el.value?Number(el.value):null;
+  if(key==="year"&&section!=="publications")return /^\d{4}$/.test(el.value)?Number(el.value):el.value;
+  return el.value;
+ }
+ function read(){
+  if(section==="intro")return Object.fromEntries(Object.keys(langs).map(l=>[l,readValue("intro",l)]));
+  const out={};
+  for(const k of LCMAdmin.FIELDS[section]){
+   out[k]=["role","bio","description"].includes(k)?
+    Object.fromEntries(Object.keys(langs).map(l=>[l,readValue(k,l)])):readValue(k);
+  }
+  return out;
+ }
+ function name(row){return row?.name||row?.title?.pt||row?.title||"Novo registro";}
+ function list(){
+  const rows=app.select(section),q=$("query").value.normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("pt-BR");
+  $("records").replaceChildren();if(!Array.isArray(rows))return;
+  let shown=0;rows.forEach((r,i)=>{
+   const corpus=JSON.stringify(r).normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("pt-BR");
+   if(q&&!corpus.includes(q))return;shown++;
+   const li=node("li"),b=node("button",name(r));b.type="button";b.className="record";
+   b.setAttribute("aria-current",String(i===index));
+   b.addEventListener("click",()=>{if(confirmDiscard()){index=i;render();}});
+   li.append(b);$("records").append(li);
+  });$("record-count").textContent=shown+" de "+rows.length+" registro(s)";
+ }
+ function fields(){
+  $("fields").replaceChildren();
+  if(!editable(section))return;
+  if(section==="intro"){
+   const texts=app.readIntro();
+   for(const l of Object.keys(langs)){
+    const fs=node("fieldset"),legend=node("legend",langs[l]);fs.append(legend);
+    fs.append(field("intro",texts[l],l));$("fields").append(fs);
+   }return;
+  }
+  const row=app.select(section)[index]||{};
+  if(section==="domains_info")$("fields").append(node("p",LCMAdmin.DOMAIN_TITLES[row.id]?.pt+" — identificador e título imutáveis"));
+  if(section==="coordinators"&&index>=0)$("fields").append(node("p","Ordem: "+row.order+" (não editável)"));
+  if(["publications","theses"].includes(section)&&index>=0)$("fields").append(node("p","Downloads históricos: "+row.downloads+" (não editável)"));
+  for(const k of LCMAdmin.FIELDS[section]){
+   if(["role","bio","description"].includes(k)){
+    for(const l of Object.keys(langs)){const fs=node("fieldset");fs.append(node("legend",langs[l]));fs.append(field(k,row[k]?.[l],l));$("fields").append(fs);}
+   }else $("fields").append(field(k,row[k]));
+  }
+ }
+ function preview(){
+  $("preview").replaceChildren();const l=$("language").value;
+  if(section==="intro"){
+   const t=$("fields").querySelector('[data-field="intro"][data-language="'+l+'"]');
+   const p=node("p",t?.value||"");p.className="multiline";p.lang=l;$("preview").append(p);return;
+  }
+  const r=editable(section)?read():app.select(section)[index];if(!r)return;
+  $("preview").append(node("h3",name(r)));
+  const metadata=[r.year,r.join_date||r.date,r.journal,r.authors,r.researcher];
+  if(r.domain_id)metadata.push(LCMAdmin.DOMAIN_TITLES[r.domain_id]?.[l]);
+  $("preview").append(node("p",metadata.filter(Boolean).join(" · ")));
+  for(const k of ["role","bio","description"])if(r[k])$("preview").append(node("p",r[k][l]||""));
+  if(section==="domains_info")$("preview").append(node("p",LCMAdmin.DOMAIN_TITLES[r.id]?.[l]));
+ }
+ function inventory(){
+  const inv=app.inventory();$("inventory").replaceChildren();
+  for(const d of inv.domains)$("inventory").append(node("li",d.title.pt+": "+d.researchers+" pesquisadores, "+d.publications+" publicações, "+d.students+" alunos"));
+  $("total").textContent=Object.entries(inv.counts).map(([k,v])=>(titles[k]||k)+": "+v).join(" · ");
+ }
+ function review(){
+  const diff=app.changes();
+  $("revision").textContent=diff.length+" alteração(ões) no rascunho"+(dirty?" · formulário não aplicado":"");
+  $("changes").replaceChildren();
+  for(const d of diff)$("changes").append(node("li",titles[d.section]+" · "+(d.language?langs[d.language]:"#"+(d.index+1))+
+   " · "+(d.operation==="append"?"Inclusão":"Edição")+" ("+d.fields.join(", ")+")"));
+  $("export").disabled=dirty||!diff.length;
+ }
+ function confirmDiscard(){return !dirty||window.confirm("Descartar alterações não aplicadas do formulário?");}
+ function render(){
+  const ro=!editable(section),intro=section==="intro",gov=section==="governance";
+  for(const b of document.querySelectorAll("[data-section]"))b.setAttribute("aria-current",String(b.dataset.section===section));
+  $("section-name").textContent=titles[section];$("query-wrap").hidden=intro||gov;
+  $("records-wrap").hidden=intro||gov;$("editor-wrap").hidden=ro;
+  $("new").hidden=ro||intro||section==="domains_info";$("reset").hidden=ro;$("preview-wrap").hidden=gov;
+  $("read-only").hidden=!ro;
+  $("read-only").textContent=gov?"Relatórios sintéticos exigem revisão humana. Não existe autenticação, convite, escrita remota ou publicação.":"Notícias e eventos são somente leitura nesta fase; não possuem editor integrado homologado.";
+  dirty=false;if(!intro&&!gov&&editable(section))index=Math.max(-1,Math.min(index,app.select(section).length-1));
+  if(intro)index=0;
+  fields();if(!intro&&!gov)list();if(!gov)preview();inventory();review();status("");
+ }
+ for(const b of document.querySelectorAll("[data-section]"))b.addEventListener("click",()=>{
+  if(b.dataset.section===section||!confirmDiscard())return;section=b.dataset.section;index=0;render();
+ });
+ $("query").addEventListener("input",list);
+ $("language").addEventListener("change",preview);
+ $("editor").addEventListener("input",()=>{dirty=true;preview();review();});
+ $("editor").addEventListener("change",()=>{dirty=true;preview();review();});
+ $("editor").addEventListener("submit",e=>{
+  e.preventDefault();
+  try{
+   const row=read();
+   if(section==="intro")app.applyIntro(row);
+   else if(section==="domains_info")app.edit(section,app.select(section)[index].id,row);
+   else if(index<0){app.append(section,row);index=app.select(section).length-1;}
+   else app.edit(section,index,row);
+   render();status("Alteração aplicada ao rascunho em memória. Nada foi publicado.");
+  }catch{status("Registro inválido. Confira campos, traduções, domínio, data e referências autorizadas.",true);}
+ });
+ $("new").addEventListener("click",()=>{
+  if(!confirmDiscard())return;index=-1;dirty=false;fields();list();preview();review();status("");
+ });
+ $("reset").addEventListener("click",()=>{
+  if(window.confirm("Restaurar esta seção ao conteúdo fictício original?")){
+   app.reset(section);index=0;render();status("Seção restaurada.");
+  }
+ });
+ $("reset-all").addEventListener("click",()=>{
+  if(window.confirm("Descartar todos os rascunhos da central?")){
+   app.resetAll();section="intro";index=0;render();status("Todos os rascunhos restaurados.");
+  }
+ });
+ $("export").addEventListener("click",()=>{
+  if(dirty)return;
+  try{
+   const report=app.exportReview(),blob=new Blob([JSON.stringify(report,null,2)+"\n"],{type:"application/json"}),
+    url=URL.createObjectURL(blob),a=node("a");a.href=url;a.download="lcm-central-revisao-sintetica.json";
+   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   status("Relatório sintético exportado. Nenhuma escrita remota.");
+  }catch{status("Não existem alterações válidas para exportar.",true);}
+ });
+ render();
+})();
