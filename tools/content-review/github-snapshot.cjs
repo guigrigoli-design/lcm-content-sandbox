@@ -8,7 +8,7 @@ const manifest="scripts/public-assets.json",allowed=new Set([...Object.keys(PATH
 const fail=()=>{throw Error("SNAPSHOT_UNCONFIRMED");};
 const isSha=x=>typeof x==="string"&&SHA.test(x);
 function createSnapshotReader({request,token}){
- if(typeof request!=="function"||typeof token!=="string"||!/^ghs_[A-Za-z0-9_]{10,250}$/.test(token))throw Error("Explicit sandbox read credential required");
+ if(typeof request!=="function"||!require("./github-app.cjs").validToken(token))throw Error("Explicit sandbox read credential required");
  async function get(route){
   const response=await request(API+route,{method:"GET",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"LCM-snapshot","Authorization":"Bearer "+token}});
   if(response.status!==200||!response.body)fail();
