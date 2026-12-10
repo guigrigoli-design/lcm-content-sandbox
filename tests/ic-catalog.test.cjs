@@ -5,9 +5,11 @@ const make=()=>api.createIC(f),row=(b,i=0)=>JSON.parse(JSON.stringify(f.data[b][
 test("composite IC baseline and defensive copies; section update preserves both other sections",()=>{
  const c=make();assert.throws(()=>c.exportReview(),/NO_CHANGES/);c.list("coords")[0].name="external";c.update("coords",0,{...row("coords"),name:"Orientação revisada"});assert.equal(c.list("coords")[0].name,"Orientação revisada");assert.deepEqual(c.list("docs"),f.data.docs);assert.deepEqual(c.list("students"),f.data.students);assert.equal(f.data.coords[0].name,"Orientador sintético");
 });
-test("student domain is mandatory, exactly IDs 1–3, no legacy code or silent default",()=>{
- const c=make(),r=row("students");for(const p of [{domain_id:4},{domain_id:null},{domain_id:"2"},{subarea_id:2}])assert.throws(()=>c.append("students",{...r,...p}));
- const {domain_id,...missing}=r;assert.throws(()=>c.append("students",missing));c.append("students",{...r,domain_id:2});assert.equal(c.search("students","alfa","2026","2")[0].index,2);assert.equal(c.list("students").length,3);
+test("IC students have no domain; any classification field is rejected",()=>{
+ const c=make(),r=row("students");
+ for(const p of [{domain_id:1},{domain_id:2},{domain_id:3},{domain_id:null},{subarea_id:2}])assert.throws(()=>c.append("students",{...r,...p}));
+ c.append("students",{...r,name:"Aluno novo"});assert.equal(c.search("students","aluno novo","2026")[0].index,2);assert.equal(c.list("students").length,3);
+ assert.equal(Object.hasOwn(c.list("students")[2],"domain_id"),false);
 });
 test("real Gregorian dates and new year values; no arbitrary year-date equality assumption",()=>{
  for(const x of ["2024-02-29","2026-12-31"])assert.equal(api.validDate(x),true);
@@ -28,16 +30,15 @@ test("invalid translations, markup, account attributes, sections and index fail 
 });
 test("combined review reports all changed sections, preserves order, reset is section-specific",()=>{
  const c=make();c.update("coords",0,{...row("coords"),bio:{es:row("coords").bio.es,pt:row("coords").bio.pt,en:row("coords").bio.en}});assert.deepEqual(c.changes(),[]);
- c.append("docs",{...row("docs"),title:"Novo edital"});c.update("students",0,{...row("students"),domain_id:2});const x=c.exportReview();assert.equal(x.changes.length,2);assert.equal(x.syntheticOnly,true);assert.equal(x.requiresHumanReview,true);assert.deepEqual(x.proposedData.coords,f.data.coords);for(const k of ["path","baseSha","content","token","approval"])assert.equal(Object.hasOwn(x,k),false);x.proposedData.docs.length=0;assert.equal(c.list("docs").length,2);
+ c.append("docs",{...row("docs"),title:"Novo edital"});c.update("students",0,{...row("students"),name:"Aluno revisado"});const x=c.exportReview();assert.equal(x.changes.length,2);assert.equal(x.syntheticOnly,true);assert.equal(x.requiresHumanReview,true);assert.deepEqual(x.proposedData.coords,f.data.coords);for(const k of ["path","baseSha","content","token","approval"])assert.equal(Object.hasOwn(x,k),false);x.proposedData.docs.length=0;assert.equal(c.list("docs").length,2);
  c.reset("students");assert.equal(c.changes().length,1);c.reset("docs");assert.throws(()=>c.exportReview(),/NO_CHANGES/);
 });
-test("historical student migration needs every explicit domain, exact snapshot, no metadata loss",()=>{
- const data=JSON.parse(JSON.stringify(f.data));for(const r of data.students)delete r.domain_id;const p=migration.prepare(data);assert.deepEqual(p.assignments.map(x=>x.domain_id),[null,null]);assert.equal(safety.validate("ic",data),false);
- const plan={sourceDigest:p.sourceDigest,assignments:[{index:0,domain_id:3},{index:1,domain_id:1}]};const r=migration.migrate(data,plan);assert.deepEqual(r.proposedData.coords,data.coords);assert.deepEqual(r.proposedData.docs,data.docs);
- for(const [i,s] of r.proposedData.students.entries()){const {domain_id,...rest}=s;assert.deepEqual(rest,data.students[i]);assert.equal(domain_id,plan.assignments[i].domain_id);}
- assert.equal(safety.validate("ic",r.proposedData),true);
- for(const assignments of [p.assignments,[{index:0,domain_id:1}],[{index:0,domain_id:1},{index:0,domain_id:2}],[{index:0,domain_id:4},{index:1,domain_id:1}]])assert.throws(()=>migration.migrate(data,{...plan,assignments}));
- assert.throws(()=>migration.migrate({...data,students:[...data.students].reverse()},plan));
+test("institutional IC schema is already unclassified and needs no migration",()=>{
+ const data=JSON.parse(JSON.stringify(f.data));
+ assert.equal(safety.validate("ic",data),true);
+ assert.deepEqual(migration.verifyUnclassified(data),{kind:"lcm-ic-unclassified-review-v2",studentCount:2,requiresMigration:false,domainAssigned:false});
+ assert.throws(()=>migration.verifyUnclassified({...data,students:[{...data.students[0],domain_id:1}]}));
+ assert.equal(migration.migrate,undefined);
 });
 test("server restricts exact GET routes, Host and browser connections",()=>{
  const req=(url,method="GET",host="127.0.0.1:4187")=>{const headers={};let status=200,body;handler({url,method,headers:{host}},{setHeader:(k,v)=>headers[k]=v,writeHead:n=>status=n,end:b=>body=b});return {headers,status,body};};

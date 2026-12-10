@@ -59,6 +59,10 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
    await field("date").fill("2025-02-30");await apply();assert.match(await page.locator("#status").textContent(),/inválido/);
    page.once("dialog",d=>d.accept());await nav("ic.students");await nav("ic.docs");assert.equal(await field("date").inputValue(),date);
   });
+  await check("IC student has no domain field or domain filter",async()=>{
+   await nav("ic.students");assert.equal(await field("domain_id").count(),0);assert.equal(await page.locator("#domain-filter-wrap").isVisible(),false);
+   await field("name").fill("Aluno sintético revisado");await apply();assert.match(await page.locator("#status").textContent(),/aplicada/);
+  });
   await check("news and events edit drafts with translated preview",async()=>{
    await nav("news");assert.equal(await page.locator("#editor-wrap").isVisible(),true);
    await page.locator("#language").selectOption("en");assert.match(await page.locator("#preview h3").textContent(),/Synthetic test news/);
@@ -93,6 +97,6 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
    }
   });
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-  console.log("BROWSER_RESULT "+passed+"/11; JS errors 0; external requests 0");
+  console.log("BROWSER_RESULT "+passed+"/12; JS errors 0; external requests 0");
  }finally{if(browser)await browser.close();server.kill();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -5,7 +5,7 @@ else globalThis.LCMIC=factory(LCMContent);
 })(function(safety){
 "use strict";
 const LANGS=Object.freeze(["pt","en","es"]),PERSON=Object.freeze(["name","role","bio","lattes","photo"]);
-const FIELDS=Object.freeze({coords:PERSON,docs:Object.freeze(["title","year","date","link"]),students:Object.freeze(["domain_id","year","join_date",...PERSON])});
+const FIELDS=Object.freeze({coords:PERSON,docs:Object.freeze(["title","year","date","link"]),students:Object.freeze(["year","join_date",...PERSON])});
 const copy=x=>JSON.parse(JSON.stringify(x)),own=(x,k)=>Object.prototype.hasOwnProperty.call(x,k);
 const fold=x=>String(x).normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("pt-BR");
 function validDate(s){
@@ -30,15 +30,14 @@ function createIC({data,assets}){
    if((!prior||next.year!==prior.year)&&(!Number.isSafeInteger(next.year)||next.year<1900||next.year>2100))throw Error("INVALID_YEAR");
    if((!prior||next[dateField]!==prior[dateField])&&!validDate(next[dateField]))throw Error("INVALID_DATE");
   }
-  if(b==="students"&&!safety.DOMAIN_IDS.includes(next.domain_id))throw Error("INVALID_DOMAIN");
   return next;
  }
  function commit(b,rows){const next={...current,[b]:rows};if(!safety.validate("ic",next))throw Error("INVALID_CONTENT");current=copy(next);}
  function update(b,index,row){const rows=section(b);if(!Number.isSafeInteger(index)||index<0||index>=rows.length)throw Error("UNKNOWN_RECORD");const next=copy(rows);next[index]=checked(b,row,rows[index]);commit(b,next);}
  function append(b,row){const rows=section(b);commit(b,[...rows,checked(b,row,null)]);}
- function search(b,query="",year="",domain=""){const q=fold(query).trim();return section(b).flatMap((r,index)=>{
+ function search(b,query="",year=""){const q=fold(query).trim();return section(b).flatMap((r,index)=>{
   const corpus=b==="docs"?[r.title]:[r.name,...Object.values(r.role),...Object.values(r.bio)];
-  return (!q||corpus.some(x=>fold(x).includes(q)))&&(!year||String(r.year)===String(year))&&(!domain||(b==="students"&&String(r.domain_id)===String(domain)))?[{index,row:copy(r)}]:[];
+  return (!q||corpus.some(x=>fold(x).includes(q)))&&(!year||String(r.year)===String(year))?[{index,row:copy(r)}]:[];
  });}
  function changes(){return Object.keys(FIELDS).flatMap(b=>current[b].flatMap((r,index)=>{
   const prior=original[b][index];if(!prior)return [{section:b,index,operation:"append",fields:[...FIELDS[b]]}];
@@ -49,5 +48,5 @@ function createIC({data,assets}){
  function reset(b){section(b);commit(b,copy(original[b]));}
  return Object.freeze({list:b=>copy(section(b)),search,update,append,changes,exportReview,reset});
 }
-return Object.freeze({createIC,validDate,FIELDS,LANGS,DOMAIN_IDS:safety.DOMAIN_IDS,DOMAIN_TITLES:safety.DOMAIN_TITLES});
+return Object.freeze({createIC,validDate,FIELDS,LANGS});
 });
