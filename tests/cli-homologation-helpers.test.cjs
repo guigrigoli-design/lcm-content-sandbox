@@ -24,3 +24,8 @@ test("CLI result binds path, base, synthetic title, diff and digest",()=>{
  assert.equal(validateCliResult(out,"news",base),true);
  for(const x of [{...out,content:"[]"},{...out,baseSha:"b".repeat(40)},{...out,repositoryId:1}])assert.throws(()=>validateCliResult(x,"news",base));
 });
+
+test("Windows JavaScript entrypoints parse without executing or loading credentials",()=>{
+ const fs=require("node:fs"),path=require("node:path"),{Script}=require("node:vm");
+ for(const name of ["windows-private-bootstrap.cjs","windows-cli-homologation.cjs","local-command.cjs"])new Script(fs.readFileSync(path.join(__dirname,"../tools/content-review",name),"utf8"),{filename:name});
+});

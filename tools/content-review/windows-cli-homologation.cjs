@@ -18,18 +18,19 @@ function childRun(args,publicKey,creds,negative=false){
   const env={};for(const k of ["SystemRoot","WINDIR","PATH","PATHEXT","TEMP","TMP","USERPROFILE","APPDATA","LOCALAPPDATA","ComSpec"])if(process.env[k])env[k]=process.env[k];
   env.LCM_LOCAL_BOOTSTRAP=PRIVATE;env.LCM_PREVIEW_PUBLIC_KEY=publicKey;
   const child=fork(CLI,args,{cwd:ROOT,env,execArgv:[],stdio:["inherit","inherit","inherit","ipc"]});
-  let ready=0,requests=0,results=0,valid=false,bad=false;
+  let ready=0,requests=0,results=0,denials=0,valid=false,bad=false;
   const timer=setTimeout(()=>{bad=true;child.kill();},90000);
   child.on("message",m=>{
    if(m?.kind==="bootstrap-ready"&&++ready===1)return;
    if(m?.kind==="credentials-request"&&!negative&&ready===1&&++requests===1){child.send({kind:"synthetic-credentials",...creds},e=>{if(e){bad=true;child.kill();}});return;}
+   if(m?.kind==="cli-error"&&negative&&ready===1&&requests===0&&m.code==="DRAFT_WRITE_DISABLED"&&++denials===1)return;
    if(m?.kind==="preview-result"&&!negative&&requests===1&&++results===1){try{valid=validateCliResult(m.out,args[1],BASE);}catch{bad=true;}return;}
    bad=true;child.kill();
   });
   child.on("error",()=>{bad=true;});
   child.on("close",code=>{
    clearTimeout(timer);
-   if(!bad&&ready===1&&(negative?code===1&&requests===0&&results===0:code===0&&requests===1&&results===1&&valid))resolve();
+   if(!bad&&ready===1&&(negative?code===1&&requests===0&&results===0&&denials===1:code===0&&requests===1&&results===1&&valid))resolve();
    else reject(Error("CLI_CHILD_UNCONFIRMED"));
   });
  });

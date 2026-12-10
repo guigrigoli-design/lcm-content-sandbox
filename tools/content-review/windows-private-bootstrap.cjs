@@ -59,5 +59,6 @@ const boot=createPreviewBootstrap({createClient,publicKey:process.env.LCM_PREVIE
 if(ipc)process.send({kind:"bootstrap-ready"});
 module.exports=Object.freeze({config:boot.config,getBearer:boot.getBearer,
  close:async()=>{try{await boot.close();}finally{supplied=null;}},
- report:async out=>{if(ipc)await send({kind:"preview-result",out});}
+ report:async out=>{if(ipc){await send({kind:"preview-result",out});if(process.connected)process.disconnect();}},
+ reportError:async code=>{if(ipc){await send({kind:"cli-error",code});if(process.connected)process.disconnect();}}
 });

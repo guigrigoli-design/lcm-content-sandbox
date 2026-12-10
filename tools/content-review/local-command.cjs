@@ -39,7 +39,9 @@ async function main(){
   process.stdout.write(JSON.stringify(out,null,2)+"\n");
  }catch(e){
   const known=new Set(["RECONCILIATION_REQUIRED","PREVIEW_DENIED","SUBMISSION_UNCONFIRMED_STOP","DRAFT_WRITE_DISABLED","OPERATOR_CONFIRMATION_REQUIRED","LOCAL_INTERACTIVE_ONLY","INVALID_COMMAND","PRIVATE_BOOTSTRAP_REQUIRED","PRIVATE_BOOTSTRAP_PERMISSIONS"]);
-  process.stderr.write((known.has(e?.message)?e.message:"LOCAL_EXECUTION_UNCONFIRMED_STOP")+"\n");process.exitCode=1;
+  const code=known.has(e?.message)?e.message:"LOCAL_EXECUTION_UNCONFIRMED_STOP";
+  process.stderr.write(code+"\n");
+  if(typeof bootstrap?.reportError==="function")try{await bootstrap.reportError(code);}catch{/* exit remains nonzero */}process.exitCode=1;
  }finally{
   if(typeof bootstrap?.close==="function")try{await bootstrap.close();}catch{process.stderr.write("BOOTSTRAP_SESSION_CLOSE_UNCONFIRMED\n");process.exitCode=1;}
  }
