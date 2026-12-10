@@ -1,7 +1,7 @@
 name: LCM sandbox browser checks
 on:
   push:
-    branches: ['dev/03d-browser-homologation', 'dev/03d-editorial', 'dev/03d-ic-policy', 'dev/03e-ic-admission-history', 'dev/03e-integrated']
+    branches: ['dev/03d-browser-homologation', 'dev/03d-editorial', 'dev/03d-ic-policy', 'dev/03e-ic-admission-history', 'dev/03e-integrated', 'dev/03f-public-browser']
 permissions:
   contents: read
 jobs:
@@ -18,7 +18,10 @@ jobs:
           node-version: '22'
       - name: Install pinned browser test dependency
         run: |
-          npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1 alpinejs@3.13.3
           npx --no-install playwright install chromium
       - name: Exercise local synthetic admin in Chromium
         run: node tests/browser/admin-center.browser.cjs
+
+      - name: Exercise publication filters with pinned Alpine
+        run: node tests/browser/publications.browser.cjs
