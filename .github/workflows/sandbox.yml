@@ -66,6 +66,11 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f tools/content-review/expanded-execution-candidate.sql
           psql -v ON_ERROR_STOP=1 -f tests/expanded-execution.sql
+      - name: Validate expanded observation and human decisions
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/expanded-journal-reader-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/expanded-human-decisions-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/expanded-reconciliation.sql
       - name: Repeat concurrent reservation tests
         run: |
           set -euo pipefail
