@@ -10,7 +10,8 @@ const getRoutes=[
  new RegExp("^/pulls\\?state=all&per_page=100&head=guigrigoli-design%3Acontent-review%2F"+digest+"$")
 ];
 const deny=()=>{throw Error("SANDBOX_TRANSPORT_DENIED");};
-function restrictTransport(request,{allowMint=false,allowWrite=false}={}){
+function restrictTransport(request,{allowMint=false,allowWrite=false,mintMode="write"}={}){
+ if(!["read","write"].includes(mintMode))deny();
  if(typeof request!=="function")throw Error("Explicit sandbox transport required");
  return async (url,opt)=>{
   if(typeof url!=="string"||opt?.redirect!=="error"||!["GET","POST"].includes(opt?.method))deny();
@@ -33,7 +34,7 @@ function restrictTransport(request,{allowMint=false,allowWrite=false}={}){
   }else{
    if(!allowMint||opt.method!=="POST"||!/^https:\/\/api\.github\.com\/app\/installations\/[1-9][0-9]*\/access_tokens$/.test(url))deny();
    let b;try{b=JSON.parse(opt.body);}catch{deny();}
-   if(!b||!Array.isArray(b.repository_ids)||b.repository_ids.length!==1||b.repository_ids[0]!==REPO_ID||!b.permissions||Object.keys(b.permissions).length!==3||b.permissions.contents!=="write"||b.permissions.pull_requests!=="write"||b.permissions.metadata!=="read")deny();
+   if(!b||!Array.isArray(b.repository_ids)||b.repository_ids.length!==1||b.repository_ids[0]!==REPO_ID||!b.permissions||Object.keys(b.permissions).length!==3||b.permissions.contents!==mintMode||b.permissions.pull_requests!==mintMode||b.permissions.metadata!=="read")deny();
   }
   return request(url,opt);
  };

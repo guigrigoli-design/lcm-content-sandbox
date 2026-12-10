@@ -4,20 +4,26 @@ const {verifyActor}=require("./gate.cjs"),{createInstallationIssuer,validToken}=
 const {createSnapshotReader}=require("./github-snapshot.cjs"),{createExpandedReviewGate}=require("./expanded-gate.cjs"),{createTransferGate}=require("./ic-transfer.cjs"),{createIntentService}=require("./expanded-intent.cjs");
 const expanded=require("./expanded-writer.cjs"),admission=require("./ic-admission-writer.cjs");
 const {createIntentJournal,createExpandedJournal,createAdmissionJournal}=require("./postgres-adapters.cjs");
+const er=require("./expanded-reconciliation.cjs"),ar=require("./ic-admission-reconciliation.cjs"),ed=require("./expanded-human-decisions.cjs"),ad=require("./ic-admission-human-decisions.cjs");
+const {createJournalReader:expandedReader}=require("./expanded-journal-reader.cjs"),{createJournalReader:admissionReader}=require("./ic-admission-journal-reader.cjs");
 const {isDeepStrictEqual:same}=require("node:util");
 const fail=code=>{const e=new Error(code);e.code=code;throw e;};
 const exact=(x,keys)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
-function createCandidateService({verifySession,request,app,writerQuery,clock=Date.now,enableDraftWrites=false}){
+function createCandidateService({verifySession,request,app,writerQuery,readerQuery,deciderQuery,clock=Date.now,enableDraftWrites=false}){
  if(typeof verifySession!=="function"||typeof request!=="function"||typeof writerQuery!=="function"||typeof clock!=="function"||typeof enableDraftWrites!=="boolean"||!exact(app,["clientId","installationId","privateKey"]))throw Error("Trusted service configuration required");
- const issuer=createInstallationIssuer({...app,request,clock});
+ if(typeof readerQuery!=="function"||typeof deciderQuery!=="function")throw Error("Separate reader and decider required");
+ const readIssuer=createInstallationIssuer({...app,request,clock,permissionMode:"read"});
+ const writeIssuer=enableDraftWrites?createInstallationIssuer({...app,request,clock,permissionMode:"write"}):null;
  const intentJournal=createIntentJournal({query:writerQuery}),expandedJournal=createExpandedJournal({query:writerQuery}),admissionJournal=createAdmissionJournal({query:writerQuery});
- const routes=Object.freeze({snapshot:["bearer"],prepare:["bearer","raw"],rehearse:["bearer","raw","confirmedDigest"],prepareAdmission:["bearer","raw"],submit:["bearer","raw","approvedDigest","confirmedManifestDigest"],submitAdmission:["bearer","raw","approvedDigest"]});
+ const routes=Object.freeze({snapshot:["bearer"],prepare:["bearer","raw"],rehearse:["bearer","raw","confirmedDigest"],prepareAdmission:["bearer","raw"],submit:["bearer","raw","approvedDigest","confirmedManifestDigest"],submitAdmission:["bearer","raw","approvedDigest"],reconcile:["bearer","digest"],reconcileAdmission:["bearer","digest"],previewDecision:["bearer","digest"],previewAdmissionDecision:["bearer","digest"],decide:["bearer","digest","decisionId","decision","reasonCode","approvedEvidenceHash"],decideAdmission:["bearer","digest","decisionId","decision","reasonCode","approvedEvidenceHash"]});
  async function invoke(operation,input){
   if(!Object.hasOwn(routes,operation)||!exact(input,routes[operation])||typeof input.bearer!=="string"||input.bearer.length>16384||!input.bearer)fail("INVALID_REQUEST");
   if((operation==="submit"||operation==="submitAdmission")&&!enableDraftWrites)fail("DRAFT_WRITES_DISABLED");
   if(Object.hasOwn(input,"raw")&&(typeof input.raw!=="string"||Buffer.byteLength(input.raw)>262144))fail("INVALID_REQUEST");
+  if(Object.hasOwn(input,"digest")&&(typeof input.digest!=="string"||!/^[a-f0-9]{64}$/.test(input.digest)))fail("INVALID_REQUEST");
   const who=verifyActor(await verifySession(input.bearer));
-  const {token,expiresAt}=await issuer.mint();
+  const writing=["submit","submitAdmission"].includes(operation);
+  const {token,expiresAt}=await (writing?writeIssuer:readIssuer).mint();
   if(!validToken(token)||expiresAt<=clock()+120000)fail("INSTALLATION_UNCONFIRMED");
   if(!same(who,verifyActor(await verifySession(input.bearer))))fail("FORBIDDEN");
   // Per-operation, non-cached credential; no token returned. POST only from the specific writer.
@@ -29,6 +35,14 @@ function createCandidateService({verifySession,request,app,writerQuery,clock=Dat
   const {readHead,readSnapshot}=createSnapshotReader({request:scoped,token});
   const boundVerify=async bearer=>{if(bearer!==input.bearer)fail("FORBIDDEN");const a=await verifySession(bearer);if(!same(who,verifyActor(a)))fail("FORBIDDEN");return a;};
   const deps={verifySession:boundVerify,readHead,readSnapshot};
+  const observation=["reconcile","reconcileAdmission","previewDecision","previewAdmissionDecision","decide","decideAdmission"].includes(operation);
+  if(observation){
+   const ic=["reconcileAdmission","previewAdmissionDecision","decideAdmission"].includes(operation),observer=ic?ar:er,decisions=ic?ad:ed;
+   const reconcile=observer.createReconciliation({verifySession:boundVerify,readJournal:(ic?admissionReader:expandedReader)({query:readerQuery}),github:observer.createReadOnlyInspector({request:scoped,token})});
+   if(operation==="reconcile"||operation==="reconcileAdmission")return reconcile(input);
+   const d=decisions.createHumanDecisionService({verifySession:boundVerify,reconcile,recordDecision:decisions.createDecisionRecorder({query:deciderQuery})});
+   return operation.startsWith("preview")?d.preview(input):d.decide(input);
+  }
   const gate=createExpandedReviewGate(deps),transfer=createTransferGate(deps);
   if(operation==="snapshot"){const sha=await readHead(),s=await readSnapshot(sha);await boundVerify(input.bearer);return {kind:"sandbox-admin-snapshot",...s,writeEnabled:false};}
   if(operation==="prepare")return gate.prepare(input);

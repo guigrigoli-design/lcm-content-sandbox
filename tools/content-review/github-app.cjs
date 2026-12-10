@@ -2,17 +2,19 @@
 // Server-only candidate. No default credential, installation, transport or activation.
 const {createPrivateKey,sign}=require("node:crypto");
 const REPO="guigrigoli-design/lcm-content-sandbox",REPO_ID=1489289295;
-const PERMISSIONS=Object.freeze({contents:"write",pull_requests:"write",metadata:"read"});
+const PROFILES=Object.freeze({read:Object.freeze({contents:"read",pull_requests:"read",metadata:"read"}),write:Object.freeze({contents:"write",pull_requests:"write",metadata:"read"})});
 // GitHub has begun rolling out ghs_APPID_JWT as well as legacy opaque ghs_ tokens.
 const TOKEN=/^ghs_[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+){0,2}$/;
 const validToken=t=>typeof t==="string"&&t.length<=8192&&TOKEN.test(t);
 const encode=x=>Buffer.from(JSON.stringify(x)).toString("base64url");
 const fail=()=>{throw Error("GITHUB_INSTALLATION_TOKEN_UNCONFIRMED");};
-function createInstallationIssuer({clientId,installationId,privateKey,request,clock=Date.now}){
+function createInstallationIssuer({clientId,installationId,privateKey,request,clock=Date.now,permissionMode="write"}){
  if(typeof clientId!=="string"||!/^[A-Za-z0-9_]{1,100}$/.test(clientId)||!Number.isSafeInteger(installationId)||installationId<1||typeof request!=="function"||typeof clock!=="function")throw Error("Invalid App configuration");
+ if(!Object.hasOwn(PROFILES,permissionMode))throw Error("Invalid permission mode");
+ const PERMISSIONS=PROFILES[permissionMode];
  let key;try{key=createPrivateKey(privateKey);}catch{throw Error("Invalid App signing key");}
  if(key.asymmetricKeyType!=="rsa"||key.asymmetricKeyDetails?.modulusLength<2048)throw Error("RSA signing key required");
- request=require("./sandbox-boundary.cjs").restrictTransport(request,{allowMint:true});
+ request=require("./sandbox-boundary.cjs").restrictTransport(request,{allowMint:true,mintMode:permissionMode});
  const url="https://api.github.com/app/installations/"+installationId+"/access_tokens";
  async function mint(){
   try{
