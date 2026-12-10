@@ -75,6 +75,10 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f tools/content-review/ic-admission-history-candidate.sql
           psql -v ON_ERROR_STOP=1 -f tests/ic-admission-history.sql
+      - name: Validate atomic IC admission reservation
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/ic-admission-execution-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/ic-admission-execution.sql
       - name: Repeat concurrent reservation tests
         run: |
           set -euo pipefail
