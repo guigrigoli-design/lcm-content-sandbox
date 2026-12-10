@@ -25,6 +25,9 @@ const LCMContent=(()=>{
  const lang=(v,allowBr=false)=>record(v,{pt:x=>text(x,12000,allowBr),en:x=>text(x,12000,allowBr),es:x=>text(x,12000,allowBr)});
  const int=v=>Number.isSafeInteger(v)&&v>=0;
  const positive=v=>int(v)&&v>0;
+ const DOMAIN_IDS=Object.freeze([1,2,3]);
+ const DOMAIN_TITLES=Object.freeze({1:Object.freeze({"pt":"Domínio 1 - Ciência, Tecnologia e Inovação","en":"Domain 1 - Science, Technology and Innovation","es":"Dominio 1 - Ciencia, Tecnología e Innovación"}),2:Object.freeze({"pt":"Domínio 2 - Preparo e Emprego","en":"Domain 2 - Readiness and Employment","es":"Dominio 2 - Preparación y Empleo"}),3:Object.freeze({"pt":"Domínio 3 - Ambiente Estratégico","en":"Domain 3 - Strategic Environment","es":"Dominio 3 - Ambiente Estratégico"})});
+ const domain=v=>DOMAIN_IDS.includes(v);
  const year=v=>((typeof v==="string"&&/^[0-9]{4}$/.test(v))||Number.isSafeInteger(v))&&Number(v)>=1900&&Number(v)<=2100;
  const date=v=>typeof v==="string"&&/^(?:\d{2}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2})$/.test(v);
  const media=v=>!!(localImage(v)||external(v,"image"));
@@ -40,16 +43,16 @@ const LCMContent=(()=>{
   intro:v=>lang(v,true),
   news:v=>array(v,x=>record(x,{title:lang,desc:lang,image:media})),
   events:v=>array(v,x=>record(x,{id:positive,active:x=>typeof x==="boolean",day:x=>typeof x==="string"&&/^\d{1,2}$/.test(x)&&Number(x)>=1&&Number(x)<=31,month:lang,type:lang,title:lang,desc:lang,time:x=>text(x,100),material_link:doc}))&&unique(v,"id"),
-  domains_info:v=>array(v,x=>record(x,{id:positive,title:lang,description:lang,image:media}))&&unique(v,"id"),
+  domains_info:v=>array(v,x=>record(x,{id:domain,title:lang,description:lang,image:media}))&&v.length===3&&unique(v,"id")&&v.every(x=>["pt","en","es"].every(l=>x.title[l]===DOMAIN_TITLES[x.id][l])),
   coordinators:v=>array(v,x=>record(x,{order:positive,...bio}))&&unique(v,"order"),
   emeriti:v=>array(v,x=>record(x,{name:person.name,photo:media,lattes:cv,bio:lang})),
-  researchers:v=>array(v,x=>record(x,{domain_id:positive,...person})),
-  publications:v=>array(v,x=>record(x,{subarea_id:positive,title:text,authors:text,journal:text,year,link:x=>!!link(x),downloads:int})),
+  researchers:v=>array(v,x=>record(x,{domain_id:domain,...person})),
+  publications:v=>array(v,x=>record(x,{domain_id:domain,title:text,authors:text,journal:text,year,link:x=>!!link(x),downloads:int})),
   theses:v=>array(v,x=>record(x,{type:text,year,title:text,researcher:text,file_link:doc,downloads:int})),
   ic:v=>record(v,{coords:x=>array(x,y=>record(y,bio)),docs:x=>array(x,y=>record(y,{title:text,year,date,link:doc})),students:x=>array(x,y=>record(y,{...bio,year,join_date:date}))})
  };
  function unique(v,k){return new Set(v.map(x=>x[k])).size===v.length;}
  function validate(key,value){return Object.prototype.hasOwnProperty.call(schemas,key)&&schemas[key](value)===true;}
- return Object.freeze({escape,intro,localImage,image,link,lattes,validate});
+ return Object.freeze({escape,intro,localImage,image,link,lattes,validate,DOMAIN_IDS,DOMAIN_TITLES});
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=LCMContent;

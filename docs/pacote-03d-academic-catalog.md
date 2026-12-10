@@ -1,0 +1,2 @@
+# 03D.1 — Produção científica, revisão de taxonomia
+Substitui a proposta histórica da PR #8 neste candidato consolidado. Publicações usam domain_id 1–3; teses permanecem com esquema original (sem classificação de domínio até decisão específica). Metadados, ordem e downloads preservados. Novos links HTTPS. Relatório sintético não executável, sem escrita. Executar node tools/academic-catalog/serve.cjs (127.0.0.1:4184). Migração histórica exige plano explícito; ver docs/pacote-03d-three-domains.md.
