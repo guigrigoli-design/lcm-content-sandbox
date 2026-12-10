@@ -64,4 +64,4 @@ function createReviewGate({verifySession,readSnapshot,readHead}){
  }
  return Object.freeze({prepare});
 }
-module.exports={createReviewGate};
+module.exports={createReviewGate,verifyActor};
