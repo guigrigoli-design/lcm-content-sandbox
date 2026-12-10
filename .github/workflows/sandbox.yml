@@ -84,6 +84,11 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tools/content-review/ic-admission-journal-reader-candidate.sql
           psql -v ON_ERROR_STOP=1 -f tools/content-review/ic-admission-human-decisions-candidate.sql
           psql -v ON_ERROR_STOP=1 -f tests/ic-admission-reconciliation.sql
+      - name: Validate institutional authorization adapter (disposable fixtures)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tests/content-auth-fixtures.sql
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/content-auth-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/content-auth.sql
       - name: Repeat concurrent reservation tests
         run: |
           set -euo pipefail
