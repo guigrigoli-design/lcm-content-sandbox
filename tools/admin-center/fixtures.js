@@ -32,6 +32,6 @@
    theses:a.theses,
    ic:i.data
   }),
-  assets:copy({members:m.assets,domains:s.assets,ic:i.assets})
+  assets:copy({members:m.assets,domains:s.assets,ic:i.assets,news:["sandbox-fixture.png","synthetic-news.png"]})
  };
 });

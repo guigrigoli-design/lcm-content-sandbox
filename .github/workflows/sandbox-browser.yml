@@ -1,7 +1,7 @@
 name: LCM sandbox browser checks
 on:
   push:
-    branches: ['dev/03d-browser-homologation']
+    branches: ['dev/03d-browser-homologation', 'dev/03d-editorial']
 permissions:
   contents: read
 jobs:

@@ -59,16 +59,20 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
    await field("date").fill("2025-02-30");await apply();assert.match(await page.locator("#status").textContent(),/inválido/);
    page.once("dialog",d=>d.accept());await nav("ic.students");await nav("ic.docs");assert.equal(await field("date").inputValue(),date);
   });
-  await check("news and events remain read-only with translated preview",async()=>{
-   await nav("news");assert.equal(await page.locator("#editor-wrap").isVisible(),false);
+  await check("news and events edit drafts with translated preview",async()=>{
+   await nav("news");assert.equal(await page.locator("#editor-wrap").isVisible(),true);
    await page.locator("#language").selectOption("en");assert.match(await page.locator("#preview h3").textContent(),/Synthetic test news/);
-   await nav("events");assert.equal(await page.locator("#new").isVisible(),false);
+   await field("title","pt").fill("Notícia revisada");await apply();
+   await nav("events");assert.equal(await page.locator("#new").isVisible(),true);
+   await field("active").selectOption("false");await apply();
+   assert.match(await page.locator("#preview").textContent(),/Inativo/);
+   await page.locator("#new").click();assert.equal(await field("active").inputValue(),"false");
   });
   await check("consolidated JSON download has no write authority",async()=>{
    await nav("governance");const wait=page.waitForEvent("download");await page.locator("#export").click();const download=await wait;
    const report=JSON.parse(await fs.readFile(await download.path(),"utf8"));
    assert.equal(report.writeEnabled,false);assert.equal(report.requiresHumanReview,true);
-   for(const s of ["intro","researchers","publications"])assert.ok(report.proposedSections[s]);
+   for(const s of ["intro","researchers","publications","news","events"])assert.ok(report.proposedSections[s]);
    for(const k of ["path","baseSha","content","token","approval"])assert.equal(Object.hasOwn(report,k),false);
   });
   await check("section reset and global reset",async()=>{
