@@ -10,16 +10,16 @@ test("one synthetic snapshot drives all modules and three official domain counts
  assert.equal(SECTIONS.length,12);assert.deepEqual(inv.domains.map(x=>x.id),[1,2,3]);
  assert.deepEqual(inv.domains.map(x=>x.researchers),[1,1,0]);
  assert.deepEqual(inv.domains.map(x=>x.publications),[1,1,0]);
- assert.deepEqual(inv.domains.map(x=>x.students),[1,0,1]);
+ assert.equal(inv.counts.students,2);assert.ok(inv.domains.every(x=>!Object.hasOwn(x,"students")));
  assert.deepEqual(s.researchers,f.data.researchers);assert.deepEqual(s.publications,f.data.publications);
  assert.deepEqual(c.changes(),[]);assert.throws(()=>c.exportReview(),/NO_CHANGES/);
 });
-test("modifying researcher, publication and IC student updates the SAME inventory immediately",()=>{
+test("researcher and publication counts update independently of unclassified IC students",()=>{
  const c=make(),s=c.snapshot(),r=s.researchers[0],p=s.publications[0],student=s.ic.students[0];
  c.edit("researchers",0,{...fields(r,["domain_id","name","role","lattes","photo"]),domain_id:3});
  c.edit("publications",0,{...fields(p,["domain_id","title","authors","journal","year","link"]),domain_id:3});
- c.edit("ic.students",0,{...fields(student,["domain_id","year","join_date","name","role","bio","lattes","photo"]),domain_id:3});
- assert.deepEqual(c.inventory().domains.map(x=>[x.researchers,x.publications,x.students]),[[0,0,0],[1,1,0],[1,1,2]]);
+ c.edit("ic.students",0,{...fields(student,["year","join_date","name","role","bio","lattes","photo"]),name:"Aluno revisado"});
+ assert.deepEqual(c.inventory().domains.map(x=>[x.researchers,x.publications]),[[0,0],[1,1],[1,1]]);
  assert.deepEqual(c.changes().map(x=>x.section),["researchers","publications","ic.students"]);
  assert.equal(c.inventory().orphans,0);
 });
@@ -122,4 +122,10 @@ test("editorial drafts are validated, event identifiers immutable, new events in
  c.append("events",{...input,active:false});assert.equal(c.select("events")[1].id,id+1);
  assert.deepEqual(Object.keys(c.exportReview().proposedSections),["news","events"]);
  c.reset("events");assert.deepEqual(c.select("events"),f.data.events);
+});
+
+test("IC students are not counted in domains and reject direct classification",()=>{
+ const c=make(),r=c.select("ic.students")[0],before=c.snapshot();
+ for(const id of [1,2,3,null])assert.throws(()=>c.edit("ic.students",0,{...r,domain_id:id}));
+ assert.deepEqual(c.snapshot(),before);assert.equal(c.inventory().counts.students,2);
 });

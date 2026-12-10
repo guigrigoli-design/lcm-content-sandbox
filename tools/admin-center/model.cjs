@@ -27,7 +27,7 @@
    if(!isObject(snapshot)||Object.keys(snapshot).length!==KEYS.length||!KEYS.every(k=>own(snapshot,k)&&safety.validate(k,snapshot[k])))return false;
    const ids=snapshot.domains_info.map(d=>d.id);
    if(ids.length!==3||new Set(ids).size!==3||ids.some(id=>!safety.DOMAIN_IDS.includes(id)))return false;
-   return [...snapshot.researchers,...snapshot.publications,...snapshot.ic.students].every(r=>ids.includes(r.domain_id));
+   return [...snapshot.researchers,...snapshot.publications].every(r=>ids.includes(r.domain_id));
   }
   if(!valid(data))throw Error("INVALID_BASELINE");
   const original=copy(data);let current=copy(data);
@@ -40,8 +40,7 @@
    const domains=current.domains_info.map(d=>({
     id:d.id,title:copy(d.title),
     researchers:current.researchers.filter(r=>r.domain_id===d.id).length,
-    publications:current.publications.filter(r=>r.domain_id===d.id).length,
-    students:current.ic.students.filter(r=>r.domain_id===d.id).length
+    publications:current.publications.filter(r=>r.domain_id===d.id).length
    }));
    return {domains,counts:{news:current.news.length,events:current.events.length,researchers:current.researchers.length,
     coordinators:current.coordinators.length,emeriti:current.emeriti.length,publications:current.publications.length,

@@ -4,7 +4,7 @@
  const titles={intro:"Apresentação institucional",news:"Notícias",events:"Eventos",researchers:"Pesquisadores",
   coordinators:"Coordenadores",emeriti:"Eméritos",domains_info:"Três domínios",publications:"Publicações",
   theses:"Teses e trabalhos","ic.coords":"Orientadores de IC","ic.docs":"Documentação de IC",
-  "ic.students":"Pesquisadores (alunos)",governance:"Governança"};
+  "ic.students":"Alunos de iniciação científica",governance:"Governança"};
  const labels={domain_id:"Domínio",name:"Nome",role:"Função",bio:"Biografia",lattes:"Referência Lattes",
   photo:"Fotografia",title:"Título",authors:"Autores",journal:"Periódico",year:"Ano",link:"Link HTTPS",
   type:"Tipo",researcher:"Pesquisador",file_link:"Link do trabalho",date:"Data (AAAA-MM-DD)",
@@ -109,7 +109,7 @@
  }
  function inventory(){
   const inv=app.inventory();$("inventory").replaceChildren();
-  for(const d of inv.domains)$("inventory").append(node("li",d.title.pt+": "+d.researchers+" pesquisadores, "+d.publications+" publicações, "+d.students+" alunos"));
+  for(const d of inv.domains)$("inventory").append(node("li",d.title.pt+": "+d.researchers+" pesquisadores, "+d.publications+" publicações"));
   $("total").textContent=Object.entries(inv.counts).map(([k,v])=>(titles[k]||k)+": "+v).join(" · ");
  }
  function review(){
@@ -126,7 +126,7 @@
   for(const b of document.querySelectorAll("[data-section]"))b.setAttribute("aria-current",String(b.dataset.section===section));
   $("section-name").textContent=titles[section];$("query-wrap").hidden=intro||gov;
   $("records-wrap").hidden=intro||gov;$("editor-wrap").hidden=ro;
-  $("domain-filter-wrap").hidden=!["researchers","publications","ic.students","domains_info"].includes(section);
+  $("domain-filter-wrap").hidden=!["researchers","publications","domains_info"].includes(section);
   $("year-filter-wrap").hidden=!["publications","theses","ic.docs","ic.students"].includes(section);
   $("new").hidden=ro||intro||section==="domains_info";$("reset").hidden=ro;$("preview-wrap").hidden=gov;
   $("read-only").hidden=!ro;
