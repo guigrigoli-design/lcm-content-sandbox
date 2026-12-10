@@ -49,7 +49,7 @@ const LCMContent=(()=>{
   researchers:v=>array(v,x=>record(x,{domain_id:domain,...person})),
   publications:v=>array(v,x=>record(x,{domain_id:domain,title:text,authors:text,journal:text,year,link:x=>!!link(x),downloads:int})),
   theses:v=>array(v,x=>record(x,{type:text,year,title:text,researcher:text,file_link:doc,downloads:int})),
-  ic:v=>record(v,{coords:x=>array(x,y=>record(y,bio)),docs:x=>array(x,y=>record(y,{title:text,year,date,link:doc})),students:x=>array(x,y=>record(y,{...bio,year,join_date:date}))})
+  ic:v=>record(v,{coords:x=>array(x,y=>record(y,bio)),docs:x=>array(x,y=>record(y,{title:text,year,date,link:doc})),students:x=>array(x,y=>record(y,{...bio,domain_id:domain,year,join_date:date}))})
  };
  function unique(v,k){return new Set(v.map(x=>x[k])).size===v.length;}
  function validate(key,value){return Object.prototype.hasOwnProperty.call(schemas,key)&&schemas[key](value)===true;}
