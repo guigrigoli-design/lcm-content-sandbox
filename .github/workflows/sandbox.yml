@@ -58,6 +58,10 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/content-review-journal-reader.sql
           psql -v ON_ERROR_STOP=1 -f tools/content-review/human-decisions-candidate.sql
           psql -v ON_ERROR_STOP=1 -f tests/content-review-human-decisions.sql
+      - name: Validate expanded intent journal (disposable database)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/expanded-intent-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/expanded-intent.sql
       - name: Repeat concurrent reservation tests
         run: |
           set -euo pipefail
