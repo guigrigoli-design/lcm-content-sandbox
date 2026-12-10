@@ -32,7 +32,7 @@
    if(key==="year")el.inputMode="numeric";
    if(key==="date"||key==="join_date")el.placeholder="AAAA-MM-DD";
   }
-  el.required=true;el.dataset.field=key;if(lang)el.dataset.language=lang;
+  el.required=true;el.dataset.field=key;if(lang){el.dataset.language=lang;el.lang=lang;}
   wrap.append(el);return wrap;
  }
  function readValue(key,lang){
@@ -51,13 +51,16 @@
   }
   return out;
  }
- function name(row){return row?.name||row?.title?.pt||row?.title||"Novo registro";}
+ function name(row,lang="pt"){return row?.name||row?.title?.[lang]||row?.title?.pt||(typeof row?.title==="string"?row.title:"Novo registro");}
  function list(){
   const rows=app.select(section),q=$("query").value.normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("pt-BR");
   $("records").replaceChildren();if(!Array.isArray(rows))return;
   let shown=0;rows.forEach((r,i)=>{
    const corpus=JSON.stringify(r).normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("pt-BR");
-   if(q&&!corpus.includes(q))return;shown++;
+   if(q&&!corpus.includes(q))return;
+   if($("domain-filter").value&&String(r.domain_id??r.id)!==$("domain-filter").value)return;
+   if($("year-filter").value&&String(r.year)!==$("year-filter").value)return;
+   shown++;
    const li=node("li"),b=node("button",name(r));b.type="button";b.className="record";
    b.setAttribute("aria-current",String(i===index));
    b.addEventListener("click",()=>{if(confirmDiscard()){index=i;render();}});
@@ -90,13 +93,15 @@
    const t=$("fields").querySelector('[data-field="intro"][data-language="'+l+'"]');
    const p=node("p",t?.value||"");p.className="multiline";p.lang=l;$("preview").append(p);return;
   }
+  if(section==="governance")return;
   const r=editable(section)?read():app.select(section)[index];if(!r)return;
-  $("preview").append(node("h3",name(r)));
+  const heading=section==="domains_info"?LCMAdmin.DOMAIN_TITLES[app.select(section)[index].id][l]:name(r,l);
+  $("preview").append(node("h3",heading));
   const metadata=[r.year,r.join_date||r.date,r.journal,r.authors,r.researcher];
   if(r.domain_id)metadata.push(LCMAdmin.DOMAIN_TITLES[r.domain_id]?.[l]);
   $("preview").append(node("p",metadata.filter(Boolean).join(" · ")));
-  for(const k of ["role","bio","description"])if(r[k])$("preview").append(node("p",r[k][l]||""));
-  if(section==="domains_info")$("preview").append(node("p",LCMAdmin.DOMAIN_TITLES[r.id]?.[l]));
+  for(const k of ["role","bio","description","desc"])if(r[k]){const p=node("p",r[k][l]||"");p.lang=l;$("preview").append(p);}
+  if(section==="events")$("preview").append(node("p",[r.day,r.month?.[l],r.time,r.type?.[l]].filter(Boolean).join(" · ")));
  }
  function inventory(){
   const inv=app.inventory();$("inventory").replaceChildren();
@@ -117,6 +122,8 @@
   for(const b of document.querySelectorAll("[data-section]"))b.setAttribute("aria-current",String(b.dataset.section===section));
   $("section-name").textContent=titles[section];$("query-wrap").hidden=intro||gov;
   $("records-wrap").hidden=intro||gov;$("editor-wrap").hidden=ro;
+  $("domain-filter-wrap").hidden=!["researchers","publications","ic.students","domains_info"].includes(section);
+  $("year-filter-wrap").hidden=!["publications","theses","ic.docs","ic.students"].includes(section);
   $("new").hidden=ro||intro||section==="domains_info";$("reset").hidden=ro;$("preview-wrap").hidden=gov;
   $("read-only").hidden=!ro;
   $("read-only").textContent=gov?"Relatórios sintéticos exigem revisão humana. Não existe autenticação, convite, escrita remota ou publicação.":"Notícias e eventos são somente leitura nesta fase; não possuem editor integrado homologado.";
@@ -125,9 +132,9 @@
   fields();if(!intro&&!gov)list();if(!gov)preview();inventory();review();status("");
  }
  for(const b of document.querySelectorAll("[data-section]"))b.addEventListener("click",()=>{
-  if(b.dataset.section===section||!confirmDiscard())return;section=b.dataset.section;index=0;render();
+  if(b.dataset.section===section||!confirmDiscard())return;section=b.dataset.section;index=0;for(const id of ["query","domain-filter","year-filter"])$(id).value="";render();$("section-name").focus();
  });
- $("query").addEventListener("input",list);
+ for(const id of ["query","domain-filter","year-filter"])$(id).addEventListener("input",list);
  $("language").addEventListener("change",preview);
  $("editor").addEventListener("input",()=>{dirty=true;preview();review();});
  $("editor").addEventListener("change",()=>{dirty=true;preview();review();});
@@ -152,7 +159,7 @@
  });
  $("reset-all").addEventListener("click",()=>{
   if(window.confirm("Descartar todos os rascunhos da central?")){
-   app.resetAll();section="intro";index=0;render();status("Todos os rascunhos restaurados.");
+   app.resetAll();section="intro";index=0;for(const id of ["query","domain-filter","year-filter"])$(id).value="";render();status("Todos os rascunhos restaurados.");
   }
  });
  $("export").addEventListener("click",()=>{
@@ -164,5 +171,6 @@
    status("Relatório sintético exportado. Nenhuma escrita remota.");
   }catch{status("Não existem alterações válidas para exportar.",true);}
  });
+ window.addEventListener("beforeunload",event=>{if(dirty||app.changes().length){event.preventDefault();event.returnValue="";}});
  render();
 })();

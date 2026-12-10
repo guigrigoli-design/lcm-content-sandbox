@@ -1,0 +1,24 @@
+name: LCM sandbox browser checks
+on:
+  push:
+    branches: ['dev/03d-browser-homologation']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == 'guigrigoli-design/lcm-content-sandbox' && github.repository_id == '1489289295'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned browser test dependency
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1
+          npx --no-install playwright install chromium
+      - name: Exercise local synthetic admin in Chromium
+        run: node tests/browser/admin-center.browser.cjs

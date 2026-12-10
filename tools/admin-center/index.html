@@ -10,7 +10,7 @@
 </head><body>
 <header><p class="eyebrow">LABORATÓRIO DE CIÊNCIAS MILITARES · SANDBOX ISOLADO</p>
 <h1>Central administrativa</h1><p>Protótipo integrado 03D.6 — dados exclusivamente fictícios, sem autenticação ou publicação</p></header>
-<div class="shell">
+<a class="skip" href="#main-content">Pular para conteúdo principal</a><div class="shell">
 <nav class="sidebar" aria-label="Seções da central">
 <h2>Conteúdo institucional</h2>
 <button type="button" data-section="intro">Apresentação</button>
@@ -28,13 +28,14 @@
 <button type="button" data-section="ic.students">Pesquisadores (alunos)</button>
 <h2>Revisão e segurança</h2><button type="button" data-section="governance">Governança</button>
 </nav>
-<main>
+<main id="main-content">
 <p class="notice">Esta ferramenta não está conectada ao site institucional, a contas de usuários ou a dados de produção. Os rascunhos são mantidos somente na memória da página e desaparecem ao fechá-la.</p>
 <section aria-labelledby="inventory-title"><h2 id="inventory-title">Inventário consolidado</h2><ul id="inventory"></ul>
 <p id="total" class="counts"></p></section>
-<h2 id="section-name">Apresentação institucional</h2><p id="read-only" hidden></p>
+<h2 id="section-name" tabindex="-1">Apresentação institucional</h2><p id="read-only" hidden></p>
 <div class="work">
 <section id="records-wrap"><h3>Registros</h3><label id="query-wrap">Buscar registros<input id="query" type="search" placeholder="Buscar no conjunto"></label>
+<label id="domain-filter-wrap" hidden>Filtrar por domínio<select id="domain-filter"><option value="">Todos</option><option value="1">Ciência, Tecnologia e Inovação</option><option value="2">Preparo e Emprego</option><option value="3">Ambiente Estratégico</option></select></label><label id="year-filter-wrap" hidden>Filtrar por ano<input id="year-filter" inputmode="numeric" maxlength="4"></label>
 <p id="record-count" role="status"></p><ul id="records"></ul><button id="new" type="button" class="secondary">Adicionar registro</button></section>
 <section id="editor-wrap"><h3>Rascunho</h3><form id="editor"><div id="fields"></div><button type="submit">Aplicar ao rascunho</button></form>
 <button id="reset" type="button" class="secondary">Descartar alterações desta seção</button></section>
