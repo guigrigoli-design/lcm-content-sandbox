@@ -1,0 +1,2 @@
+# 03D.2 — Integrantes, revisão de taxonomia
+Substitui a proposta histórica da PR #9 neste candidato consolidado. Pesquisadores obrigatoriamente vinculados a um dos três domínios oficiais 1–3; nomes oficiais nos seletores. Não altera coordenadores/eméritos, ordem, Lattes ou fotos legadas sem edição intencional. Não cria conta Auth, não envia convite. Relatório sintético não executável. Executar node tools/member-catalog/serve.cjs (127.0.0.1:4185). Ver docs/pacote-03d-three-domains.md.
