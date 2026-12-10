@@ -1,0 +1,2 @@
+# 03D.3 — Estrutura de pesquisa, revisão de taxonomia
+Substitui a proposta histórica da PR #10. Três domínios fixos (IDs e títulos oficiais em PT/EN/ES), sem criação, renomeação ou exclusão. Edição de descrição e referência de imagem autorizada. Inventário por domain_id dos pesquisadores e publicações já classificadas. Sem registro real ou escrita. Executar node tools/research-structure/serve.cjs (127.0.0.1:4186). Ver docs/pacote-03d-three-domains.md.
