@@ -49,4 +49,20 @@ function validateCliResult(out,type,base){
  if(expected!==out.digest||typeof out.content!=="string"||!JSON.parse(out.content)[0]?.title?.pt?.endsWith(" — homologação local"))throw Error("CLI_RESULT_UNCONFIRMED");
  return true;
 }
-module.exports={AUTH,UUID,EMAIL,parseStatus,totp,localSetupFetch,validateCliResult};
+// Explicit local hard-delete contract, matching the verified manual recovery.
+// The caller must independently confirm the exact synthetic identity and no sessions.
+async function deleteSyntheticUser({id,service,confirm,fetchImpl}={}){
+ if(!UUID.test(id||"")||typeof service!=="string"||!service||typeof confirm!=="function"||typeof fetchImpl!=="function")throw Error("CLEANUP_INPUT_DENIED");
+ if(await confirm(id)!==true)throw Error("CLEANUP_IDENTITY_UNCONFIRMED");
+ let response;
+ try{
+  response=await localSetupFetch(fetchImpl)(AUTH+"/auth/v1/admin/users/"+id,{
+   method:"DELETE",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},
+   body:JSON.stringify({should_soft_delete:false})
+  });
+ }catch{throw Error("CLEANUP_TRANSPORT_UNCONFIRMED");}
+ const status=response?.status;
+ if(status!==200&&status!==204)throw Error(Number.isInteger(status)&&status>=100&&status<=599?"CLEANUP_HTTP_"+status:"CLEANUP_RESPONSE_UNCONFIRMED");
+ return status;
+}
+module.exports={AUTH,UUID,EMAIL,parseStatus,totp,localSetupFetch,validateCliResult,deleteSyntheticUser};

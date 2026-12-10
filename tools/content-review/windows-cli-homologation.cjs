@@ -1,7 +1,7 @@
 "use strict";
 // Real Windows-only operator test. No service key, bearer or TOTP seed in argv/env/files.
 const path=require("node:path"),{execFileSync,fork}=require("node:child_process"),{randomUUID,randomBytes}=require("node:crypto");
-const {AUTH,UUID,parseStatus,totp,localSetupFetch,validateCliResult}=require("./cli-homologation-helpers.cjs");
+const {AUTH,UUID,EMAIL,parseStatus,totp,localSetupFetch,validateCliResult,deleteSyntheticUser}=require("./cli-homologation-helpers.cjs");
 const ROOT="D:\\LCM-Sandbox\\cli-homologation",PRIVATE="D:\\LCM-Sandbox\\private\\bootstrap\\cli-preview\\windows-private-bootstrap.cjs";
 const SDK="D:\\LCM-Sandbox\\private\\bootstrap\\auth-sdk\\node_modules\\@supabase\\supabase-js";
 const BASE="fe1188dea41866db08af7be0b0d0e63a57c7a0de";
@@ -10,7 +10,7 @@ const ok=r=>{if(r.error)throw Error("LOCAL_API_UNCONFIRMED");return r.data;};
 const pass=x=>console.log("PASS: "+x);
 function quiet(exe,args){return execFileSync(exe,args,{encoding:"utf8",stdio:["ignore","pipe","pipe"],windowsHide:true,timeout:30000,maxBuffer:1024*1024}).trim();}
 function sql(docker,query){return quiet(docker,["--context","desktop-linux","exec","supabase_db_lcm-auth-local","psql","-X","-w","-U","postgres","-d","postgres","-v","ON_ERROR_STOP=1","-qAt","-c",query]);}
-function counts(docker){return sql(docker,"select (select count(*) from auth.users)||','||(select count(*) from public.lcm_profiles)||','||(select count(*) from public.lcm_invite_attempts)");}
+function counts(docker){return sql(docker,"select (select count(*) from auth.users)||','||(select count(*) from public.lcm_profiles)||','||(select count(*) from public.lcm_invite_attempts)||','||(select count(*) from auth.sessions)||','||(select count(*) from auth.mfa_factors)");}
 function sessions(docker,id){if(!UUID.test(id))throw Error("ID_UNCONFIRMED");return sql(docker,"select count(*) from auth.sessions where user_id = '"+id+"'::uuid");}
 function childRun(args,publicKey,creds,negative=false){
  return new Promise((resolve,reject)=>{
@@ -39,7 +39,7 @@ async function main(){
  if(process.platform!=="win32"||!process.stdin.isTTY||!process.stdout.isTTY||process.argv.length!==5||process.argv[4]!=="--synthetic-cli-only")throw Error("WINDOWS_INTERACTIVE_REQUIRED");
  const [pwsh,docker]=process.argv.slice(2,4);
  if(!path.win32.isAbsolute(pwsh)||!path.win32.isAbsolute(docker)||path.basename(pwsh).toLowerCase()!=="pwsh.exe"||path.basename(docker).toLowerCase()!=="docker.exe")throw Error("TRUSTED_EXECUTABLE_REQUIRED");
- if(counts(docker)!=="0,0,0")throw Error("EMPTY_SANDBOX_REQUIRED");pass("EMPTY_SANDBOX");
+ if(counts(docker)!=="0,0,0,0,0")throw Error("EMPTY_SANDBOX_REQUIRED");pass("EMPTY_SANDBOX");
  const raw=quiet(pwsh,["-NoLogo","-NoProfile","-NonInteractive","-Command","& 'D:\\LCM-Sandbox\\auth-local\\node_modules\\.bin\\supabase.cmd' status -o env --workdir 'D:\\LCM-Sandbox\\auth-local'; exit $LASTEXITCODE"]);
  const {publicKey,service}=parseStatus(raw);
  const {createClient}=require(SDK);if(require(path.join(SDK,"package.json")).version!=="2.120.0")throw Error("SDK_VERSION_DENIED");
@@ -65,9 +65,19 @@ async function main(){
  }catch{failed=true;console.error("FAIL: "+stage);}
  finally{
   if(logged)try{ok(await setup.auth.signOut({scope:"local"}));}catch{failed=true;}
-  if(id&&UUID.test(id))try{ok(await admin.auth.admin.deleteUser(id));}catch{failed=true;}
+  if(id&&UUID.test(id))try{
+   const status=await deleteSyntheticUser({id,service,fetchImpl:globalThis.fetch,confirm:async target=>{
+    if(!UUID.test(target)||target!==id||!EMAIL.test(email))return false;
+    // Only the identity created by this run; no other users, sessions or invites.
+    // A failed profile insertion may leave zero profiles; never delete a foreign profile.
+    const q="select count(*) from auth.users u where u.id = '"+target+"'::uuid and u.email = '"+email+"' and (select count(*) from auth.users)=1 and (select count(*) from auth.sessions)=0 and (select count(*) from public.lcm_invite_attempts)=0 and not exists (select 1 from public.lcm_profiles p where p.user_id is distinct from u.id or p.display_name is distinct from 'Synthetic CLI administrator' or p.role is distinct from 'administrator')";
+    return sql(docker,q)==="1";
+   }});
+   pass("SYNTHETIC_DELETE_HTTP_"+status);
+  }catch(e){failed=true;const code=e?.message;console.error("FAIL: "+(/^CLEANUP_(INPUT_DENIED|IDENTITY_UNCONFIRMED|TRANSPORT_UNCONFIRMED|RESPONSE_UNCONFIRMED|HTTP_[1-5][0-9]{2})$/.test(code||"")?code:"CLEANUP_UNCONFIRMED"));}
+
   secret=null;
-  try{if(counts(docker)!=="0,0,0")throw Error();pass("SYNTHETIC_CLEANUP");}catch{failed=true;console.error("FAIL: SYNTHETIC_CLEANUP");}
+  try{if(counts(docker)!=="0,0,0,0,0")throw Error();pass("SYNTHETIC_CLEANUP");}catch{failed=true;console.error("FAIL: SYNTHETIC_CLEANUP");}
  }
  if(failed)throw Error("CLI_NOT_APPROVED");pass("WINDOWS_CLI_APPROVED");
 }

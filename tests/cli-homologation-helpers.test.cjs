@@ -29,3 +29,29 @@ test("Windows JavaScript entrypoints parse without executing or loading credenti
  const fs=require("node:fs"),path=require("node:path"),{Script}=require("node:vm");
  for(const name of ["windows-private-bootstrap.cjs","windows-cli-homologation.cjs","local-command.cjs"])new Script(fs.readFileSync(path.join(__dirname,"../tools/content-review",name),"utf8"),{filename:name});
 });
+
+test("synthetic cleanup sends explicit hard delete once, only to confirmed local UUID",async()=>{
+ const {deleteSyntheticUser}=require("../tools/content-review/cli-homologation-helpers.cjs");
+ const id="11111111-1111-4111-8111-111111111111",calls=[];
+ const args={id,service:"synthetic-service",confirm:async x=>x===id,fetchImpl:async(u,o)=>{calls.push([u,o]);return {status:200};}};
+ assert.equal(await deleteSyntheticUser(args),200);
+ assert.equal(calls.length,1);
+ assert.equal(calls[0][0],"http://127.0.0.1:54321/auth/v1/admin/users/"+id);
+ assert.equal(calls[0][1].method,"DELETE");
+ assert.equal(calls[0][1].redirect,"error");
+ assert.deepEqual(JSON.parse(calls[0][1].body),{should_soft_delete:false});
+ assert.equal(calls[0][1].headers.Authorization,"Bearer synthetic-service");
+ await assert.rejects(deleteSyntheticUser({...args,confirm:async()=>false}),/IDENTITY_UNCONFIRMED/);
+ await assert.rejects(deleteSyntheticUser({...args,id:"invalid"}),/INPUT_DENIED/);
+ assert.equal(calls.length,1);
+});
+test("cleanup rejects HTTP errors and ambiguous transport without retry or leaking error text",async()=>{
+ const {deleteSyntheticUser}=require("../tools/content-review/cli-homologation-helpers.cjs");
+ const args={id:"11111111-1111-4111-8111-111111111111",service:"synthetic-service",confirm:async()=>true};
+ let n=0;
+ await assert.rejects(deleteSyntheticUser({...args,fetchImpl:async()=>{n++;return {status:500};}}),/CLEANUP_HTTP_500/);
+ assert.equal(n,1);
+ await assert.rejects(deleteSyntheticUser({...args,fetchImpl:async()=>{n++;throw Error("secret-data");}}),{message:"CLEANUP_TRANSPORT_UNCONFIRMED"});
+ assert.equal(n,2);
+ assert.equal(await deleteSyntheticUser({...args,fetchImpl:async()=>({status:204})}),204);
+});
