@@ -8,7 +8,7 @@
  const labels={domain_id:"Domínio",name:"Nome",role:"Função",bio:"Biografia",lattes:"Referência Lattes",
   photo:"Fotografia",title:"Título",authors:"Autores",journal:"Periódico",year:"Ano",link:"Link HTTPS",
   type:"Tipo",researcher:"Pesquisador",file_link:"Link do trabalho",date:"Data (AAAA-MM-DD)",
-  join_date:"Ingresso (AAAA-MM-DD)",description:"Descrição",image:"Imagem autorizada"};
+  join_date:"Ingresso (AAAA-MM-DD)",description:"Descrição",image:"Imagem autorizada",desc:"Descrição",active:"Evento ativo",day:"Dia",month:"Mês",time:"Horário",material_link:"Link do material"};
  const langs={pt:"Português",en:"English",es:"Español"};
  const editable=id=>app.sections.includes(id)&&!app.readOnly.includes(id);
  let section="intro",index=0,dirty=false;
@@ -22,9 +22,10 @@
  function field(key,value,lang){
   const wrap=node("label",labels[key]||"Apresentação");let el;
   if(key==="domain_id")el=select([1,2,3],value,value===undefined?"Selecione explicitamente o domínio":null);
-  else if(key==="type")el=select(["Tese","Dissertação","TCC"],value,value===undefined?"Selecione o tipo":null);
+  else if(key==="active")el=select(["true","false"],value===undefined?"false":String(value));
+  else if(key==="type"&&section==="theses")el=select(["Tese","Dissertação","TCC"],value,value===undefined?"Selecione o tipo":null);
   else if(key==="photo"||key==="image"){
-   const a=app.assets();const all=key==="image"?a.domains:section.startsWith("ic.")?a.ic:a.members;
+   const a=app.assets();const all=key==="image"?(section==="news"?a.news:a.domains):section.startsWith("ic.")?a.ic:a.members;
    el=select([...new Set([...(value?[value]:[]),...all])],value);
   }else{
    el=node(lang||["bio","description"].includes(key)?"textarea":"input");el.value=value??"";
@@ -39,14 +40,16 @@
   const selector='[data-field="'+key+'"]'+(lang?'[data-language="'+lang+'"]':':not([data-language])');
   const el=$("fields").querySelector(selector);if(!el)throw Error("MISSING_FIELD");
   if(key==="domain_id")return el.value?Number(el.value):null;
+  if(key==="active")return el.value==="true";
   if(key==="year"&&section!=="publications")return /^\d{4}$/.test(el.value)?Number(el.value):el.value;
   return el.value;
  }
+ function translated(k){return ["role","bio","description","desc"].includes(k)||(["news","events"].includes(section)&&k==="title")||(section==="events"&&["month","type"].includes(k));}
  function read(){
   if(section==="intro")return Object.fromEntries(Object.keys(langs).map(l=>[l,readValue("intro",l)]));
   const out={};
   for(const k of LCMAdmin.FIELDS[section]){
-   out[k]=["role","bio","description"].includes(k)?
+   out[k]=translated(k)?
     Object.fromEntries(Object.keys(langs).map(l=>[l,readValue(k,l)])):readValue(k);
   }
   return out;
@@ -79,10 +82,11 @@
   }
   const row=app.select(section)[index]||{};
   if(section==="domains_info")$("fields").append(node("p",LCMAdmin.DOMAIN_TITLES[row.id]?.pt+" — identificador e título imutáveis"));
+  if(section==="events"&&index>=0)$("fields").append(node("p","ID: "+row.id+" (não editável)"));
   if(section==="coordinators"&&index>=0)$("fields").append(node("p","Ordem: "+row.order+" (não editável)"));
   if(["publications","theses"].includes(section)&&index>=0)$("fields").append(node("p","Downloads históricos: "+row.downloads+" (não editável)"));
   for(const k of LCMAdmin.FIELDS[section]){
-   if(["role","bio","description"].includes(k)){
+   if(translated(k)){
     for(const l of Object.keys(langs)){const fs=node("fieldset");fs.append(node("legend",langs[l]));fs.append(field(k,row[k]?.[l],l));$("fields").append(fs);}
    }else $("fields").append(field(k,row[k]));
   }
@@ -101,7 +105,7 @@
   if(r.domain_id)metadata.push(LCMAdmin.DOMAIN_TITLES[r.domain_id]?.[l]);
   $("preview").append(node("p",metadata.filter(Boolean).join(" · ")));
   for(const k of ["role","bio","description","desc"])if(r[k]){const p=node("p",r[k][l]||"");p.lang=l;$("preview").append(p);}
-  if(section==="events")$("preview").append(node("p",[r.day,r.month?.[l],r.time,r.type?.[l]].filter(Boolean).join(" · ")));
+  if(section==="events")$("preview").append(node("p",[r.day,r.month?.[l],r.time,r.type?.[l],r.active?"Ativo (rascunho)":"Inativo (rascunho)"].filter(Boolean).join(" · ")));
  }
  function inventory(){
   const inv=app.inventory();$("inventory").replaceChildren();

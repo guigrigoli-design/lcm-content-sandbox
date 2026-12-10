@@ -51,10 +51,10 @@ test("invalid edits and injected fields roll back atomically across the center",
 });
 test("noneditable sections and account controls cannot be mutated",()=>{
  const c=make();
- for(const id of ["news","events","intro"])assert.throws(()=>c.edit(id,0,{}),/NOT_EDITABLE/);
- for(const id of ["news","events","domains_info","intro"])assert.throws(()=>c.append(id,{}),/APPEND_DENIED/);
+ for(const id of ["intro"])assert.throws(()=>c.edit(id,0,{}),/NOT_EDITABLE/);
+ for(const id of ["domains_info","intro"])assert.throws(()=>c.append(id,{}),/APPEND_DENIED/);
  for(const id of ["auth","users","governance","__proto__"])assert.throws(()=>c.edit(id,0,{}),/NOT_EDITABLE/);
- assert.throws(()=>c.reset("news"));assert.throws(()=>c.select("auth"));
+ assert.throws(()=>c.reset("auth"));assert.throws(()=>c.select("auth"));
  assert.deepEqual(c.changes(),[]);
 });
 test("IC sections and academic metadata can coexist without double source copies",()=>{
@@ -108,4 +108,18 @@ test("browser entrypoints are syntactically valid, avoid HTML injection and netw
  const html=fs.readFileSync(path.join(__dirname,"../tools/admin-center/index.html"),"utf8");
  assert.match(html,/SANDBOX ISOLADO/);assert.match(html,/data-section="governance"/);
  assert.doesNotMatch(html,/onerror=|onclick=|<iframe/i);
+});
+test("editorial drafts are validated, event identifiers immutable, new events inactive by explicit input",()=>{
+ const c=make(),n=c.select("news")[0],event=c.select("events")[0],{id,...input}=event;
+ c.edit("news",0,{...n,title:{...n.title,pt:"Notícia revisada"}});
+ assert.equal(c.select("news")[0].title.en,n.title.en);
+ const before=c.snapshot();
+ for(const patch of [{image:"https://example.invalid/x.png"},{title:{...n.title,pt:"<script>x</script>"}}])assert.throws(()=>c.edit("news",0,{...n,...patch}));
+ assert.throws(()=>c.edit("events",0,{...input,id:99}));
+ assert.throws(()=>c.edit("events",0,{...input,material_link:"javascript:alert(1)"}));
+ assert.deepEqual(c.snapshot(),before);
+ c.edit("events",0,{...input,active:false});assert.equal(c.select("events")[0].id,id);
+ c.append("events",{...input,active:false});assert.equal(c.select("events")[1].id,id+1);
+ assert.deepEqual(Object.keys(c.exportReview().proposedSections),["news","events"]);
+ c.reset("events");assert.deepEqual(c.select("events"),f.data.events);
 });
