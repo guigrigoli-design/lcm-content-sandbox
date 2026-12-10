@@ -154,12 +154,12 @@
  });
  $("reset").addEventListener("click",()=>{
   if(window.confirm("Restaurar esta seção ao conteúdo fictício original?")){
-   app.reset(section);index=0;render();status("Seção restaurada.");
+   app.reset(section);index=0;render();status("Seção restaurada.");$("section-name").focus();
   }
  });
  $("reset-all").addEventListener("click",()=>{
   if(window.confirm("Descartar todos os rascunhos da central?")){
-   app.resetAll();section="intro";index=0;for(const id of ["query","domain-filter","year-filter"])$(id).value="";render();status("Todos os rascunhos restaurados.");
+   app.resetAll();section="intro";index=0;for(const id of ["query","domain-filter","year-filter"])$(id).value="";render();status("Todos os rascunhos restaurados.");$("section-name").focus();
   }
  });
  $("export").addEventListener("click",()=>{

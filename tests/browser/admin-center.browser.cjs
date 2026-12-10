@@ -77,7 +77,11 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
    page.once("dialog",d=>d.accept());await page.locator("#reset-all").click();assert.equal(await page.locator("#export").isDisabled(),true);
   });
   await check("keyboard and mobile layout smoke test",async()=>{
-   await page.keyboard.press("Tab");assert.ok(await page.evaluate(()=>document.activeElement!==document.body));
+   assert.equal(await page.evaluate(()=>document.activeElement.id),"section-name","focus after global reset");
+   await page.keyboard.press("Tab");assert.equal(await page.evaluate(()=>document.activeElement.dataset.field),"intro","first editable field after heading");
+   await page.locator('[data-section="researchers"]').focus();await page.keyboard.press("Enter");
+   assert.equal(await page.evaluate(()=>document.activeElement.id),"section-name","keyboard navigation transfers focus");
+   await page.keyboard.press("Tab");assert.equal(await page.evaluate(()=>document.activeElement.id),"query","next focus is search");
    await page.setViewportSize({width:390,height:844});
    for(const id of ["intro","researchers","publications","domains_info","ic.students"]){
     await nav(id);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"horizontal overflow "+id);
