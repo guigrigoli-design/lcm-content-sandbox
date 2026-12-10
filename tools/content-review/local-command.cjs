@@ -34,6 +34,7 @@ async function main(){
   const confirm=async()=>{const rl=createInterface({input:process.stdin,output:process.stdout});try{return await rl.question("Confirm only the reviewed synthetic draft by typing SANDBOX_DRAFT_ONLY: ");}finally{rl.close();}};
   const out=await runCommand(args,{executor,getBearer:bootstrap.getBearer,confirm});
   if(typeof bootstrap.close==="function")await bootstrap.close();
+  if(typeof bootstrap.report==="function")await bootstrap.report(out);
   bootstrap=null;
   process.stdout.write(JSON.stringify(out,null,2)+"\n");
  }catch(e){

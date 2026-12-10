@@ -1,0 +1,26 @@
+"use strict";
+const {test}=require("node:test"),assert=require("node:assert/strict"),{createHash}=require("node:crypto");
+const {parseStatus,totp,localSetupFetch,validateCliResult}=require("../tools/content-review/cli-homologation-helpers.cjs");
+test("local status rejects hosted or conflicting URLs and duplicate keys",()=>{
+ const valid='API_URL="http://127.0.0.1:54321"\nANON_KEY="public"\nSERVICE_ROLE_KEY="service"';
+ assert.deepEqual(parseStatus(valid),{publicKey:"public",service:"service"});
+ assert.throws(()=>parseStatus(valid.replace("127.0.0.1:54321","example.com")));
+ assert.throws(()=>parseStatus(valid+"\nSUPABASE_URL=https://example.com"));
+ assert.throws(()=>parseStatus(valid+"\nANON_KEY=other"));
+});
+test("TOTP matches RFC 6238 six-digit truncation and rejects invalid seed",()=>{
+ assert.equal(totp("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",59000),"287082");
+ assert.throws(()=>totp("invalid!"));
+});
+test("provisioning transport is local-only, disallows redirects and restricts user deletion",async()=>{
+ const calls=[],send=localSetupFetch(async(...args)=>{calls.push(args);return true;});
+ for(const u of ["https://example.supabase.co/auth/v1/admin/users","http://127.0.0.1:54321/auth/v1/invite","http://127.0.0.1:54321/auth/v1/admin/users/invalid"])await assert.rejects(send(u,{method:"POST"}));
+ await send("http://127.0.0.1:54321/auth/v1/admin/users/11111111-1111-4111-8111-111111111111",{method:"DELETE",redirect:"follow"});
+ assert.equal(calls.length,1);assert.equal(calls[0][1].redirect,"error");
+});
+test("CLI result binds path, base, synthetic title, diff and digest",()=>{
+ const base="a".repeat(40),path="data_news.json",content=JSON.stringify([{title:{pt:"Synthetic — homologação local"}}]);
+ const out={repository:"guigrigoli-design/lcm-content-sandbox",repositoryId:1489289295,baseSha:base,path,content,requiresHumanReview:true,changes:[{index:0,operation:"update",fields:["title"]}],digest:createHash("sha256").update(JSON.stringify({path,baseSha:base,content})).digest("hex")};
+ assert.equal(validateCliResult(out,"news",base),true);
+ for(const x of [{...out,content:"[]"},{...out,baseSha:"b".repeat(40)},{...out,repositoryId:1}])assert.throws(()=>validateCliResult(x,"news",base));
+});
