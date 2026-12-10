@@ -23,9 +23,9 @@ function Assert-Private([string]$p) {
     if ($owner -notin @($me,'S-1-5-18','S-1-5-32-544')) { throw 'Unexpected owner' }
 }
 foreach ($p in @($private,(Join-Path $private 'bootstrap'),$sdk)) { Assert-Private $p }
-$manifest = Get-Content -LiteralPath (Join-Path $sdk 'package.json') -Raw | ConvertFrom-Json
-$lock = Get-Content -LiteralPath (Join-Path $sdk 'package-lock.json') -Raw | ConvertFrom-Json
-if ($manifest.dependencies.'@supabase/supabase-js' -ne '2.120.0' -or $lock.packages.'node_modules/@supabase/supabase-js'.version -ne '2.120.0') { throw 'Pinned SDK required' }
+$manifest = Get-Content -LiteralPath (Join-Path $sdk 'package.json') -Raw | ConvertFrom-Json -AsHashtable
+$lock = Get-Content -LiteralPath (Join-Path $sdk 'package-lock.json') -Raw | ConvertFrom-Json -AsHashtable
+if ($manifest['dependencies']['@supabase/supabase-js'] -ne '2.120.0' -or $lock['packages']['node_modules/@supabase/supabase-js']['version'] -ne '2.120.0') { throw 'Pinned SDK required' }
 foreach ($p in @((Join-Path $sdk 'package.json'),(Join-Path $sdk 'package-lock.json'),(Join-Path $sdk 'node_modules'))) { Assert-Private $p }
 Get-ChildItem -LiteralPath (Join-Path $sdk 'node_modules') -Recurse -Force | ForEach-Object { Assert-Private $_.FullName }
 if (-not (Test-Path -LiteralPath $destDir)) { New-Item -ItemType Directory -Path $destDir | Out-Null }
