@@ -24,17 +24,23 @@ function privateBootstrap(filename){
  return require(resolved);
 }
 async function main(){
+ let bootstrap;
  try{
   if(process.env.CI||process.env.GITHUB_ACTIONS||!process.stdin.isTTY||!process.stdout.isTTY)throw Error("LOCAL_INTERACTIVE_ONLY");
-  const args=process.argv.slice(2);parseArgs(args);
-  const bootstrap=privateBootstrap(process.env.LCM_LOCAL_BOOTSTRAP);
+  const args=process.argv.slice(2),cmd=parseArgs(args);
+  bootstrap=privateBootstrap(process.env.LCM_LOCAL_BOOTSTRAP);
+  if(cmd.mode==="submit"&&bootstrap.config?.enableDraftWrites!==true)throw Error("DRAFT_WRITE_DISABLED");
   const executor=createLocalExecutor(bootstrap.config);
   const confirm=async()=>{const rl=createInterface({input:process.stdin,output:process.stdout});try{return await rl.question("Confirm only the reviewed synthetic draft by typing SANDBOX_DRAFT_ONLY: ");}finally{rl.close();}};
   const out=await runCommand(args,{executor,getBearer:bootstrap.getBearer,confirm});
+  if(typeof bootstrap.close==="function")await bootstrap.close();
+  bootstrap=null;
   process.stdout.write(JSON.stringify(out,null,2)+"\n");
  }catch(e){
   const known=new Set(["RECONCILIATION_REQUIRED","PREVIEW_DENIED","SUBMISSION_UNCONFIRMED_STOP","DRAFT_WRITE_DISABLED","OPERATOR_CONFIRMATION_REQUIRED","LOCAL_INTERACTIVE_ONLY","INVALID_COMMAND","PRIVATE_BOOTSTRAP_REQUIRED","PRIVATE_BOOTSTRAP_PERMISSIONS"]);
   process.stderr.write((known.has(e?.message)?e.message:"LOCAL_EXECUTION_UNCONFIRMED_STOP")+"\n");process.exitCode=1;
+ }finally{
+  if(typeof bootstrap?.close==="function")try{await bootstrap.close();}catch{process.stderr.write("BOOTSTRAP_SESSION_CLOSE_UNCONFIRMED\n");process.exitCode=1;}
  }
 }
 if(require.main===module)void main();
