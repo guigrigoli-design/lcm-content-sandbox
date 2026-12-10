@@ -84,7 +84,9 @@
   }
   function applyIntro(texts){
    const model=institutional.createIntro({intro:current.intro});model.apply(texts);
-   commit({...current,intro:model.source()});
+   const next=model.source(),baseline=institutional.createIntro({intro:original.intro}).read(),normalized=model.read();
+   for(const l of institutional.LANGS)if(normalized[l]===baseline[l])next[l]=original.intro[l];
+   commit({...current,intro:next});
   }
   function readIntro(){return institutional.createIntro({intro:current.intro}).read();}
   function reset(id){

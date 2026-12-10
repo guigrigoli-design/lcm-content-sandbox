@@ -24,3 +24,4 @@ button.record[aria-current=true]{box-shadow:inset 4px 0 #28547d}
 [hidden]{display:none!important}
 @media(max-width:1050px){.work{grid-template-columns:1fr 1fr}.work>section:last-child{grid-column:1/-1}}
 @media(max-width:680px){.shell{grid-template-columns:1fr}.work{grid-template-columns:1fr}.work>section:last-child{grid-column:auto}header{padding:1rem}}
+main,.work>section,fieldset{min-width:0;overflow-wrap:anywhere}input,select,textarea{min-width:0;max-width:100%}.skip{position:absolute;left:1rem;top:-5rem;background:white;color:#172b45;padding:.6rem;z-index:5}.skip:focus{top:1rem}.work:has(#records-wrap[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}.work:has(#editor-wrap[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:680px){.work:has(#records-wrap[hidden]),.work:has(#editor-wrap[hidden]){grid-template-columns:minmax(0,1fr)}}
