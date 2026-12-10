@@ -71,6 +71,10 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tools/content-review/expanded-journal-reader-candidate.sql
           psql -v ON_ERROR_STOP=1 -f tools/content-review/expanded-human-decisions-candidate.sql
           psql -v ON_ERROR_STOP=1 -f tests/expanded-reconciliation.sql
+      - name: Validate protected IC admission history
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/ic-admission-history-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/ic-admission-history.sql
       - name: Repeat concurrent reservation tests
         run: |
           set -euo pipefail

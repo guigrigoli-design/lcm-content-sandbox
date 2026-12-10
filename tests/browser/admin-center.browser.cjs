@@ -96,7 +96,19 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
     assert.equal(await page.locator("#fields input:not([type=hidden]),#fields select,#fields textarea").evaluateAll(els=>els.every(e=>e.labels?.length>0)),true);
    }
   });
+  await check("IC admission preview and export never change either register",async()=>{
+   await nav("ic.students");assert.equal(await page.locator("#admission-wrap").isVisible(),true);
+   assert.equal(await page.locator("#admission-domain").inputValue(),"");assert.equal(await page.locator("#admission-export").isDisabled(),true);
+   const before=await page.locator("#total").textContent();
+   await page.locator("#admission-domain").selectOption("2");
+   for(const [l,v] of [["pt","Pesquisador"],["en","Researcher"],["es","Investigador"]])await page.locator("#admission-"+l).fill(v);
+   await page.locator("#admission-photo").selectOption({index:1});await page.locator("#admission-form button").click();
+   assert.match(await page.locator("#admission-result").textContent(),/Proposta sintética/);assert.equal(await page.locator("#total").textContent(),before);
+   const wait=page.waitForEvent("download");await page.locator("#admission-export").click();const d=await wait;const report=JSON.parse(await fs.readFile(await d.path(),"utf8"));
+   assert.equal(report.kind,"ic-admission-browser-preview-v1");assert.equal(report.writeEnabled,false);assert.equal(Object.keys(report.proposedFiles).length,2);assert.equal(report.proposedFiles["data_researchers.json"].at(-1).domain_id,2);
+   await page.locator("#admission-domain").selectOption("3");assert.equal(await page.locator("#admission-export").isDisabled(),true);
+  });
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-  console.log("BROWSER_RESULT "+passed+"/12; JS errors 0; external requests 0");
+  console.log("BROWSER_RESULT "+passed+"/13; JS errors 0; external requests 0");
  }finally{if(browser)await browser.close();server.kill();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
