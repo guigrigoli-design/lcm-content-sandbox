@@ -24,7 +24,7 @@ function pathCheck(x){if(typeof x.path!=="string"||!Object.hasOwn(paths,x.path))
 function createIntentJournal({query}){
  queryRequired(query);
  return Object.freeze({
-  reserve:async x=>{common(x);pathCheck(x);return boolean(query,"select lcm_expanded_intent.reserve($1,$2::uuid,$3::uuid,$4,$5) as ok",[x.digest,x.actorId,x.sessionId,x.baseSha,x.path]);},
+  reserve:async x=>{common(x);pathCheck(x);return boolean(query,"select lcm_content_reservation.reserve_intent($1,$2::uuid,$3::uuid,$4,$5) as ok",[x.digest,x.actorId,x.sessionId,x.baseSha,x.path]);},
   record:async x=>{if(!valid(x?.digest,DIGEST)||!["rehearsed","inspection_required"].includes(x.state)||(x.state==="rehearsed"?!valid(x.manifestDigest,DIGEST):x.manifestDigest!=null))fail();return boolean(query,"select lcm_expanded_intent.record($1,$2,$3) as ok",[x.digest,x.state,x.manifestDigest??null]);}
  });
 }
@@ -36,14 +36,14 @@ function executionRecord(query,sql,namespace,x){
 function createExpandedJournal({query}){
  queryRequired(query);
  return Object.freeze({
-  reserve:async x=>{common(x);pathCheck(x);if(x.branch!=="expanded-review/"+x.digest||!valid(x.manifestDigest,DIGEST))fail();return boolean(query,"select lcm_expanded_execution.reserve($1,$2::uuid,$3::uuid,$4,$5,$6,$7) as ok",[x.digest,x.actorId,x.sessionId,x.baseSha,x.path,x.branch,x.manifestDigest]);},
+  reserve:async x=>{common(x);pathCheck(x);if(x.branch!=="expanded-review/"+x.digest||!valid(x.manifestDigest,DIGEST))fail();return boolean(query,"select lcm_content_reservation.reserve_editorial($1,$2::uuid,$3::uuid,$4,$5,$6,$7) as ok",[x.digest,x.actorId,x.sessionId,x.baseSha,x.path,x.branch,x.manifestDigest]);},
   record:async x=>executionRecord(query,"select lcm_expanded_execution.record($1,$2,$3,$4,$5,$6::bigint) as ok","expanded-review",x)
  });
 }
 function createAdmissionJournal({query}){
  queryRequired(query);
  return Object.freeze({
-  reserve:async x=>{common(x);if(x.branch!=="ic-admission/"+x.digest||!valid(x.studentDigest,DIGEST)||!x.evidence||x.evidence.studentDigest!==x.studentDigest||!x.fileDigests||Object.keys(x.fileDigests).length!==2||!["data_ic.json","data_researchers.json"].every(k=>valid(x.fileDigests[k],DIGEST)))fail();const evidence=JSON.stringify(x.evidence);if(Buffer.byteLength(evidence)>65536)fail();return boolean(query,"select lcm_ic_admission_execution.reserve($1,$2::uuid,$3::uuid,$4,$5,$6,$7::jsonb,$8::jsonb) as ok",[x.digest,x.actorId,x.sessionId,x.baseSha,x.branch,x.studentDigest,evidence,JSON.stringify(x.fileDigests)]);},
+  reserve:async x=>{common(x);if(x.branch!=="ic-admission/"+x.digest||!valid(x.studentDigest,DIGEST)||!x.evidence||x.evidence.studentDigest!==x.studentDigest||!x.fileDigests||Object.keys(x.fileDigests).length!==2||!["data_ic.json","data_researchers.json"].every(k=>valid(x.fileDigests[k],DIGEST)))fail();const evidence=JSON.stringify(x.evidence);if(Buffer.byteLength(evidence)>65536)fail();return boolean(query,"select lcm_content_reservation.reserve_admission($1,$2::uuid,$3::uuid,$4,$5,$6,$7::jsonb,$8::jsonb) as ok",[x.digest,x.actorId,x.sessionId,x.baseSha,x.branch,x.studentDigest,evidence,JSON.stringify(x.fileDigests)]);},
   record:async x=>executionRecord(query,"select lcm_ic_admission_execution.record($1,$2,$3,$4,$5,$6::bigint) as ok","ic-admission",x)
  });
 }

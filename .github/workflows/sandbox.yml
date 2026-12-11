@@ -89,6 +89,10 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/content-auth-fixtures.sql
           psql -v ON_ERROR_STOP=1 -f tools/content-review/content-auth-candidate.sql
           psql -v ON_ERROR_STOP=1 -f tests/content-auth.sql
+      - name: Validate transaction-bound administrative reservation
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/transactional-reservation-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/transactional-reservation.sql
       - name: Repeat concurrent reservation tests
         run: |
           set -euo pipefail
