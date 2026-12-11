@@ -1,7 +1,7 @@
 name: LCM sandbox browser checks
 on:
   push:
-    branches: ['dev/03d-browser-homologation', 'dev/03d-editorial', 'dev/03d-ic-policy', 'dev/03e-ic-admission-history', 'dev/03e-integrated', 'dev/03f-public-browser', 'dev/03f-migration-preflight']
+    branches: ['dev/03d-browser-homologation', 'dev/03d-editorial', 'dev/03d-ic-policy', 'dev/03e-ic-admission-history', 'dev/03e-integrated', 'dev/03f-public-browser', 'dev/03f-migration-preflight', 'dev/03f-connected-ui']
 permissions:
   contents: read
 jobs:
@@ -25,3 +25,6 @@ jobs:
 
       - name: Exercise publication filters with pinned Alpine
         run: node tests/browser/publications.browser.cjs
+
+      - name: Exercise connected admin via local HTTP
+        run: node tests/browser/connected-admin.browser.cjs
