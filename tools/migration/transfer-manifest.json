@@ -2,7 +2,7 @@
   "kind": "lcm-institutional-transfer-review-v1",
   "source": {
     "repository": "guigrigoli-design/lcm-content-sandbox",
-    "revision": "cc06ecd05314034173796b9efcb2c5803e8d3689"
+    "revision": "61f0bf7eac012482f4854c8b386dee89cf11aaf8"
   },
   "target": {
     "repository": "guigrigoli-design/lcm-eceme",
@@ -36,15 +36,15 @@
       },
       {
         "path": "tools/admin-center/editor.js",
-        "blob": "c9faa9e39149750315f0b89b86c6dc3a14d96c03"
+        "blob": "50e8d9ae1d23932860590d2435221a1d6320ae3f"
       },
       {
         "path": "tools/admin-center/institutional-local-client.js",
-        "blob": "b258cc9e205f61823189ac29886ba23328262add"
+        "blob": "c7ad4581ca3c93df6ade740810152fe61d4d162a"
       },
       {
         "path": "tools/admin-center/institutional-mount.js",
-        "blob": "55a22452e4c77db749b146f6a32e003f1b781e81"
+        "blob": "74b16719fc8685de449ae58a076a8c993fd17b15"
       },
       {
         "path": "tools/admin-center/institutional-panel.css",
@@ -278,7 +278,7 @@
     "migration": [
       {
         "path": "tools/migration/admin-overlay-plan.json",
-        "blob": "87add4832aab702cefe72dcfe1e687b2b7fc2617"
+        "blob": "c28a8a7891b3e8e4f989c20fc0b027945d81ffa3"
       },
       {
         "path": "tools/migration/approved-publications.json",
@@ -290,7 +290,7 @@
       },
       {
         "path": "tools/migration/compose-admin-local.cjs",
-        "blob": "3c4ac5106ba2b30631a2c7132d7be56cb21dab05"
+        "blob": "c3f1f7b6a7f410f79844389d2cb2a22617ae6f7d"
       },
       {
         "path": "tools/migration/preflight-git.cjs",
@@ -352,7 +352,7 @@
       },
       {
         "path": "tools/admin-center/institutional-fixture.js",
-        "blob": "a92c9c15af51d876fd2fed43893f5eb5752300a2"
+        "blob": "1b59248c3ce11875e602dcae46b54267fb800222"
       },
       {
         "path": "tools/admin-center/institutional.html",
@@ -361,6 +361,10 @@
       {
         "path": "tools/admin-center/serve-connected.cjs",
         "blob": "89619732b8651af8facf170a5184ee12e1160470"
+      },
+      {
+        "path": "tools/admin-center/serve-institutional-local.cjs",
+        "blob": "d9893e19004a7d4d892ac44758b1144ed19c7c37"
       },
       {
         "path": "tools/admin-center/serve.cjs",
