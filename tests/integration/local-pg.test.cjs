@@ -1,0 +1,60 @@
+"use strict";
+const {test}=require("node:test"),assert=require("node:assert/strict");
+const {Pool}=require("pg");
+const {createLocalPools}=require("../../tools/content-review/local-pools.cjs");
+const {createLocalRuntime}=require("../../tools/content-review/local-runtime.cjs");
+const {createAuthorizationLookup,createIntentJournal,createExpandedJournal}=require("../../tools/content-review/postgres-adapters.cjs");
+const {createJournalReader}=require("../../tools/content-review/expanded-journal-reader.cjs");
+const {createDecisionRecorder}=require("../../tools/content-review/expanded-human-decisions.cjs");
+const user="11111111-1111-4111-8111-111111111111",session="22222222-2222-4222-8222-222222222222",digest="a".repeat(64),baseSha="c".repeat(40),manifestDigest="b".repeat(64);
+const db={Pool,host:"127.0.0.1",port:5432,database:"lcm_local_ci",credentials:Object.fromEntries(["authorizer","writer","reader","decider"].map(k=>[k,{user:"lcm_login_"+k,password:"synthetic-password-"+k}])),limits:{max:2,connectionTimeoutMillis:1000,idleTimeoutMillis:10000,statementTimeoutMs:1000,lockTimeoutMs:500,queryTimeoutMs:3000}};
+const origin="http://127.0.0.1:8080",clock=Date.now;
+const enc=x=>Buffer.from(JSON.stringify(x)).toString("base64url");
+function token(aal="aal2"){const now=Math.floor(clock()/1000);return enc({alg:"ES256"})+"."+enc({iss:"https://synthetic.supabase.co/auth/v1",aud:"authenticated",role:"authenticated",aal,is_anonymous:false,sub:user,session_id:session,iat:now-1,exp:now+100})+".c2ln";}
+function req(path,body,bearer=token()){return new Request(origin+path,{method:"POST",headers:{origin,authorization:"Bearer "+bearer,"content-type":"application/json"},body:JSON.stringify(body)});}
+test("real PostgreSQL driver: privileges, durable journal, timeout and integrated runtime",async()=>{
+ assert.equal(process.env.GITHUB_REPOSITORY,"guigrigoli-design/lcm-content-sandbox");
+ assert.equal(process.env.GITHUB_REPOSITORY_ID,"1489289295");
+ assert.equal(process.env.PGDATABASE,"lcm_local_ci");
+ const pools=createLocalPools(db),base={digest,actorId:user,sessionId:session,baseSha,path:"data_intro.json"};
+ let runtime;
+ try{
+  const auth=createAuthorizationLookup({query:pools.authorizationQuery});
+  assert.equal((await auth({userId:user,sessionId:session})).role,"administrator");
+  assert.equal(await auth({userId:user,sessionId:user}),null);
+  const intent=createIntentJournal({query:pools.writerQuery}),execution=createExpandedJournal({query:pools.writerQuery});
+  assert.equal(await intent.reserve(base),true);
+  assert.equal(await intent.reserve(base),false);
+  assert.equal(await intent.record({digest,state:"rehearsed",manifestDigest}),true);
+  assert.equal(await execution.reserve({...base,branch:"expanded-review/"+digest,manifestDigest}),true);
+  assert.equal(await execution.record({digest,state:"reconciliation_required_tree"}),true);
+  const read=createJournalReader({query:pools.readerQuery}),row=await read(digest);
+  assert.equal(row.state,"reconciliation_required_tree");assert.equal(row.seq,1);
+  await assert.rejects(pools.readerQuery("select session_id from lcm_expanded_execution.reservations",[]),/UNCONFIRMED/);
+  await assert.rejects(pools.authorizationQuery("select digest from lcm_expanded_execution.reservations",[]),/UNCONFIRMED/);
+  await assert.rejects(pools.writerQuery("select digest from lcm_expanded_execution.reservations",[]),/UNCONFIRMED/);
+  await assert.rejects(pools.deciderQuery("select lcm_content_reservation.reserve_intent($1,$2::uuid,$3::uuid,$4,$5)",[digest,user,session,baseSha,base.path]),/UNCONFIRMED/);
+  await assert.rejects(pools.readerQuery("select pg_sleep(2)",[]),/UNCONFIRMED/);
+  assert.equal((await read(digest)).seq,1);
+  const decision=createDecisionRecorder({query:pools.deciderQuery});
+  const evidence={decisionId:"33333333-3333-4333-8333-333333333333",digest,seq:1,actorId:user,sessionId:session,decision:"hold",reasonCode:"ambiguous_effect",evidenceStatus:"NO_VISIBLE_REF_NOT_PROOF_OF_NO_EFFECT",evidenceHash:"d".repeat(64),baseDrift:false,commitSha:null,treeSha:null,prNumber:null};
+  assert.equal(await decision(evidence),true);assert.equal(await decision(evidence),false);
+  let calls=0;
+  runtime=await createLocalRuntime({database:db,origin,clock,httpLimits:{bodyTimeoutMs:1000,maxConcurrent:2},
+   authFixture:async()=>new Response(JSON.stringify({id:user,is_anonymous:false})),
+   githubFixture:async(url,opt)=>{calls++;
+    if(opt.method==="POST"){assert.equal(url,"https://api.github.com/app/installations/7/access_tokens");const {permissions}=JSON.parse(opt.body);assert.equal(permissions.contents,"read");return new Response(JSON.stringify({token:"ghs_synthetic_local",expires_at:new Date(clock()+3600000).toISOString(),permissions,repositories:[{id:1489289295,full_name:"guigrigoli-design/lcm-content-sandbox"}]}),{status:201});}
+    assert.equal(opt.method,"GET");const prefix="https://api.github.com/repos/guigrigoli-design/lcm-content-sandbox";
+    if(url===prefix+"/git/ref/heads/main")return new Response(JSON.stringify({ref:"refs/heads/main",object:{type:"commit",sha:baseSha}}));
+    if(url===prefix+"/git/ref/heads/expanded-review/"+digest)return new Response("{}",{status:404});
+    if(url.startsWith(prefix+"/pulls?"))return new Response("[]");
+    throw Error("unexpected fixture route");
+   }});
+  const r=await runtime.handle(req("/api/admin/reconcile",{digest}));assert.equal(r.status,200);
+  const data=(await r.json()).data;assert.equal(data.status,"NO_VISIBLE_REF_NOT_PROOF_OF_NO_EFFECT");assert.equal(data.mayRetry,false);
+  const before=calls;
+  assert.equal((await runtime.handle(req("/api/admin/submit",{}))).status,403);
+  assert.equal((await runtime.handle(req("/api/admin/reconcile",{digest},token("aal1")))).status,403);
+  assert.equal(calls,before);
+ }finally{try{if(runtime)await runtime.close();}finally{await pools.close();}}
+});
