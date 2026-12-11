@@ -7,7 +7,7 @@ const sha="a".repeat(40),token="synthetic.fixture.token",actor={userId:"11111111
 const origin="http://127.0.0.1:4190",verifySession=async bearer=>{if(bearer!==token)throw Error("FORBIDDEN");return actor;};
 const readSnapshot=async()=>({sha,...fixture}),gate=createExpandedReviewGate({verifySession,readSnapshot,readHead:async()=>sha});
 const api=createAdminHandler({origin,service:{async invoke(op,input){await verifySession(input.bearer);if(op==="snapshot")return {kind:"sandbox-admin-snapshot",sha,...fixture,writeEnabled:false};if(op==="prepare")return gate.prepare(input);throw Error("DRAFT_WRITES_DISABLED");}}});
-const assets=new Map([["/","connected.html"],["/connected-client.js","connected-client.js"],["/connected-draft.js","connected-draft.js"]]);
+const assets=new Map([["/","connected.html"],["/connected-transport.js","connected-transport.js"],["/connected-client.js","connected-client.js"],["/connected-draft.js","connected-draft.js"]]);
 const server=http.createServer(async(req,res)=>{
  if(req.headers.host!=="127.0.0.1:4190"){res.writeHead(403);return res.end();}
  try{
