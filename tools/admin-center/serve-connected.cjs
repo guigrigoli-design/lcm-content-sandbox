@@ -9,8 +9,17 @@ const readSnapshot=async()=>({sha,...fixture}),gate=createExpandedReviewGate({ve
 const transfer=require("../content-review/ic-transfer.cjs").createTransferGate({verifySession,readSnapshot,readHead:async()=>sha});
 const intents=new Map(),journal={reserve:async x=>{if(intents.has(x.digest))return false;intents.set(x.digest,{...x,state:"reserved"});return true;},record:async x=>{if(!intents.has(x.digest))return false;intents.set(x.digest,{...intents.get(x.digest),...x});return true;}};
 const intent=require("../content-review/expanded-intent.cjs").createIntentService({prepare:gate.prepare,verifySession,readHead:async()=>sha,journal});
-const api=createAdminHandler({origin,service:{async invoke(op,input){await verifySession(input.bearer);if(op==="snapshot")return {kind:"sandbox-admin-snapshot",sha,...fixture,writeEnabled:false};if(op==="prepare")return gate.prepare(input);if(op==="prepareAdmission")return transfer.prepare(input);if(op==="rehearse")return intent.rehearse(input);throw Error("DRAFT_WRITES_DISABLED");}}});
-const assets=new Map([["/","connected.html"],["/connected-transport.js","connected-transport.js"],["/connected-client.js","connected-client.js"],["/connected-draft.js","connected-draft.js"]]);
+// Explicit fictional execution evidence, not generated from rehearsal or admission preparation.
+const sampleEditorial="e".repeat(64),sampleAdmission="d".repeat(64),recorded=new Map();
+const github={ref:async()=>null,head:async()=>sha,pulls:async()=>[],commit:async()=>{throw Error("NO_FIXTURE_REF");},compare:async()=>{throw Error("NO_FIXTURE_REF");},file:async()=>{throw Error("NO_FIXTURE_REF");}};
+const baseEvidence={baseSha:sha,state:"reconciliation_required_ref",seq:4,treeSha:null,commitSha:null,ref:null,prNumber:null};
+const editorial=require("../content-review/expanded-reconciliation.cjs").createReconciliation({verifySession,github,readJournal:async digest=>digest===sampleEditorial?{...baseEvidence,digest,actorId:actor.userId,path:"data_intro.json",branch:"expanded-review/"+digest}:null});
+const admission=require("../content-review/ic-admission-reconciliation.cjs").createReconciliation({verifySession,github,readJournal:async digest=>digest===sampleAdmission?{...baseEvidence,digest,branch:"ic-admission/"+digest,fileDigests:{"data_ic.json":"1".repeat(64),"data_researchers.json":"2".repeat(64)}}:null});
+const recordDecision=async x=>{if(recorded.has(x.decisionId))return false;recorded.set(x.decisionId,x);return true;};
+const ed=require("../content-review/expanded-human-decisions.cjs").createHumanDecisionService({verifySession,reconcile:editorial,recordDecision});
+const ad=require("../content-review/ic-admission-human-decisions.cjs").createHumanDecisionService({verifySession,reconcile:admission,recordDecision});
+const api=createAdminHandler({origin,service:{async invoke(op,input){await verifySession(input.bearer);if(op==="snapshot")return {kind:"sandbox-admin-snapshot",sha,...fixture,writeEnabled:false};if(op==="prepare")return gate.prepare(input);if(op==="prepareAdmission")return transfer.prepare(input);if(op==="rehearse")return intent.rehearse(input);if(op==="reconcile")return editorial(input);if(op==="reconcileAdmission")return admission(input);if(op==="previewDecision")return ed.preview(input);if(op==="previewAdmissionDecision")return ad.preview(input);if(op==="decide")return ed.decide(input);if(op==="decideAdmission")return ad.decide(input);throw Error("DRAFT_WRITES_DISABLED");}}});
+const assets=new Map([["/","connected.html"],["/connected-transport.js","connected-transport.js"],["/connected-client.js","connected-client.js"],["/connected-draft.js","connected-draft.js"],["/connected-observation.js","connected-observation.js"],["/observation-panel.js","observation-panel.js"]]);
 const server=http.createServer(async(req,res)=>{
  if(req.headers.host!=="127.0.0.1:4190"){res.writeHead(403);return res.end();}
  try{

@@ -19,9 +19,30 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),{spa
   const before=await page.locator("#total").textContent();await page.locator("#admission-domain").selectOption("2");for(const [l,v] of [["pt","Pesquisador"],["en","Researcher"],["es","Investigador"]])await page.locator("#admission-"+l).fill(v);
   await page.locator("#admission-photo").selectOption({index:1});await page.locator("#admission-form button").click();await page.waitForFunction(()=>document.getElementById("admission-result").textContent.includes("Admissão validada"));assert.match(await page.locator("#admission-result").textContent(),/Domínio 2/);assert.equal(await page.locator("#total").textContent(),before);
   assert.equal(await page.locator("#admission-export").isVisible(),false);await page.locator('[data-section="intro"]').click();
+  await page.locator("#observation-digest").fill("e".repeat(64));await page.locator("#observation-query").click();await page.waitForFunction(()=>document.getElementById("observation-result").textContent.includes("Hash:"));
+  assert.equal(await page.locator("#observation-refer").evaluate(e=>e instanceof HTMLOptionElement&&e.disabled&&e.hasAttribute("disabled")),true);
+  // Even a programmatic selection cannot activate the submission control.
+  await page.locator("#observation-decision").evaluate(e=>{e.value="refer_for_review";e.dispatchEvent(new Event("change",{bubbles:true}));});
+  await page.locator("#observation-reason").selectOption("verified_draft");
+  assert.equal(await page.locator("#observation-record").isDisabled(),true);
+  await page.locator("#observation-decision").selectOption("hold");await page.locator("#observation-reason").selectOption("ambiguous_effect");
+  page.once("dialog",d=>d.dismiss());await page.locator("#observation-record").click();
+  page.once("dialog",d=>d.accept());await page.locator("#observation-record").click();await page.waitForFunction(()=>document.getElementById("observation-result").textContent.includes("Decisão registrada"));assert.equal(await page.locator("#observation-record").isDisabled(),true);
+  await page.locator("#observation-digest").fill("f".repeat(64));await page.locator("#observation-query").click();await page.waitForFunction(()=>document.getElementById("observation-result").textContent.includes("Decisão não disponível"));assert.equal(await page.locator("#observation-record").isDisabled(),true);
+  await page.locator("#observation-kind").selectOption("admission");
+  await page.locator("#observation-digest").fill("d".repeat(64));await page.locator("#observation-query").click();
+  await page.waitForFunction(()=>document.getElementById("observation-result").textContent.includes("Hash:"));
+  assert.match(await page.locator("#observation-result").textContent(),/NO_VISIBLE_REF_NOT_PROOF_OF_NO_EFFECT/);
+  assert.equal(await page.locator("#observation-refer").evaluate(e=>e.disabled),true);
+  await page.locator("#observation-decision").selectOption("escalate");await page.locator("#observation-reason").selectOption("investigation_required");
+  page.once("dialog",d=>d.accept());await page.locator("#observation-record").click();
+  await page.waitForFunction(()=>document.getElementById("observation-result").textContent.includes("Decisão registrada"));
+  assert.match(await page.locator("#observation-result").textContent(),/escalate/);
+  assert.equal(await page.locator("#total").textContent(),before);
+  await page.locator("#observation-digest").fill("f".repeat(64));assert.equal(await page.locator("#observation-record").isDisabled(),true);
   await page.locator("#connected-disconnect").click();assert.equal(await field.count(),0);assert.equal(await page.locator("#connected-work").isVisible(),false);
   await page.locator("#connected-token").fill("wrong.fixture.token");await page.locator("#connected-load").click();await page.waitForFunction(()=>document.getElementById("connected-status").textContent.includes("Não foi possível"));assert.equal(await page.locator("#connected-work").isVisible(),false);
-  assert.deepEqual(posts,[origin+"/api/admin/snapshot",origin+"/api/admin/prepare",origin+"/api/admin/rehearse",origin+"/api/admin/admission/prepare",origin+"/api/admin/snapshot"]);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
-  console.log("CONNECTED_BROWSER: load, edit, prepare, rehearse, admission, disconnect, denied session; 0 external requests; 0 JS errors");
+  assert.deepEqual(posts,[origin+"/api/admin/snapshot",origin+"/api/admin/prepare",origin+"/api/admin/rehearse",origin+"/api/admin/admission/prepare",origin+"/api/admin/reconcile",origin+"/api/admin/decision/preview",origin+"/api/admin/decision/record",origin+"/api/admin/reconcile",origin+"/api/admin/admission/reconcile",origin+"/api/admin/admission/decision/preview",origin+"/api/admin/admission/decision/record",origin+"/api/admin/snapshot"]);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
+  console.log("CONNECTED_BROWSER: load, edit, prepare, rehearse, admission, editorial and admission observation/decision, disconnect, denied session; 0 external requests; 0 JS errors");
  }finally{if(browser)await browser.close();server.kill();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
