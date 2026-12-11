@@ -6,7 +6,10 @@ const {createExpandedReviewGate}=require("../content-review/expanded-gate.cjs"),
 const sha="a".repeat(40),token="synthetic.fixture.token",actor={userId:"11111111-1111-4111-8111-111111111111",sessionId:"22222222-2222-4222-8222-222222222222",role:"administrator",aal:"aal2",active:true,sessionValid:true};
 const origin="http://127.0.0.1:4190",verifySession=async bearer=>{if(bearer!==token)throw Error("FORBIDDEN");return actor;};
 const readSnapshot=async()=>({sha,...fixture}),gate=createExpandedReviewGate({verifySession,readSnapshot,readHead:async()=>sha});
-const api=createAdminHandler({origin,service:{async invoke(op,input){await verifySession(input.bearer);if(op==="snapshot")return {kind:"sandbox-admin-snapshot",sha,...fixture,writeEnabled:false};if(op==="prepare")return gate.prepare(input);throw Error("DRAFT_WRITES_DISABLED");}}});
+const transfer=require("../content-review/ic-transfer.cjs").createTransferGate({verifySession,readSnapshot,readHead:async()=>sha});
+const intents=new Map(),journal={reserve:async x=>{if(intents.has(x.digest))return false;intents.set(x.digest,{...x,state:"reserved"});return true;},record:async x=>{if(!intents.has(x.digest))return false;intents.set(x.digest,{...intents.get(x.digest),...x});return true;}};
+const intent=require("../content-review/expanded-intent.cjs").createIntentService({prepare:gate.prepare,verifySession,readHead:async()=>sha,journal});
+const api=createAdminHandler({origin,service:{async invoke(op,input){await verifySession(input.bearer);if(op==="snapshot")return {kind:"sandbox-admin-snapshot",sha,...fixture,writeEnabled:false};if(op==="prepare")return gate.prepare(input);if(op==="prepareAdmission")return transfer.prepare(input);if(op==="rehearse")return intent.rehearse(input);throw Error("DRAFT_WRITES_DISABLED");}}});
 const assets=new Map([["/","connected.html"],["/connected-transport.js","connected-transport.js"],["/connected-client.js","connected-client.js"],["/connected-draft.js","connected-draft.js"]]);
 const server=http.createServer(async(req,res)=>{
  if(req.headers.host!=="127.0.0.1:4190"){res.writeHead(403);return res.end();}

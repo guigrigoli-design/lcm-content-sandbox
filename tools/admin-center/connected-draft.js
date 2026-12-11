@@ -6,21 +6,46 @@
  const fail=c=>{throw Error(c);};
  function createConnectedDraft({client}){
   if(typeof client?.invoke!=="function")throw Error("Explicit client required");
-  let center=null,sha=null,epoch=0,busy=false;
-  const reset=()=>{epoch++;center=null;sha=null;};
+  let center=null,sha=null,epoch=0,busy=false,prepared=null;
+  const reset=()=>{epoch++;center=null;sha=null;prepared=null;};
   async function load(){
-   if(busy)fail("REQUEST_IN_PROGRESS");if(center?.changes().length)fail("UNSAVED_DRAFT");busy=true;const version=++epoch;
+   if(busy)fail("REQUEST_IN_PROGRESS");if(center?.changes().length)fail("UNSAVED_DRAFT");busy=true;const version=++epoch;prepared=null;
    try{const s=await client.invoke("snapshot",{});if(version!==epoch)fail("SESSION_CHANGED");if(s.kind!=="sandbox-admin-snapshot"||!SHA.test(s.sha||"")||s.writeEnabled!==false)fail("INVALID_SNAPSHOT");const next=model.createCenter({data:s.data,assets:s.assets});center=next;sha=s.sha;return {sha,center};}catch(e){if(version===epoch)reset();throw e;}finally{busy=false;}
   }
   async function prepare(){
    if(busy)fail("REQUEST_IN_PROGRESS");if(!center||!sha)fail("LOAD_REQUIRED");
    const diff=center.changes(),keys=[...new Set(diff.map(d=>d.section.startsWith("ic.")?"ic":d.section))];if(keys.length!==1||!Object.hasOwn(paths,keys[0]))fail("ONE_FILE_REQUIRED");
-   const k=keys[0],data=center.snapshot()[k],raw=JSON.stringify({path:paths[k],baseSha:sha,content:JSON.stringify(data)}),version=epoch;busy=true;
+   prepared=null;const k=keys[0],data=center.snapshot()[k],raw=JSON.stringify({path:paths[k],baseSha:sha,content:JSON.stringify(data)}),version=epoch;busy=true;
    try{const p=await client.invoke("prepare",{raw});if(version!==epoch||!center)fail("SESSION_CHANGED");if(JSON.stringify(center.snapshot()[k])!==JSON.stringify(data))fail("DRAFT_CHANGED");
-    if(p.kind!=="expanded-review-candidate-v1"||p.repository!=="guigrigoli-design/lcm-content-sandbox"||p.baseSha!==sha||p.path!==paths[k]||!DIGEST.test(p.digest||"")||p.writeEnabled!==false||p.requiresHumanReview!==true||JSON.stringify(p.proposedData)!==JSON.stringify(data))fail("INVALID_CANDIDATE");return p;
+    if(p.kind!=="expanded-review-candidate-v1"||p.repository!=="guigrigoli-design/lcm-content-sandbox"||p.baseSha!==sha||p.path!==paths[k]||!DIGEST.test(p.digest||"")||p.writeEnabled!==false||p.requiresHumanReview!==true||JSON.stringify(p.proposedData)!==JSON.stringify(data))fail("INVALID_CANDIDATE");prepared={raw,digest:p.digest,baseline:JSON.stringify(center.snapshot()),version};return p;
    }finally{busy=false;}
   }
-  return Object.freeze({load,prepare,reset,current:()=>center?{sha,center}:null});
+  async function rehearse(confirmedDigest){
+   if(busy)fail("REQUEST_IN_PROGRESS");if(!prepared||!center||confirmedDigest!==prepared.digest||prepared.version!==epoch||JSON.stringify(center.snapshot())!==prepared.baseline)fail("PREPARE_AGAIN");
+   const p=prepared;prepared=null;busy=true;
+   try{const m=await client.invoke("rehearse",{raw:p.raw,confirmedDigest});if(p.version!==epoch||!center||JSON.stringify(center.snapshot())!==p.baseline)fail("DRAFT_CHANGED");
+    if(m.kind!=="expanded-write-intent-rehearsal-v1"||m.repository!=="guigrigoli-design/lcm-content-sandbox"||m.baseSha!==sha||m.path!==JSON.parse(p.raw).path||m.candidateDigest!==confirmedDigest||!DIGEST.test(m.contentDigest||"")||m.remoteEffects!==false||m.writeEnabled!==false||m.requiresHumanReview!==true)fail("INVALID_MANIFEST");return m;
+   }finally{busy=false;}
+  }
+  async function prepareAdmission({index,domain_id,role,photo}){
+   if(busy)fail("REQUEST_IN_PROGRESS");if(!center||!sha||center.changes().length)fail("CLEAN_BASE_REQUIRED");
+   const baseline=JSON.stringify(center.snapshot()),data=JSON.parse(baseline),student=data.ic.students[index],version=epoch;
+   if(!Number.isSafeInteger(index)||index<0||!student||![1,2,3].includes(domain_id))fail("INVALID_ADMISSION");
+   busy=true;prepared=null;
+   try{
+    const bytes=await globalThis.crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(student))),studentDigest=Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,"0")).join("");
+    const raw=JSON.stringify({baseSha:sha,index,studentDigest,domain_id,role,photo});
+    const p=await client.invoke("prepareAdmission",{raw});
+    if(version!==epoch||!center||JSON.stringify(center.snapshot())!==baseline)fail("DRAFT_CHANGED");
+    if(p.kind!=="ic-admission-candidate-v1"||p.repository!=="guigrigoli-design/lcm-content-sandbox"||p.baseSha!==sha||!DIGEST.test(p.digest||"")||p.writeEnabled!==false||p.requiresHumanReview!==true||p.atomicFilesRequired!==true||p.history?.studentDigest!==studentDigest||JSON.stringify(p.history.student)!==JSON.stringify(student)||p.history.sourceIndex!==index||p.history.admittedResearcher?.domain_id!==domain_id)fail("INVALID_ADMISSION");
+    const f=p.proposedFiles;if(!f||Object.keys(f).length!==2||!f["data_ic.json"]||!Array.isArray(f["data_researchers.json"]))fail("INVALID_ADMISSION");
+    const next={...data,ic:f["data_ic.json"],researchers:f["data_researchers.json"]};model.createCenter({data:next,assets:center.assets()});
+    if(JSON.stringify(next.ic)!==JSON.stringify({...data.ic,students:data.ic.students.filter((_,i)=>i!==index)})||JSON.stringify(next.researchers.slice(0,-1))!==JSON.stringify(data.researchers)||next.researchers.length!==data.researchers.length+1)fail("INVALID_ADMISSION");
+    const admitted=next.researchers.at(-1);if(admitted.name!==student.name||admitted.domain_id!==domain_id||JSON.stringify(admitted.role)!==JSON.stringify(role)||admitted.photo!==photo||JSON.stringify(admitted)!==JSON.stringify(p.history.admittedResearcher))fail("INVALID_ADMISSION");
+    return p;
+   }finally{busy=false;}
+  }
+  return Object.freeze({load,prepare,rehearse,prepareAdmission,reset,current:()=>center?{sha,center}:null});
  }
  return Object.freeze({createConnectedDraft});
 });
