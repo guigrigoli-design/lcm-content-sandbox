@@ -7,13 +7,24 @@ const {createIntentJournal,createExpandedJournal,createAdmissionJournal}=require
 const er=require("./expanded-reconciliation.cjs"),ar=require("./ic-admission-reconciliation.cjs"),ed=require("./expanded-human-decisions.cjs"),ad=require("./ic-admission-human-decisions.cjs");
 const {createJournalReader:expandedReader}=require("./expanded-journal-reader.cjs"),{createJournalReader:admissionReader}=require("./ic-admission-journal-reader.cjs");
 const {isDeepStrictEqual:same}=require("node:util");
+const {createPublicKey,createPrivateKey}=require("node:crypto");
 const fail=code=>{const e=new Error(code);e.code=code;throw e;};
 const exact=(x,keys)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
-function createCandidateService({verifySession,request,app,writerQuery,readerQuery,deciderQuery,clock=Date.now,enableDraftWrites=false}){
- if(typeof verifySession!=="function"||typeof request!=="function"||typeof writerQuery!=="function"||typeof clock!=="function"||typeof enableDraftWrites!=="boolean"||!exact(app,["clientId","installationId","privateKey"]))throw Error("Trusted service configuration required");
+const appKeys=["clientId","installationId","privateKey"];
+function keyIdentity(app){
+ try{return createPublicKey(createPrivateKey(app.privateKey)).export({type:"spki",format:"der"});}
+ catch{throw Error("Invalid App signing key");}
+}
+function createCandidateService({verifySession,request,app,readApp,writeApp,writerQuery,readerQuery,deciderQuery,clock=Date.now,enableDraftWrites=false}){
+ if(typeof verifySession!=="function"||typeof request!=="function"||typeof writerQuery!=="function"||typeof clock!=="function"||typeof enableDraftWrites!=="boolean"||app!==undefined||!exact(readApp,appKeys))throw Error("Trusted service configuration required");
  if(typeof readerQuery!=="function"||typeof deciderQuery!=="function")throw Error("Separate reader and decider required");
- const readIssuer=createInstallationIssuer({...app,request,clock,permissionMode:"read"});
- const writeIssuer=enableDraftWrites?createInstallationIssuer({...app,request,clock,permissionMode:"write"}):null;
+ if(!enableDraftWrites&&writeApp!==undefined)throw Error("Write credentials forbidden while disabled");
+ if(enableDraftWrites){
+  if(!exact(writeApp,appKeys))throw Error("Separate write App required");
+  if(readApp.clientId===writeApp.clientId||readApp.installationId===writeApp.installationId||keyIdentity(readApp).equals(keyIdentity(writeApp)))throw Error("App identities must be segregated");
+ }
+ const readIssuer=createInstallationIssuer({...readApp,request,clock,permissionMode:"read"});
+ const writeIssuer=enableDraftWrites?createInstallationIssuer({...writeApp,request,clock,permissionMode:"write"}):null;
  const intentJournal=createIntentJournal({query:writerQuery}),expandedJournal=createExpandedJournal({query:writerQuery}),admissionJournal=createAdmissionJournal({query:writerQuery});
  const routes=Object.freeze({snapshot:["bearer"],prepare:["bearer","raw"],rehearse:["bearer","raw","confirmedDigest"],prepareAdmission:["bearer","raw"],submit:["bearer","raw","approvedDigest","confirmedManifestDigest"],submitAdmission:["bearer","raw","approvedDigest"],reconcile:["bearer","digest"],reconcileAdmission:["bearer","digest"],previewDecision:["bearer","digest"],previewAdmissionDecision:["bearer","digest"],decide:["bearer","digest","decisionId","decision","reasonCode","approvedEvidenceHash"],decideAdmission:["bearer","digest","decisionId","decision","reasonCode","approvedEvidenceHash"]});
  async function invoke(operation,input){
