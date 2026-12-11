@@ -2,7 +2,7 @@
   "kind": "lcm-institutional-transfer-review-v1",
   "source": {
     "repository": "guigrigoli-design/lcm-content-sandbox",
-    "revision": "0e63ea08c778fff9f6c991328ca0ebab4181a4b1"
+    "revision": "cc06ecd05314034173796b9efcb2c5803e8d3689"
   },
   "target": {
     "repository": "guigrigoli-design/lcm-eceme",
@@ -19,12 +19,8 @@
         "blob": "4687e98f56732670ac851d01bff00db80cefeb96"
       },
       {
-        "path": "tools/admin-center/admin.css",
-        "blob": "836eae54232d7d51cdc78c6a55045ccaf739a8e8"
-      },
-      {
         "path": "tools/admin-center/connected-client.js",
-        "blob": "52f7a57a195ae0fe084392687e9203db93a739d9"
+        "blob": "ca718ed2ee8ed7a2479d5ee99f3c17dbbf5a04aa"
       },
       {
         "path": "tools/admin-center/connected-draft.js",
@@ -40,19 +36,27 @@
       },
       {
         "path": "tools/admin-center/editor.js",
-        "blob": "a248100d59250d45aa16db33a2670601cc15fa67"
+        "blob": "c9faa9e39149750315f0b89b86c6dc3a14d96c03"
+      },
+      {
+        "path": "tools/admin-center/institutional-local-client.js",
+        "blob": "b258cc9e205f61823189ac29886ba23328262add"
       },
       {
         "path": "tools/admin-center/institutional-mount.js",
-        "blob": "60ff314da8072ade0b5ed1aae1277c296f1cc06e"
+        "blob": "55a22452e4c77db749b146f6a32e003f1b781e81"
+      },
+      {
+        "path": "tools/admin-center/institutional-panel.css",
+        "blob": "3c74fa2ce61bc209428e6896b31130efa4c61ed5"
+      },
+      {
+        "path": "tools/admin-center/institutional-panel.html",
+        "blob": "a923d3c09c4a0c90b7c23b8a60213881ad7b7681"
       },
       {
         "path": "tools/admin-center/institutional-session.js",
         "blob": "5de19319a4d8a513cd8e27e5fb0d278247866f85"
-      },
-      {
-        "path": "tools/admin-center/institutional.html",
-        "blob": "5f67c42d3805ae09cb7adf642a2606bfef431554"
       },
       {
         "path": "tools/admin-center/model.cjs",
@@ -60,7 +64,7 @@
       },
       {
         "path": "tools/admin-center/observation-panel.js",
-        "blob": "6ebb93f5f877f9891b505287f8d4f2057a2d3b63"
+        "blob": "061c77046383e17f2ca026fce58c28cbdd33350c"
       },
       {
         "path": "tools/admin-center/transfer-preview.js",
@@ -165,12 +169,36 @@
         "blob": "2c742a2f56c88586166bcffdc8c5ae6d7fca7b59"
       },
       {
+        "path": "tools/content-review/institutional-local-http.cjs",
+        "blob": "548258843cab7da694a5d11bcd55556a0abd6e6d"
+      },
+      {
+        "path": "tools/content-review/institutional-proposals.cjs",
+        "blob": "6e8b71f4fe15cea0b40b396a86199937e57e06e1"
+      },
+      {
+        "path": "tools/content-review/institutional-read-plan.json",
+        "blob": "9412f1b26ff9f644eb74c810fbfb9bf512e0cf97"
+      },
+      {
+        "path": "tools/content-review/institutional-read.cjs",
+        "blob": "d1cd95e46db128dd5c3fed64fa991617ddb9ae48"
+      },
+      {
         "path": "tools/content-review/journal-reader.cjs",
         "blob": "5b500049048118c8360a916263f1b7b19509435e"
       },
       {
         "path": "tools/content-review/journal.cjs",
         "blob": "af1c47c582f34141cf943f0436aa8a0efa2c992f"
+      },
+      {
+        "path": "tools/content-review/local-pools.cjs",
+        "blob": "5a4f30afa6fbc663e6f4fbf58a1a5e8b33bda121"
+      },
+      {
+        "path": "tools/content-review/local-runtime.cjs",
+        "blob": "20860e776233bc2a5ed92b22fd4dd42a32947f37"
       },
       {
         "path": "tools/content-review/postgres-adapters.cjs",
@@ -249,6 +277,10 @@
     ],
     "migration": [
       {
+        "path": "tools/migration/admin-overlay-plan.json",
+        "blob": "87add4832aab702cefe72dcfe1e687b2b7fc2617"
+      },
+      {
         "path": "tools/migration/approved-publications.json",
         "blob": "f01e62ef9a756ce9a54fb5b96ec40a1c7f97314f"
       },
@@ -257,12 +289,24 @@
         "blob": "e4be6abfe541a40e91347ab163f0e70de172ea6b"
       },
       {
+        "path": "tools/migration/compose-admin-local.cjs",
+        "blob": "3c4ac5106ba2b30631a2c7132d7be56cb21dab05"
+      },
+      {
         "path": "tools/migration/preflight-git.cjs",
         "blob": "afccc0452c744619445966ee4dde09287b52913f"
       },
       {
+        "path": "tools/migration/prepare-admin-overlay.cjs",
+        "blob": "bc5488d89f7938be0f581ed8c61eed6044f2c6ba"
+      },
+      {
         "path": "tools/migration/prepare-approved.cjs",
         "blob": "f25451ffddd82226cd2150daca003591f0b0d001"
+      },
+      {
+        "path": "tools/migration/prepare-migration-package.cjs",
+        "blob": "2a89ea33ff88a96672f7f4ac546caa45bc7ab15a"
       },
       {
         "path": "tools/migration/public-renderers/view_publications.js",
@@ -287,8 +331,20 @@
         "blob": "5cc2f06a93efbd4a0d2ee19226ccc0d7e50815fe"
       },
       {
+        "path": "tools/admin-center/admin.css",
+        "blob": "836eae54232d7d51cdc78c6a55045ccaf739a8e8"
+      },
+      {
+        "path": "tools/admin-center/connected.html",
+        "blob": "8592c1bfce88f555798f2c53747d6731886f77df"
+      },
+      {
         "path": "tools/admin-center/fixtures.js",
         "blob": "446bfa0c1dd6856301323d95d77e2433b8a8db08"
+      },
+      {
+        "path": "tools/admin-center/index.html",
+        "blob": "0cc66166a23bbbb13820661ddbca23d9d804ad18"
       },
       {
         "path": "tools/admin-center/institutional-auth-controller.js",
@@ -299,8 +355,12 @@
         "blob": "a92c9c15af51d876fd2fed43893f5eb5752300a2"
       },
       {
+        "path": "tools/admin-center/institutional.html",
+        "blob": "54ec53d6500145cb6b8f90f52c88f0b6362e8eeb"
+      },
+      {
         "path": "tools/admin-center/serve-connected.cjs",
-        "blob": "236c840dffbf8e72ec451cc05a0470b206a8a7c3"
+        "blob": "89619732b8651af8facf170a5184ee12e1160470"
       },
       {
         "path": "tools/admin-center/serve.cjs",
@@ -416,5 +476,6 @@
   },
   "requiresHumanReview": true,
   "writeEnabled": false,
-  "deployEnabled": false
+  "deployEnabled": false,
+  "purpose": "review inventory only; not a deploy or transfer allowlist"
 }
