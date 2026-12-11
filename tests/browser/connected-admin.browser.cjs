@@ -12,9 +12,16 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),{spa
   await page.locator("#connected-token").fill("synthetic.fixture.token");await page.locator("#connected-load").click();await field.waitFor();assert.equal(await page.locator("#connected-revision").textContent(),"a".repeat(40));
   assert.equal(await page.locator("#connected-token").inputValue(),"");await field.fill("Texto conectado de homologação.");await page.locator('#editor button[type="submit"]').click();await page.locator("#connected-prepare").click();await page.waitForFunction(()=>document.getElementById("connected-result").textContent.includes("Digest:"));assert.match(await page.locator("#connected-result").textContent(),/data_intro.json/);
   assert.equal(await page.locator("#export").isVisible(),false);assert.equal(await page.locator("#admission-wrap").isVisible(),false);
-  page.once("dialog",d=>d.accept());await page.locator("#connected-disconnect").click();assert.equal(await field.count(),0);assert.equal(await page.locator("#connected-work").isVisible(),false);
+  page.once("dialog",d=>d.dismiss());await page.locator("#connected-rehearse").click();assert.equal(posts.length,2);
+  page.once("dialog",d=>d.accept());await page.locator("#connected-rehearse").click();await page.waitForFunction(()=>document.getElementById("connected-result").textContent.includes("Ensaio registrado"));assert.equal(await page.locator("#connected-rehearse").isDisabled(),true);
+  page.once("dialog",d=>d.accept());await page.locator("#reset-all").click();
+  await page.locator('[data-section="ic.students"]').click();assert.equal(await page.locator("#admission-wrap").isVisible(),true);
+  const before=await page.locator("#total").textContent();await page.locator("#admission-domain").selectOption("2");for(const [l,v] of [["pt","Pesquisador"],["en","Researcher"],["es","Investigador"]])await page.locator("#admission-"+l).fill(v);
+  await page.locator("#admission-photo").selectOption({index:1});await page.locator("#admission-form button").click();await page.waitForFunction(()=>document.getElementById("admission-result").textContent.includes("Admissão validada"));assert.match(await page.locator("#admission-result").textContent(),/Domínio 2/);assert.equal(await page.locator("#total").textContent(),before);
+  assert.equal(await page.locator("#admission-export").isVisible(),false);await page.locator('[data-section="intro"]').click();
+  await page.locator("#connected-disconnect").click();assert.equal(await field.count(),0);assert.equal(await page.locator("#connected-work").isVisible(),false);
   await page.locator("#connected-token").fill("wrong.fixture.token");await page.locator("#connected-load").click();await page.waitForFunction(()=>document.getElementById("connected-status").textContent.includes("Não foi possível"));assert.equal(await page.locator("#connected-work").isVisible(),false);
-  assert.deepEqual(posts,[origin+"/api/admin/snapshot",origin+"/api/admin/prepare",origin+"/api/admin/snapshot"]);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
-  console.log("CONNECTED_BROWSER: load, edit, prepare, disconnect, denied session; 0 external requests; 0 JS errors");
+  assert.deepEqual(posts,[origin+"/api/admin/snapshot",origin+"/api/admin/prepare",origin+"/api/admin/rehearse",origin+"/api/admin/admission/prepare",origin+"/api/admin/snapshot"]);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
+  console.log("CONNECTED_BROWSER: load, edit, prepare, rehearse, admission, disconnect, denied session; 0 external requests; 0 JS errors");
  }finally{if(browser)await browser.close();server.kill();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

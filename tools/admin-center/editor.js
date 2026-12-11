@@ -1,7 +1,7 @@
 "use strict";
 (()=>{
  const $=id=>document.getElementById(id),connected=!!$("connected-panel");
- let app=LCMAdmin.createCenter(LCMAdminFixtures),controller=null,token=null,pending=false;
+ let app=LCMAdmin.createCenter(LCMAdminFixtures),controller=null,token=null,pending=false,confirmed=null;
  const work=$("connected-work");
  const titles={intro:"Apresentação institucional",news:"Notícias",events:"Eventos",researchers:"Pesquisadores",
   coordinators:"Coordenadores",emeriti:"Eméritos",domains_info:"Três domínios",publications:"Publicações",
@@ -121,11 +121,11 @@
   for(const d of diff)$("changes").append(node("li",titles[d.section]+" · "+(d.language?langs[d.language]:"#"+(d.index+1))+
    " · "+(d.operation==="append"?"Inclusão":"Edição")+" ("+d.fields.join(", ")+")"));
   $("export").disabled=dirty||!diff.length;
-  if(connected){$("connected-prepare").disabled=dirty||!diff.length||pending||!controller?.current();$("connected-result").textContent="";}
+  if(connected){confirmed=null;$("connected-rehearse").disabled=true;$("connected-prepare").disabled=dirty||!diff.length||pending||!controller?.current();$("connected-result").textContent="";}
  }
  function confirmDiscard(){return !dirty||window.confirm("Descartar alterações não aplicadas do formulário?");}
  function admissionForm(){
-  const wrap=$("admission-wrap"),form=$("admission-form");wrap.hidden=connected||section!=="ic.students"||index<0||!app.select("ic.students")[index];
+  const wrap=$("admission-wrap"),form=$("admission-form");wrap.hidden=section!=="ic.students"||index<0||!app.select("ic.students")[index];
   $("admission-result").textContent="";$("admission-export").disabled=true;admission=null;form.reset();
   if(wrap.hidden)return;
   const student=app.select("ic.students")[index];$("admission-student").textContent=student.name;
@@ -187,21 +187,22 @@
   }catch{status("Não existem alterações válidas para exportar.",true);}
  });
  $("admission-form").addEventListener("input",()=>{admission=null;$("admission-export").disabled=true;$("admission-result").textContent="";});
- $("admission-form").addEventListener("submit",event=>{
+ $("admission-form").addEventListener("submit",async event=>{
   event.preventDefault();admission=null;$("admission-export").disabled=true;
   try{
    if(dirty||app.changes().length)throw Error("APPLY_OR_RESET");
    const student=app.select("ic.students")[index];
+   if(connected){if(pending||!controller.current())return;confirmed=null;$("connected-rehearse").disabled=true;pending=true;work.inert=true;$("connected-load").disabled=true;try{const p=await controller.prepareAdmission({index,domain_id:Number($("admission-domain").value),role:{pt:$("admission-pt").value,en:$("admission-en").value,es:$("admission-es").value},photo:$("admission-photo").value});$("admission-result").textContent="Admissão validada: "+p.history.admittedResearcher.name+" | Domínio "+p.history.admittedResearcher.domain_id+" | Digest: "+p.digest+" | Nenhum cadastro alterado.";}finally{pending=false;work.inert=work.hidden;$("connected-load").disabled=false;}return;}
    admission=LCMTransferPreview.prepareTransfer({data:app.snapshot(),assets:app.assets(),index,studentSnapshot:LCMTransferPreview.studentSnapshot(student),domain_id:Number($("admission-domain").value),role:{pt:$("admission-pt").value,en:$("admission-en").value,es:$("admission-es").value},photo:$("admission-photo").value});
    $("admission-result").textContent="Proposta sintética: alunos "+admission.counts.studentsBefore+" → "+admission.counts.studentsAfter+"; pesquisadores "+admission.counts.researchersBefore+" → "+admission.counts.researchersAfter+". Nenhuma alteração aplicada.";$("admission-export").disabled=false;
   }catch{$("admission-result").textContent="Proposta não preparada. Confira domínio, função, fotografia, duplicidades e descarte os demais rascunhos.";} 
  });
- $("admission-export").addEventListener("click",()=>{if(!admission||dirty||app.changes().length)return;const blob=new Blob([JSON.stringify({...admission,syntheticOnly:true,kind:"ic-admission-browser-preview-v1"},null,2)+"\n"],{type:"application/json"}),url=URL.createObjectURL(blob),a=node("a");a.href=url;a.download="lcm-admissao-sintetica.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+ $("admission-export").addEventListener("click",()=>{if(connected||!admission||dirty||app.changes().length)return;const blob=new Blob([JSON.stringify({...admission,syntheticOnly:true,kind:"ic-admission-browser-preview-v1"},null,2)+"\n"],{type:"application/json"}),url=URL.createObjectURL(blob),a=node("a");a.href=url;a.download="lcm-admissao-sintetica.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
  window.addEventListener("beforeunload",event=>{if(dirty||app.changes().length){event.preventDefault();event.returnValue="";}});
  if(connected){
   const msg=(s)=>{$("connected-status").textContent=s;};
   const lock=(flag)=>{pending=flag;work.inert=flag; $("connected-load").disabled=flag; $("connected-prepare").disabled=flag||dirty||!app.changes().length||!controller?.current();};
-  const clear=()=>{token=null;controller?.reset();app=LCMAdmin.createCenter(LCMAdminFixtures);dirty=false;admission=null;work.hidden=true;work.inert=true;for(const id of ["fields","records","preview","inventory","changes"])$(id).replaceChildren();for(const id of ["total","revision","status","admission-result","connected-result","connected-revision"])$(id).textContent="";$("connected-token").value="";};
+  const clear=()=>{confirmed=null;$("connected-rehearse").disabled=true;token=null;controller?.reset();app=LCMAdmin.createCenter(LCMAdminFixtures);dirty=false;admission=null;work.hidden=true;work.inert=true;for(const id of ["fields","records","preview","inventory","changes"])$(id).replaceChildren();for(const id of ["total","revision","status","admission-result","connected-result","connected-revision"])$(id).textContent="";$("connected-token").value="";};
   const client=LCMAdminClient.createClient({request:LCMConnectedTransport.request,getToken:()=>token,onAuthFailure:()=>{clear();msg("Sessão inválida. Dados e rascunhos removidos da interface.");}});
   controller=LCMConnectedDraft.createConnectedDraft({client});
   $("connected-load").addEventListener("click",async()=>{
@@ -211,9 +212,10 @@
   });
   $("connected-prepare").addEventListener("click",async()=>{
    if(pending||dirty||!controller.current())return;lock(true);$("connected-result").textContent="";
-   try{const p=await controller.prepare();$("connected-result").textContent="Proposta validada: "+p.path+" | Digest: "+p.digest;msg("Proposta preparada. Nenhuma submissão realizada.");}catch(e){if(e.message==="ONE_FILE_REQUIRED")msg("Prepare um arquivo por vez; descarte as outras alterações.");else if(e.message==="STALE_BASE")msg("Revisão desatualizada. Rascunho mantido; descarte-o antes de recarregar.");else if(controller.current())msg("Preparação não confirmada. Rascunho mantido.");}finally{lock(false);if(work.hidden)work.inert=true;}
+   try{const p=await controller.prepare();confirmed=p.digest;$("connected-rehearse").disabled=false;$("connected-result").textContent="Proposta validada: "+p.path+" | Digest: "+p.digest;msg("Proposta preparada. Nenhuma submissão realizada.");}catch(e){if(e.message==="ONE_FILE_REQUIRED")msg("Prepare um arquivo por vez; descarte as outras alterações.");else if(e.message==="STALE_BASE")msg("Revisão desatualizada. Rascunho mantido; descarte-o antes de recarregar.");else if(controller.current())msg("Preparação não confirmada. Rascunho mantido.");}finally{lock(false);if(work.hidden)work.inert=true;}
   });
+  $("connected-rehearse").addEventListener("click",async()=>{if(pending||dirty||!confirmed)return;if(!window.confirm("Confirmar ensaio de escrita? Nenhuma publicação será realizada."))return;const digest=confirmed;confirmed=null;$("connected-rehearse").disabled=true;lock(true);try{const m=await controller.rehearse(digest);$("connected-result").textContent="Ensaio registrado localmente: "+m.candidateDigest+" | Sem escrita remota.";msg("Ensaio concluído. Nenhuma submissão realizada.");}catch{if(controller.current())msg("Ensaio não confirmado. Não repita automaticamente; verifique o registro.");}finally{lock(false);if(work.hidden)work.inert=true;}});
   $("connected-disconnect").addEventListener("click",()=>{if(pending)return;if((dirty||app.changes().length)&&!window.confirm("Descartar os rascunhos e desconectar?"))return;clear();msg("Sessão local encerrada.");});
-  $("export").hidden=true;$("admission-wrap").hidden=true;clear();msg("Aguardando token fictício de homologação.");
+  $("export").hidden=true;$("admission-export").hidden=true;$("admission-wrap").hidden=true;clear();msg("Aguardando token fictício de homologação.");
  }else render();
 })();
