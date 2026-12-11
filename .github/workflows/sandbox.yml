@@ -137,12 +137,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Resolve public driver lockfile in isolated directory
+      - name: Install locked driver for disposable integration
         run: |
           set -euo pipefail
-          npm install --prefix tools/runtime-deps --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
-          node -e 'const fs=require("node:fs"),crypto=require("node:crypto"),b=fs.readFileSync("tools/runtime-deps/package-lock.json"); console.log("LCM_PUBLIC_LOCK_SHA256="+crypto.createHash("sha256").update(b).digest("hex")); console.log("LCM_PUBLIC_LOCK_BASE64="+b.toString("base64"));'
+          echo 'b693db880731390d798f8a5b99f956822f475e3e04f133ab52d855d929d59fae  tools/runtime-deps/package-lock.json' | sha256sum -c -
           npm ci --prefix tools/runtime-deps --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          git diff --exit-code -- tools/runtime-deps/package.json tools/runtime-deps/package-lock.json
       - name: Install candidate schema on fresh disposable PostgreSQL
         run: |
           set -euo pipefail
