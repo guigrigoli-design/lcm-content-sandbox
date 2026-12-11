@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LCM — Central administrativa | sandbox</title><link rel="stylesheet" href="/admin.css">
+<script defer src="/safety.js"></script>
+<script defer src="/academic-model.js"></script><script defer src="/members-model.js"></script>
+<script defer src="/structure-model.js"></script><script defer src="/ic-model.js"></script><script defer src="/intro-model.js"></script>
+<script defer src="/academic-fixtures.js"></script><script defer src="/members-fixtures.js"></script>
+<script defer src="/structure-fixtures.js"></script><script defer src="/ic-fixtures.js"></script><script defer src="/intro-fixtures.js"></script>
+<script defer src="/admin-fixtures.js"></script><script defer src="/admin-model.js"></script><script defer src="/transfer-preview.js"></script><script defer src="/connected-transport.js"></script><script defer src="/connected-client.js"></script><script defer src="/connected-draft.js"></script><script defer src="/connected-observation.js"></script><script defer src="/observation-panel.js"></script><script defer src="/institutional-session.js"></script><script defer src="/admin-editor.js"></script><script defer src="/institutional-mount.js"></script><script defer src="/institutional-auth-controller.js"></script><script defer src="/institutional-fixture.js"></script>
+</head><body>
+<header><p class="eyebrow">LABORATÓRIO DE CIÊNCIAS MILITARES · SANDBOX ISOLADO</p>
+<h1>Central administrativa</h1><p>Homologação institucional local — autenticação simulada</p></header>
+<section aria-label="Autenticação institucional simulada"><p>Somente contas fictícias. Nenhum serviço remoto.</p><button id="fixture-admin" type="button">Simular login administrador</button><button id="fixture-researcher" type="button">Simular login pesquisador</button><button id="fixture-mfa" type="button" hidden>Simular validação MFA</button><button id="fixture-logout" type="button">Encerrar sessão</button><p id="fixture-auth-status" role="status"></p></section><div id="institutional-admin" hidden inert><section id="connected-panel" aria-label="Conexão institucional"><button id="connected-load" type="button">Carregar revisão</button><button id="connected-disconnect" type="button">Desconectar</button><p id="connected-status" role="status"></p><p id="connected-revision"></p><p id="connected-result" role="status"></p></section><div id="connected-work" hidden inert><a class="skip" href="#main-content">Pular para conteúdo principal</a><div class="shell">
+<nav class="sidebar" aria-label="Seções da central">
+<h2>Conteúdo institucional</h2>
+<button type="button" data-section="intro">Apresentação</button>
+<button type="button" data-section="news">Notícias</button>
+<button type="button" data-section="events">Eventos</button>
+<h2>Gestão acadêmica</h2>
+<button type="button" data-section="researchers">Pesquisadores</button>
+<button type="button" data-section="coordinators">Coordenadores</button>
+<button type="button" data-section="emeriti">Eméritos</button>
+<button type="button" data-section="domains_info">Domínios oficiais</button>
+<button type="button" data-section="publications">Publicações</button>
+<button type="button" data-section="theses">Teses e trabalhos</button>
+<button type="button" data-section="ic.coords">Orientadores de IC</button>
+<button type="button" data-section="ic.docs">Documentação de IC</button>
+<button type="button" data-section="ic.students">Alunos de iniciação científica</button>
+<h2>Revisão e segurança</h2><button type="button" data-section="governance">Governança</button>
+</nav>
+<main id="main-content">
+<p class="notice">Homologação local de comunicação HTTP; não conectada a serviços institucionais. Os rascunhos são mantidos somente na memória da página e desaparecem ao fechá-la.</p>
+<section aria-labelledby="inventory-title"><h2 id="inventory-title">Inventário consolidado</h2><ul id="inventory"></ul>
+<p id="total" class="counts"></p></section>
+<h2 id="section-name" tabindex="-1">Apresentação institucional</h2><p id="read-only" hidden></p>
+<div class="work">
+<section id="records-wrap"><h3>Registros</h3><label id="query-wrap">Buscar registros<input id="query" type="search" placeholder="Buscar no conjunto"></label>
+<label id="domain-filter-wrap" hidden>Filtrar por domínio<select id="domain-filter"><option value="">Todos</option><option value="1">Ciência, Tecnologia e Inovação</option><option value="2">Preparo e Emprego</option><option value="3">Ambiente Estratégico</option></select></label><label id="year-filter-wrap" hidden>Filtrar por ano<input id="year-filter" inputmode="numeric" maxlength="4"></label>
+<p id="record-count" role="status"></p><ul id="records"></ul><button id="new" type="button" class="secondary">Adicionar registro</button></section>
+<section id="editor-wrap"><h3>Rascunho</h3><form id="editor"><div id="fields"></div><button type="submit">Aplicar ao rascunho</button></form>
+<button id="reset" type="button" class="secondary">Descartar alterações desta seção</button></section>
+<section id="preview-wrap"><h3>Prévia textual</h3>
+<label>Idioma da prévia<select id="language"><option value="pt">Português</option><option value="en">English</option><option value="es">Español</option></select></label>
+<div id="preview" class="preview" aria-live="polite"></div></section>
+</div><section id="admission-wrap" hidden aria-labelledby="admission-heading"><h3 id="admission-heading">Admitir aluno como pesquisador — preparação conectada</h3><p id="admission-student"></p><p>Proposta conjunta separada, sem alterar os cadastros. Descarte outros rascunhos antes de preparar.</p><form id="admission-form"><label>Domínio de destino<select id="admission-domain" required><option value="">Selecione</option><option value="1">Ciência, Tecnologia e Inovação</option><option value="2">Preparo e Emprego</option><option value="3">Ambiente Estratégico</option></select></label><label>Função PT<input id="admission-pt" required maxlength="300" lang="pt"></label><label>Função EN<input id="admission-en" required maxlength="300" lang="en"></label><label>Função ES<input id="admission-es" required maxlength="300" lang="es"></label><label>Fotografia autorizada<select id="admission-photo" required></select></label><button type="submit">Preparar proposta conjunta</button></form><p id="admission-result" role="status"></p><button id="admission-export" type="button" disabled>Exportar proposta sintética</button></section><p id="status" role="status" aria-live="polite"></p>
+<section class="review"><h2>Propostas de alteração</h2><p id="revision" role="status"></p>
+<ul id="changes"></ul><button id="connected-prepare" type="button" disabled>Preparar proposta no servidor</button><button id="connected-rehearse" type="button" disabled>Confirmar e ensaiar proposta</button><button id="export" type="button" disabled>Exportar relatório de revisão JSON</button>
+<button id="reset-all" class="secondary" type="button">Descartar todos os rascunhos</button>
+<p class="notice-small">Preparação somente; nenhuma alteração é enviada ao GitHub, ao Supabase ou ao site. A revisão independente e a autorização formal continuam obrigatórias.</p>
+</section><section class="review" aria-labelledby="observation-heading"><h2 id="observation-heading">Reconciliação e decisões humanas — homologação</h2><p>Consulte o identificador da execução. O registro de decisão não publica, não admite pesquisadores e não repete a operação.</p><label>Tipo de execução<select id="observation-kind"><option value="editorial">Editorial</option><option value="admission">Admissão</option></select></label><label>Digest da execução<input id="observation-digest" maxlength="64" autocomplete="off" spellcheck="false"></label><button id="observation-query" type="button">Consultar evidências</button><p id="observation-result" role="status"></p><label>Decisão<select id="observation-decision"><option value="">Selecione</option><option value="hold">Manter suspensa</option><option value="escalate">Escalonar</option><option id="observation-refer" value="refer_for_review" disabled>Encaminhar para revisão</option></select></label><label>Motivo<select id="observation-reason"><option value="">Selecione</option><option value="ambiguous_effect">Efeito ambíguo</option><option value="verified_draft">Proposta verificada</option><option value="base_drift">Revisão divergente</option><option value="security_concern">Questão de segurança</option><option value="investigation_required">Investigação necessária</option></select></label><button id="observation-record" type="button" disabled>Confirmar decisão</button></section></main></div></div></div></body></html>

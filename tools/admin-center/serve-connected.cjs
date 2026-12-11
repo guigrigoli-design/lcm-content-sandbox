@@ -19,7 +19,7 @@ const recordDecision=async x=>{if(recorded.has(x.decisionId))return false;record
 const ed=require("../content-review/expanded-human-decisions.cjs").createHumanDecisionService({verifySession,reconcile:editorial,recordDecision});
 const ad=require("../content-review/ic-admission-human-decisions.cjs").createHumanDecisionService({verifySession,reconcile:admission,recordDecision});
 const api=createAdminHandler({origin,service:{async invoke(op,input){await verifySession(input.bearer);if(op==="snapshot")return {kind:"sandbox-admin-snapshot",sha,...fixture,writeEnabled:false};if(op==="prepare")return gate.prepare(input);if(op==="prepareAdmission")return transfer.prepare(input);if(op==="rehearse")return intent.rehearse(input);if(op==="reconcile")return editorial(input);if(op==="reconcileAdmission")return admission(input);if(op==="previewDecision")return ed.preview(input);if(op==="previewAdmissionDecision")return ad.preview(input);if(op==="decide")return ed.decide(input);if(op==="decideAdmission")return ad.decide(input);throw Error("DRAFT_WRITES_DISABLED");}}});
-const assets=new Map([["/","connected.html"],["/connected-transport.js","connected-transport.js"],["/connected-client.js","connected-client.js"],["/connected-draft.js","connected-draft.js"],["/connected-observation.js","connected-observation.js"],["/observation-panel.js","observation-panel.js"]]);
+const assets=new Map([["/","connected.html"],["/institutional","institutional.html"],["/institutional-session.js","institutional-session.js"],["/institutional-mount.js","institutional-mount.js"],["/institutional-auth-controller.js","institutional-auth-controller.js"],["/institutional-fixture.js","institutional-fixture.js"],["/connected-transport.js","connected-transport.js"],["/connected-client.js","connected-client.js"],["/connected-draft.js","connected-draft.js"],["/connected-observation.js","connected-observation.js"],["/observation-panel.js","observation-panel.js"]]);
 const server=http.createServer(async(req,res)=>{
  if(req.headers.host!=="127.0.0.1:4190"){res.writeHead(403);return res.end();}
  try{
@@ -28,7 +28,7 @@ const server=http.createServer(async(req,res)=>{
    const result=await api(request);res.writeHead(result.status,Object.fromEntries(result.headers));return res.end(Buffer.from(await result.arrayBuffer()));
   }
   if(req.method==="GET"&&assets.has(req.url)){
-   res.setHeader("Content-Type",req.url==="/"?"text/html; charset=utf-8":"text/javascript; charset=utf-8");
+   res.setHeader("Content-Type",["/","/institutional"].includes(req.url)?"text/html; charset=utf-8":"text/javascript; charset=utf-8");
    res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; object-src 'none'");
    return res.end(fs.readFileSync(path.join(__dirname,assets.get(req.url))));
   }

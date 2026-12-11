@@ -1,8 +1,10 @@
 "use strict";
-(()=>{
+(function(root){
+ function mount({sessionProvider=null}={}){
  const $=id=>document.getElementById(id),connected=!!$("connected-panel");
  let app=LCMAdmin.createCenter(LCMAdminFixtures),controller=null,token=null,pending=false,confirmed=null,observation=null;
- const work=$("connected-work");
+ const work=$("connected-work"),institutional=connected&&!!$("institutional-admin");
+ if(institutional&&typeof sessionProvider?.getToken!=="function")throw Error("Institutional session required");
  const titles={intro:"Apresentação institucional",news:"Notícias",events:"Eventos",researchers:"Pesquisadores",
   coordinators:"Coordenadores",emeriti:"Eméritos",domains_info:"Três domínios",publications:"Publicações",
   theses:"Teses e trabalhos","ic.coords":"Orientadores de IC","ic.docs":"Documentação de IC",
@@ -202,13 +204,13 @@
  if(connected){
   const msg=(s)=>{$("connected-status").textContent=s;};
   const lock=(flag)=>{pending=flag;work.inert=flag; $("connected-load").disabled=flag; $("connected-prepare").disabled=flag||dirty||!app.changes().length||!controller?.current();};
-  const clear=()=>{observation?.clear();confirmed=null;$("connected-rehearse").disabled=true;token=null;controller?.reset();app=LCMAdmin.createCenter(LCMAdminFixtures);dirty=false;admission=null;work.hidden=true;work.inert=true;for(const id of ["fields","records","preview","inventory","changes"])$(id).replaceChildren();for(const id of ["total","revision","status","admission-result","connected-result","connected-revision"])$(id).textContent="";$("connected-token").value="";};
-  const client=LCMAdminClient.createClient({request:LCMConnectedTransport.request,getToken:()=>token,onAuthFailure:()=>{clear();msg("Sessão inválida. Dados e rascunhos removidos da interface.");}});
+  const clear=()=>{observation?.clear();confirmed=null;$("connected-rehearse").disabled=true;token=null;controller?.reset();app=LCMAdmin.createCenter(LCMAdminFixtures);dirty=false;admission=null;work.hidden=true;work.inert=true;for(const id of ["fields","records","preview","inventory","changes"])$(id).replaceChildren();for(const id of ["total","revision","status","admission-result","connected-result","connected-revision"])$(id).textContent="";if($("connected-token"))$("connected-token").value="";$("admission-student").textContent="";$("record-count").textContent="";$("query").value="";$("admission-form").reset();$("admission-photo").replaceChildren();};
+  const client=LCMAdminClient.createClient({request:LCMConnectedTransport.request,getToken:institutional?()=>sessionProvider.getToken():()=>token,onAuthFailure:()=>{clear();msg("Sessão inválida. Dados e rascunhos removidos da interface.");}});
   controller=LCMConnectedDraft.createConnectedDraft({client});
   observation=LCMObservationPanel.mount({client,canOperate:()=>!pending&&!!controller.current(),lock:()=>lock(true),unlock:()=>{lock(false);if(work.hidden)work.inert=true;}});
   $("connected-load").addEventListener("click",async()=>{
    if(pending)return;if(controller.current()&&(dirty||app.changes().length)){msg("Descarte os rascunhos antes de carregar outra revisão.");return;}
-   token=$("connected-token").value.trim()||token;$("connected-token").value="";
+   if(!institutional){token=$("connected-token").value.trim()||token;$("connected-token").value="";}
    lock(true);try{const s=await controller.load();app=s.center;section="intro";index=0;for(const id of ["query","domain-filter","year-filter"])$(id).value="";work.hidden=false;render();$("connected-revision").textContent=s.sha;msg("Revisão carregada. Somente preparação de propostas.");}catch{clear();msg("Não foi possível carregar a revisão. Autentique-se novamente.");}finally{lock(false);if(work.hidden)work.inert=true;}
   });
   $("connected-prepare").addEventListener("click",async()=>{
@@ -216,7 +218,10 @@
    try{const p=await controller.prepare();confirmed=p.digest;$("connected-rehearse").disabled=false;$("connected-result").textContent="Proposta validada: "+p.path+" | Digest: "+p.digest;msg("Proposta preparada. Nenhuma submissão realizada.");}catch(e){if(e.message==="ONE_FILE_REQUIRED")msg("Prepare um arquivo por vez; descarte as outras alterações.");else if(e.message==="STALE_BASE")msg("Revisão desatualizada. Rascunho mantido; descarte-o antes de recarregar.");else if(controller.current())msg("Preparação não confirmada. Rascunho mantido.");}finally{lock(false);if(work.hidden)work.inert=true;}
   });
   $("connected-rehearse").addEventListener("click",async()=>{if(pending||dirty||!confirmed)return;if(!window.confirm("Confirmar ensaio de escrita? Nenhuma publicação será realizada."))return;const digest=confirmed;confirmed=null;$("connected-rehearse").disabled=true;lock(true);try{const m=await controller.rehearse(digest);$("connected-result").textContent="Ensaio registrado localmente: "+m.candidateDigest+" | Sem escrita remota.";msg("Ensaio concluído. Nenhuma submissão realizada.");}catch{if(controller.current())msg("Ensaio não confirmado. Não repita automaticamente; verifique o registro.");}finally{lock(false);if(work.hidden)work.inert=true;}});
-  $("connected-disconnect").addEventListener("click",()=>{if(pending)return;if((dirty||app.changes().length)&&!window.confirm("Descartar os rascunhos e desconectar?"))return;clear();msg("Sessão local encerrada.");});
-  $("export").hidden=true;$("admission-export").hidden=true;$("admission-wrap").hidden=true;clear();msg("Aguardando token fictício de homologação.");
+  $("connected-disconnect").addEventListener("click",()=>{if(pending)return;if((dirty||app.changes().length)&&!window.confirm("Descartar os rascunhos e desconectar?"))return;clear();msg(institutional?"Central desconectada. Sessão institucional preservada.":"Sessão local encerrada.");});
+  $("export").hidden=true;$("admission-export").hidden=true;$("admission-wrap").hidden=true;clear();msg(institutional?"Carregue a revisão com sua sessão institucional.":"Aguardando token fictício de homologação.");
+  return Object.freeze({invalidate(){clear();msg("Acesso administrativo invalidado.");}});
  }else render();
-})();
+ }
+ if(document.getElementById("institutional-admin"))root.LCMAdminMount=Object.freeze({mount});else mount();
+})(globalThis);
