@@ -1,7 +1,7 @@
 name: LCM sandbox browser checks
 on:
   push:
-    branches: ['dev/03d-browser-homologation', 'dev/03d-editorial', 'dev/03d-ic-policy', 'dev/03e-ic-admission-history', 'dev/03e-integrated', 'dev/03f-public-browser', 'dev/03f-migration-preflight', 'dev/03f-connected-ui', 'dev/03f-connected-workflows', 'dev/03f-connected-observation', 'dev/03f-institutional-mount', 'dev/03f-simulated-submission']
+    branches: ['dev/03d-browser-homologation', 'dev/03d-editorial', 'dev/03d-ic-policy', 'dev/03e-ic-admission-history', 'dev/03e-integrated', 'dev/03f-public-browser', 'dev/03f-migration-preflight', 'dev/03f-connected-ui', 'dev/03f-connected-workflows', 'dev/03f-connected-observation', 'dev/03f-institutional-mount', 'dev/03f-simulated-submission', 'dev/03f-integrated-reconciliation']
 permissions:
   contents: read
 jobs:
