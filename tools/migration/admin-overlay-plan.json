@@ -1,6 +1,6 @@
 {
   "kind": "lcm-local-admin-overlay-v1",
-  "sourceRevision": "a41e38cd8b135a066b33a6105c6ccf7d64584025",
+  "sourceRevision": "ea9000bb8c7a951abb30ad4b1227beca39da375a",
   "targetRevision": "1d04d278528f770bf098d28b4e778600e14f3c6b",
   "deployEnabled": false,
   "items": [
@@ -22,7 +22,7 @@
     {
       "side": "source",
       "path": "tools/migration/compose-admin-local.cjs",
-      "blob": "3c4ac5106ba2b30631a2c7132d7be56cb21dab05"
+      "blob": "c3f1f7b6a7f410f79844389d2cb2a22617ae6f7d"
     },
     {
       "side": "source",
@@ -111,13 +111,13 @@
     {
       "side": "source",
       "path": "tools/admin-center/editor.js",
-      "blob": "c9faa9e39149750315f0b89b86c6dc3a14d96c03",
+      "blob": "50e8d9ae1d23932860590d2435221a1d6320ae3f",
       "output": "lcm-admin/admin-editor.js"
     },
     {
       "side": "source",
       "path": "tools/admin-center/institutional-mount.js",
-      "blob": "55a22452e4c77db749b146f6a32e003f1b781e81",
+      "blob": "74b16719fc8685de449ae58a076a8c993fd17b15",
       "output": "lcm-admin/institutional-mount.js"
     },
     {
@@ -125,6 +125,12 @@
       "path": "tools/admin-center/institutional-panel.css",
       "blob": "3c74fa2ce61bc209428e6896b31130efa4c61ed5",
       "output": "lcm-admin/panel.css"
+    },
+    {
+      "side": "source",
+      "path": "tools/admin-center/institutional-local-client.js",
+      "output": "lcm-admin/institutional-local-client.js",
+      "blob": "c7ad4581ca3c93df6ade740810152fe61d4d162a"
     }
   ]
 }
