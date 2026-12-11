@@ -6,19 +6,20 @@
  const fail=code=>{const e=Error(code);e.code=code;throw e;};
  function createClient({request,getToken,onAuthFailure=()=>{}}){
   if(![request,getToken,onAuthFailure].every(x=>typeof x==="function"))throw Error("Explicit client dependencies required");
-  let busy=false;
-  return Object.freeze({async invoke(op,body={}){
+  let busy=false,epoch=0;
+  return Object.freeze({invalidate(){epoch++;},async invoke(op,body={}){
    if(!Object.hasOwn(routes,op)||!exact(body,routes[op][1])||Object.values(body).some(x=>typeof x!=="string"))fail("INVALID_REQUEST");
-   if(busy)fail("REQUEST_IN_PROGRESS");busy=true;
+   if(busy)fail("REQUEST_IN_PROGRESS");busy=true;const version=epoch;
+   const check=()=>{if(version!==epoch)fail("SESSION_CHANGED");};
    try{
-    const token=await getToken();if(typeof token!=="string"||token.length>16384||! /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)){onAuthFailure();fail("AUTH_REQUIRED");}
+    const token=await getToken();check();if(typeof token!=="string"||token.length>16384||! /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)){onAuthFailure();fail("AUTH_REQUIRED");}
     const raw=JSON.stringify(body);if(new TextEncoder().encode(raw).length>300*1024)fail("BODY_TOO_LARGE");
     let response;try{response=await request("/api/admin/"+routes[op][0],{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:raw,credentials:"omit",cache:"no-store",redirect:"error",mode:"same-origin",signal:AbortSignal.timeout(30000)});}catch{fail("SERVICE_UNCONFIRMED");}
-    if(response.status===401){onAuthFailure();fail("AUTH_REQUIRED");}
+    check();if(response.status===401){onAuthFailure();fail("AUTH_REQUIRED");}
     if(!/^application\/json(?:;|$)/i.test(response.headers.get("content-type")||"")||!response.body)fail("SERVICE_UNCONFIRMED");
     let text="",size=0;const reader=response.body.getReader(),decoder=new TextDecoder("utf-8",{fatal:true});
     try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>4*1024*1024){void reader.cancel().catch(()=>{});fail("SERVICE_UNCONFIRMED");}text+=decoder.decode(value,{stream:true});}text+=decoder.decode();}catch{fail("SERVICE_UNCONFIRMED");}finally{reader.releaseLock();}
-    let result;try{result=JSON.parse(text);}catch{fail("SERVICE_UNCONFIRMED");}
+    check();let result;try{result=JSON.parse(text);}catch{fail("SERVICE_UNCONFIRMED");}
     if(response.status!==200||result?.ok!==true){const code=typeof result?.error==="string"&&/^[A-Z_]{1,64}$/.test(result.error)?result.error:"SERVICE_UNCONFIRMED";if(code==="FORBIDDEN"||code==="AUTH_REQUIRED")onAuthFailure();fail(code);}
     if(!result.data||typeof result.data!=="object"||Array.isArray(result.data))fail("SERVICE_UNCONFIRMED");return result.data;
    }finally{busy=false;}

@@ -1,9 +1,10 @@
 "use strict";
 (function(root){
  function mount({sessionProvider=null}={}){
- const $=id=>document.getElementById(id),connected=!!$("connected-panel");
+ const panel=document.getElementById("institutional-admin"),scope=panel||document;
+ const $=id=>scope.querySelector("#"+(panel&&id==="status"?"lcm-admin-status":id)),connected=!!$("connected-panel");
  let app=connected?null:LCMAdmin.createCenter(root.LCMAdminFixtures),controller=null,token=null,pending=false,confirmed=null,observation=null;
- const work=$("connected-work"),institutional=connected&&!!$("institutional-admin"),simulation=connected&&!!$("simulation-submit");
+ const work=$("connected-work"),institutional=connected&&!!panel,simulation=connected&&!!$("simulation-submit");
  if(institutional&&typeof sessionProvider?.getToken!=="function")throw Error("Institutional session required");
  const titles={intro:"Apresentação institucional",news:"Notícias",events:"Eventos",researchers:"Pesquisadores",
   coordinators:"Coordenadores",emeriti:"Eméritos",domains_info:"Três domínios",publications:"Publicações",
@@ -15,7 +16,7 @@
   join_date:"Ingresso (AAAA-MM-DD)",description:"Descrição",image:"Imagem autorizada",desc:"Descrição",active:"Evento ativo",day:"Dia",month:"Mês",time:"Horário",material_link:"Link do material"};
  const langs={pt:"Português",en:"English",es:"Español"};
  const editable=id=>!!app&&app.sections.includes(id)&&!app.readOnly.includes(id);
- let section="intro",index=0,dirty=false,admission=null;
+ let section="intro",index=0,dirty=false,admission=null,uiEpoch=0;
  function node(tag,txt){const e=document.createElement(tag);if(txt!==undefined)e.textContent=String(txt);return e;}
  function status(msg,error=false){$("status").textContent=msg;$("status").className=error?"error":"ok";}
  function select(values,value,placeholder){
@@ -141,7 +142,7 @@
  function render(){
   if(!app)return;
   const ro=!editable(section),intro=section==="intro",gov=section==="governance";
-  for(const b of document.querySelectorAll("[data-section]"))b.setAttribute("aria-current",String(b.dataset.section===section));
+  for(const b of scope.querySelectorAll("[data-section]"))b.setAttribute("aria-current",String(b.dataset.section===section));
   $("section-name").textContent=titles[section];$("query-wrap").hidden=intro||gov;
   $("records-wrap").hidden=intro||gov;$("editor-wrap").hidden=ro;
   $("domain-filter-wrap").hidden=!["researchers","publications","domains_info"].includes(section);
@@ -153,7 +154,7 @@
   if(intro)index=0;
   fields();if(!intro&&!gov)list();if(!gov)preview();inventory();review();admissionForm();status("");
  }
- for(const b of document.querySelectorAll("[data-section]"))b.addEventListener("click",()=>{
+ for(const b of scope.querySelectorAll("[data-section]"))b.addEventListener("click",()=>{
   if(!app||b.dataset.section===section||!confirmDiscard())return;section=b.dataset.section;index=0;for(const id of ["query","domain-filter","year-filter"])$(id).value="";render();$("section-name").focus();
  });
  for(const id of ["query","domain-filter","year-filter"])$(id).addEventListener("input",list);
@@ -196,35 +197,35 @@
  });
  $("admission-form").addEventListener("input",()=>{if(simulation){controller?.invalidateSubmission();$("simulation-submit").disabled=true;}admission=null;$("admission-export").disabled=true;$("admission-result").textContent="";});
  $("admission-form").addEventListener("submit",async event=>{
-  event.preventDefault();if(!app)return;admission=null;$("admission-export").disabled=true;
+  event.preventDefault();if(!app)return;const version=uiEpoch;admission=null;$("admission-export").disabled=true;
   try{
    if(dirty||app.changes().length)throw Error("APPLY_OR_RESET");
    const student=app.select("ic.students")[index];
-   if(connected){if(pending||!controller.current())return;confirmed=null;$("connected-rehearse").disabled=true;pending=true;work.inert=true;$("connected-load").disabled=true;try{const p=await controller.prepareAdmission({index,domain_id:Number($("admission-domain").value),role:{pt:$("admission-pt").value,en:$("admission-en").value,es:$("admission-es").value},photo:$("admission-photo").value});if(simulation)$("simulation-submit").disabled=!controller.available();$("admission-result").textContent="Admissão validada: "+p.history.admittedResearcher.name+" | Domínio "+p.history.admittedResearcher.domain_id+" | Digest: "+p.digest+" | Nenhum cadastro alterado.";}finally{pending=false;work.inert=work.hidden;$("connected-load").disabled=false;}return;}
+   if(connected){if(pending||!controller.current())return;confirmed=null;$("connected-rehearse").disabled=true;pending=true;work.inert=true;$("connected-load").disabled=true;try{const p=await controller.prepareAdmission({index,domain_id:Number($("admission-domain").value),role:{pt:$("admission-pt").value,en:$("admission-en").value,es:$("admission-es").value},photo:$("admission-photo").value});if(version!==uiEpoch)return;if(simulation)$("simulation-submit").disabled=!controller.available();$("admission-result").textContent="Admissão validada: "+p.history.admittedResearcher.name+" | Domínio "+p.history.admittedResearcher.domain_id+" | Digest: "+p.digest+" | Nenhum cadastro alterado.";}finally{pending=false;work.inert=work.hidden;$("connected-load").disabled=false;}return;}
    admission=LCMTransferPreview.prepareTransfer({data:app.snapshot(),assets:app.assets(),index,studentSnapshot:LCMTransferPreview.studentSnapshot(student),domain_id:Number($("admission-domain").value),role:{pt:$("admission-pt").value,en:$("admission-en").value,es:$("admission-es").value},photo:$("admission-photo").value});
    $("admission-result").textContent="Proposta sintética: alunos "+admission.counts.studentsBefore+" → "+admission.counts.studentsAfter+"; pesquisadores "+admission.counts.researchersBefore+" → "+admission.counts.researchersAfter+". Nenhuma alteração aplicada.";$("admission-export").disabled=false;
-  }catch{$("admission-result").textContent="Proposta não preparada. Confira domínio, função, fotografia, duplicidades e descarte os demais rascunhos.";} 
+  }catch{if(version!==uiEpoch)return;$("admission-result").textContent="Proposta não preparada. Confira domínio, função, fotografia, duplicidades e descarte os demais rascunhos.";} 
  });
  $("admission-export").addEventListener("click",()=>{if(connected||!admission||dirty||app.changes().length)return;const blob=new Blob([JSON.stringify({...admission,syntheticOnly:true,kind:"ic-admission-browser-preview-v1"},null,2)+"\n"],{type:"application/json"}),url=URL.createObjectURL(blob),a=node("a");a.href=url;a.download="lcm-admissao-sintetica.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
  window.addEventListener("beforeunload",event=>{if(dirty||app?.changes().length){event.preventDefault();event.returnValue="";}});
  if(connected){
   const msg=(s)=>{$("connected-status").textContent=s;};
   const lock=(flag)=>{pending=flag;work.inert=flag; $("connected-load").disabled=flag; $("connected-prepare").disabled=flag||dirty||!app?.changes().length||!controller?.current();};
-  const clear=()=>{if(simulation)$("simulation-submit").disabled=true;observation?.clear();confirmed=null;$("connected-rehearse").disabled=true;token=null;controller?.reset();app=null;dirty=false;admission=null;work.hidden=true;work.inert=true;for(const id of ["fields","records","preview","inventory","changes"])$(id).replaceChildren();for(const id of ["total","revision","status","admission-result","connected-result","connected-revision","read-only"])$(id).textContent="";if($("connected-token"))$("connected-token").value="";$("admission-student").textContent="";$("record-count").textContent="";for(const id of ["query","domain-filter","year-filter"])$(id).value="";$("admission-wrap").hidden=true;$("admission-export").disabled=true;$("connected-prepare").disabled=true;$("admission-form").reset();$("admission-photo").replaceChildren();};
+  const clear=()=>{uiEpoch++;client?.invalidate();if(simulation)$("simulation-submit").disabled=true;observation?.clear();confirmed=null;$("connected-rehearse").disabled=true;token=null;controller?.reset();app=null;dirty=false;admission=null;work.hidden=true;work.inert=true;for(const id of ["fields","records","preview","inventory","changes"])$(id).replaceChildren();for(const id of ["total","revision","status","admission-result","connected-result","connected-revision","read-only"])$(id).textContent="";if($("connected-token"))$("connected-token").value="";$("admission-student").textContent="";$("record-count").textContent="";for(const id of ["query","domain-filter","year-filter"])$(id).value="";$("admission-wrap").hidden=true;$("admission-export").disabled=true;$("connected-prepare").disabled=true;$("admission-form").reset();$("admission-photo").replaceChildren();};
   const client=LCMAdminClient.createClient({request:LCMConnectedTransport.request,getToken:institutional?()=>sessionProvider.getToken():()=>token,onAuthFailure:()=>{clear();msg("Sessão inválida. Dados e rascunhos removidos da interface.");}});
   controller=LCMConnectedDraft.createConnectedDraft({client,enableSubmission:simulation});
-  observation=LCMObservationPanel.mount({client,canOperate:()=>!pending&&!!controller.current(),lock:()=>lock(true),unlock:()=>{lock(false);if(work.hidden)work.inert=true;}});
+  observation=LCMObservationPanel.mount({scope,client,canOperate:()=>!pending&&!!controller.current(),lock:()=>lock(true),unlock:()=>{lock(false);if(work.hidden)work.inert=true;}});
   $("connected-load").addEventListener("click",async()=>{
    if(pending)return;if(controller.current()&&(dirty||app.changes().length)){msg("Descarte os rascunhos antes de carregar outra revisão.");return;}
    if(!institutional){token=$("connected-token").value.trim()||token;$("connected-token").value="";}
-   lock(true);try{const s=await controller.load();app=s.center;section="intro";index=0;for(const id of ["query","domain-filter","year-filter"])$(id).value="";work.hidden=false;render();$("connected-revision").textContent=s.sha;msg("Revisão carregada. Somente preparação de propostas.");}catch{clear();msg("Não foi possível carregar a revisão. Autentique-se novamente.");}finally{lock(false);if(work.hidden)work.inert=true;}
+   const version=uiEpoch;lock(true);try{const s=await controller.load();if(version!==uiEpoch)return;app=s.center;section="intro";index=0;for(const id of ["query","domain-filter","year-filter"])$(id).value="";work.hidden=false;render();$("connected-revision").textContent=s.sha;msg("Revisão carregada. Somente preparação de propostas.");}catch{if(version!==uiEpoch)return;clear();msg("Não foi possível carregar a revisão. Autentique-se novamente.");}finally{lock(false);if(work.hidden)work.inert=true;}
   });
   $("connected-prepare").addEventListener("click",async()=>{
-   if(pending||dirty||!controller.current())return;lock(true);$("connected-result").textContent="";
-   try{const p=await controller.prepare();confirmed=p.digest;$("connected-rehearse").disabled=false;$("connected-result").textContent="Proposta validada: "+p.path+" | Digest: "+p.digest;msg("Proposta preparada. Nenhuma submissão realizada.");}catch(e){if(e.message==="ONE_FILE_REQUIRED")msg("Prepare um arquivo por vez; descarte as outras alterações.");else if(e.message==="STALE_BASE")msg("Revisão desatualizada. Rascunho mantido; descarte-o antes de recarregar.");else if(controller.current())msg("Preparação não confirmada. Rascunho mantido.");}finally{lock(false);if(work.hidden)work.inert=true;}
+   if(pending||dirty||!controller.current())return;const version=uiEpoch;lock(true);$("connected-result").textContent="";
+   try{const p=await controller.prepare();if(version!==uiEpoch)return;confirmed=p.digest;$("connected-rehearse").disabled=false;$("connected-result").textContent="Proposta validada: "+p.path+" | Digest: "+p.digest;msg("Proposta preparada. Nenhuma submissão realizada.");}catch(e){if(version!==uiEpoch)return;if(e.message==="ONE_FILE_REQUIRED")msg("Prepare um arquivo por vez; descarte as outras alterações.");else if(e.message==="STALE_BASE")msg("Revisão desatualizada. Rascunho mantido; descarte-o antes de recarregar.");else if(controller.current())msg("Preparação não confirmada. Rascunho mantido.");}finally{lock(false);if(work.hidden)work.inert=true;}
   });
-  $("connected-rehearse").addEventListener("click",async()=>{if(pending||dirty||!confirmed)return;if(!window.confirm("Confirmar ensaio de escrita? Nenhuma publicação será realizada."))return;const digest=confirmed;confirmed=null;$("connected-rehearse").disabled=true;lock(true);try{const m=await controller.rehearse(digest);if(simulation)$("simulation-submit").disabled=!controller.available();$("connected-result").textContent="Ensaio registrado localmente: "+m.candidateDigest+" | Sem escrita remota.";msg("Ensaio concluído. Nenhuma submissão realizada.");}catch{if(controller.current())msg("Ensaio não confirmado. Não repita automaticamente; verifique o registro.");}finally{lock(false);if(work.hidden)work.inert=true;}});
-  if(simulation)$("simulation-submit").addEventListener("click",async()=>{const a=controller.available();if(pending||dirty||!a)return;if(!window.confirm("Simular submissão de Draft PR? Nenhuma operação real será realizada."))return;$("simulation-submit").disabled=true;lock(true);try{const r=await controller.submit(a.digest);$("connected-result").textContent="Draft PR simulada nº "+r.prNumber+" | Digest: "+r.digest+" | Nenhuma publicação ou admissão efetivada.";msg("Simulação concluída.");}catch{if(controller.current()){$("connected-result").textContent="Submissão não confirmada | Digest: "+a.digest;msg("Submissão não confirmada. Consulte a reconciliação pelo digest; não repita automaticamente.");}}finally{lock(false);if(work.hidden)work.inert=true;}});
+  $("connected-rehearse").addEventListener("click",async()=>{if(pending||dirty||!confirmed)return;if(!window.confirm("Confirmar ensaio de escrita? Nenhuma publicação será realizada."))return;const digest=confirmed,version=uiEpoch;confirmed=null;$("connected-rehearse").disabled=true;lock(true);try{const m=await controller.rehearse(digest);if(version!==uiEpoch)return;if(simulation)$("simulation-submit").disabled=!controller.available();$("connected-result").textContent="Ensaio registrado localmente: "+m.candidateDigest+" | Sem escrita remota.";msg("Ensaio concluído. Nenhuma submissão realizada.");}catch{if(version===uiEpoch&&controller.current())msg("Ensaio não confirmado. Não repita automaticamente; verifique o registro.");}finally{lock(false);if(work.hidden)work.inert=true;}});
+  if(simulation)$("simulation-submit").addEventListener("click",async()=>{const a=controller.available();if(pending||dirty||!a)return;if(!window.confirm("Simular submissão de Draft PR? Nenhuma operação real será realizada."))return;const version=uiEpoch;$("simulation-submit").disabled=true;lock(true);try{const r=await controller.submit(a.digest);if(version!==uiEpoch)return;$("connected-result").textContent="Draft PR simulada nº "+r.prNumber+" | Digest: "+r.digest+" | Nenhuma publicação ou admissão efetivada.";msg("Simulação concluída.");}catch{if(version===uiEpoch&&controller.current()){$("connected-result").textContent="Submissão não confirmada | Digest: "+a.digest;msg("Submissão não confirmada. Consulte a reconciliação pelo digest; não repita automaticamente.");}}finally{lock(false);if(work.hidden)work.inert=true;}});
   $("connected-disconnect").addEventListener("click",()=>{if(pending)return;if((dirty||app?.changes().length)&&!window.confirm("Descartar os rascunhos e desconectar?"))return;clear();msg(institutional?"Central desconectada. Sessão institucional preservada.":"Sessão local encerrada.");});
   $("export").hidden=true;$("admission-export").hidden=true;$("admission-wrap").hidden=true;clear();msg(institutional?"Carregue a revisão com sua sessão institucional.":"Aguardando token fictício de homologação.");
   return Object.freeze({invalidate(){clear();msg("Acesso administrativo invalidado.");}});

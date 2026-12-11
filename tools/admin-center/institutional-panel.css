@@ -1,0 +1,28 @@
+/* Candidate styles confined to the administrative panel. No host selectors. */
+#institutional-admin{color:#1e3a2c;line-height:1.5;width:100%;min-width:0}
+#institutional-admin *,#institutional-admin *::before,#institutional-admin *::after{box-sizing:border-box}
+#institutional-admin [hidden]{display:none!important}
+#institutional-admin .shell{display:grid;grid-template-columns:minmax(180px,220px) minmax(0,1fr);gap:1rem}
+#institutional-admin .sidebar,#institutional-admin #connected-panel,#institutional-admin .work>section,#institutional-admin #main-content>section{border:1px solid #d6ddd8;border-radius:8px;background:#fff;padding:1rem;margin-bottom:1rem;min-width:0;overflow-wrap:anywhere}
+#institutional-admin .sidebar{align-self:start}
+#institutional-admin .sidebar h2{font-size:.95rem}
+#institutional-admin button{font:inherit;min-height:44px;background:#1e3a2c;color:#fff;border:0;border-radius:5px;padding:.5rem .75rem;margin:.2rem;cursor:pointer}
+#institutional-admin .sidebar button,#institutional-admin .record,#institutional-admin button.secondary{display:block;text-align:left;background:#edf2ee;color:#1e3a2c}
+#institutional-admin .sidebar button,#institutional-admin .record{width:100%;margin:.25rem 0}
+#institutional-admin button[aria-current=true]{box-shadow:inset 4px 0 #c5a059;font-weight:650}
+#institutional-admin button:disabled{opacity:.5;cursor:not-allowed}
+#institutional-admin label{display:block;margin:.5rem 0}
+#institutional-admin :is(input,select,textarea){font:inherit;width:100%;max-width:100%;min-width:0;border:1px solid #aab8af;padding:.5rem;border-radius:4px;background:#fff;color:#182b21}
+#institutional-admin textarea{min-height:110px;resize:vertical}
+#institutional-admin fieldset{min-width:0;border:1px solid #d6ddd8;margin:.5rem 0}
+#institutional-admin .work{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+#institutional-admin .work>section:last-child{grid-column:1/-1}
+#institutional-admin .notice{background:#f5f3eb;border-left:3px solid #c5a059;padding:.75rem}
+#institutional-admin .preview{white-space:normal;overflow-wrap:anywhere}
+#institutional-admin .multiline{white-space:pre-wrap}
+#institutional-admin #records{list-style:none;padding:0;max-height:440px;overflow:auto}
+#institutional-admin .error{color:#9e2434}
+#institutional-admin :focus-visible{outline:3px solid #8b6824;outline-offset:2px}
+#institutional-admin .skip{position:absolute;left:1rem;top:-5rem;background:#fff;color:#1e3a2c;padding:.5rem}
+#institutional-admin .skip:focus{top:1rem}
+@media(max-width:850px){#institutional-admin .shell,#institutional-admin .work{grid-template-columns:minmax(0,1fr)}}

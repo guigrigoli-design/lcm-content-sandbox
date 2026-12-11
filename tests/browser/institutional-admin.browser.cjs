@@ -14,7 +14,12 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),{spa
   await page.locator("#fixture-mfa").click();await admin.waitFor();await page.locator("#connected-load").click();await field.waitFor();
   await field.fill("Texto institucional fictício.");await page.locator('#editor button[type="submit"]').click();await page.locator("#connected-prepare").click();await page.waitForFunction(()=>document.getElementById("connected-result").textContent.includes("Digest:"));
   await page.locator("#fixture-logout").click();await admin.waitFor({state:"hidden"});assert.equal(await field.count(),0);assert.equal(await page.locator("#connected-result").textContent(),"");
-  assert.deepEqual(posts,[origin+"/api/admin/snapshot",origin+"/api/admin/prepare"]);assert.deepEqual(external,[]);assert.deepEqual(fixtureRequests,[]);assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
+  assert.deepEqual(posts,[origin+"/api/admin/snapshot",origin+"/api/admin/prepare"]);
+  let entered,release,finished;const started=new Promise(r=>entered=r),hold=new Promise(r=>release=r),done=new Promise(r=>finished=r);
+  await page.route("**/api/admin/snapshot",async route=>{const response=await route.fetch();entered();await hold;await route.fulfill({response});finished();});
+  await page.locator("#fixture-admin").click();await page.locator("#fixture-mfa").waitFor();await page.locator("#fixture-mfa").click();await admin.waitFor();await page.locator("#connected-load").click();await started;
+  await page.locator("#fixture-logout").click();await admin.waitFor({state:"hidden"});release();await done;await page.waitForFunction(()=>!document.getElementById("connected-load").disabled);
+  assert.equal(await field.count(),0);assert.equal(await page.locator("#connected-revision").textContent(),"");assert.equal(await page.locator("#connected-result").textContent(),"");assert.equal(await page.locator("#connected-status").textContent(),"Acesso administrativo invalidado.");assert.deepEqual(external,[]);assert.deepEqual(fixtureRequests,[]);assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
   console.log("INSTITUTIONAL_BROWSER: researcher denied, MFA required, shared session, prepare, logout cleanup; 0 external requests; 0 JS errors");
  }finally{if(browser)await browser.close();server.kill();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
