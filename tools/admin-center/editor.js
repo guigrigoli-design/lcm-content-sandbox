@@ -1,7 +1,7 @@
 "use strict";
 (()=>{
  const $=id=>document.getElementById(id),connected=!!$("connected-panel");
- let app=LCMAdmin.createCenter(LCMAdminFixtures),controller=null,token=null,pending=false,confirmed=null;
+ let app=LCMAdmin.createCenter(LCMAdminFixtures),controller=null,token=null,pending=false,confirmed=null,observation=null;
  const work=$("connected-work");
  const titles={intro:"Apresentação institucional",news:"Notícias",events:"Eventos",researchers:"Pesquisadores",
   coordinators:"Coordenadores",emeriti:"Eméritos",domains_info:"Três domínios",publications:"Publicações",
@@ -202,9 +202,10 @@
  if(connected){
   const msg=(s)=>{$("connected-status").textContent=s;};
   const lock=(flag)=>{pending=flag;work.inert=flag; $("connected-load").disabled=flag; $("connected-prepare").disabled=flag||dirty||!app.changes().length||!controller?.current();};
-  const clear=()=>{confirmed=null;$("connected-rehearse").disabled=true;token=null;controller?.reset();app=LCMAdmin.createCenter(LCMAdminFixtures);dirty=false;admission=null;work.hidden=true;work.inert=true;for(const id of ["fields","records","preview","inventory","changes"])$(id).replaceChildren();for(const id of ["total","revision","status","admission-result","connected-result","connected-revision"])$(id).textContent="";$("connected-token").value="";};
+  const clear=()=>{observation?.clear();confirmed=null;$("connected-rehearse").disabled=true;token=null;controller?.reset();app=LCMAdmin.createCenter(LCMAdminFixtures);dirty=false;admission=null;work.hidden=true;work.inert=true;for(const id of ["fields","records","preview","inventory","changes"])$(id).replaceChildren();for(const id of ["total","revision","status","admission-result","connected-result","connected-revision"])$(id).textContent="";$("connected-token").value="";};
   const client=LCMAdminClient.createClient({request:LCMConnectedTransport.request,getToken:()=>token,onAuthFailure:()=>{clear();msg("Sessão inválida. Dados e rascunhos removidos da interface.");}});
   controller=LCMConnectedDraft.createConnectedDraft({client});
+  observation=LCMObservationPanel.mount({client,canOperate:()=>!pending&&!!controller.current(),lock:()=>lock(true),unlock:()=>{lock(false);if(work.hidden)work.inert=true;}});
   $("connected-load").addEventListener("click",async()=>{
    if(pending)return;if(controller.current()&&(dirty||app.changes().length)){msg("Descarte os rascunhos antes de carregar outra revisão.");return;}
    token=$("connected-token").value.trim()||token;$("connected-token").value="";
