@@ -1,0 +1,130 @@
+{
+  "kind": "lcm-local-admin-overlay-v1",
+  "sourceRevision": "a41e38cd8b135a066b33a6105c6ccf7d64584025",
+  "targetRevision": "1d04d278528f770bf098d28b4e778600e14f3c6b",
+  "deployEnabled": false,
+  "items": [
+    {
+      "side": "target",
+      "path": "auth-dev.html",
+      "blob": "8df353cea7656d312de5dd35efd45ac92284dfde"
+    },
+    {
+      "side": "target",
+      "path": "js/auth-dev-page.js",
+      "blob": "b2fe5b99a7d8045b08c3b7ea3cc70016e39c8d0f"
+    },
+    {
+      "side": "source",
+      "path": "tools/admin-center/institutional-panel.html",
+      "blob": "a923d3c09c4a0c90b7c23b8a60213881ad7b7681"
+    },
+    {
+      "side": "source",
+      "path": "tools/migration/compose-admin-local.cjs",
+      "blob": "3c4ac5106ba2b30631a2c7132d7be56cb21dab05"
+    },
+    {
+      "side": "source",
+      "path": "js/content-safety.js",
+      "blob": "84f1d1a275ba86bc79a9a6464b2c7511b32ae274",
+      "output": "lcm-admin/safety.js"
+    },
+    {
+      "side": "source",
+      "path": "tools/academic-catalog/model.cjs",
+      "blob": "4687e98f56732670ac851d01bff00db80cefeb96",
+      "output": "lcm-admin/academic-model.js"
+    },
+    {
+      "side": "source",
+      "path": "tools/member-catalog/model.cjs",
+      "blob": "d578c4cbd005ff9000da82f47b932d955f8b8d04",
+      "output": "lcm-admin/members-model.js"
+    },
+    {
+      "side": "source",
+      "path": "tools/research-structure/model.cjs",
+      "blob": "08177e757287c71eefb79305f03b00a3277b823d",
+      "output": "lcm-admin/structure-model.js"
+    },
+    {
+      "side": "source",
+      "path": "tools/ic-catalog/model.cjs",
+      "blob": "c41cbd48bbffb746c6460ab4c1365971e5866387",
+      "output": "lcm-admin/ic-model.js"
+    },
+    {
+      "side": "source",
+      "path": "tools/institutional-content/model.cjs",
+      "blob": "598ed9928182dbd4841ab3ecc00e84961ff52c1d",
+      "output": "lcm-admin/intro-model.js"
+    },
+    {
+      "side": "source",
+      "path": "tools/admin-center/model.cjs",
+      "blob": "ea62b84ebbe6d7d7e869d44a1d78d2dc71e78eff",
+      "output": "lcm-admin/admin-model.js"
+    },
+    {
+      "side": "source",
+      "path": "tools/admin-center/transfer-preview.js",
+      "blob": "5fdf8d18617de8c418c54c3c228452f2767f01fd",
+      "output": "lcm-admin/transfer-preview.js"
+    },
+    {
+      "side": "source",
+      "path": "tools/admin-center/connected-transport.js",
+      "blob": "64deaa540b232cc5ea51fccb1b1586e2538d0d68",
+      "output": "lcm-admin/connected-transport.js"
+    },
+    {
+      "side": "source",
+      "path": "tools/admin-center/connected-client.js",
+      "blob": "ca718ed2ee8ed7a2479d5ee99f3c17dbbf5a04aa",
+      "output": "lcm-admin/connected-client.js"
+    },
+    {
+      "side": "source",
+      "path": "tools/admin-center/connected-draft.js",
+      "blob": "9c7b3a8ceda55be1a5dcc5284fa796e772ae0385",
+      "output": "lcm-admin/connected-draft.js"
+    },
+    {
+      "side": "source",
+      "path": "tools/admin-center/connected-observation.js",
+      "blob": "042ac329b2c0ee44d58796c9e7d2f874dac499c1",
+      "output": "lcm-admin/connected-observation.js"
+    },
+    {
+      "side": "source",
+      "path": "tools/admin-center/observation-panel.js",
+      "blob": "061c77046383e17f2ca026fce58c28cbdd33350c",
+      "output": "lcm-admin/observation-panel.js"
+    },
+    {
+      "side": "source",
+      "path": "tools/admin-center/institutional-session.js",
+      "blob": "5de19319a4d8a513cd8e27e5fb0d278247866f85",
+      "output": "lcm-admin/institutional-session.js"
+    },
+    {
+      "side": "source",
+      "path": "tools/admin-center/editor.js",
+      "blob": "c9faa9e39149750315f0b89b86c6dc3a14d96c03",
+      "output": "lcm-admin/admin-editor.js"
+    },
+    {
+      "side": "source",
+      "path": "tools/admin-center/institutional-mount.js",
+      "blob": "55a22452e4c77db749b146f6a32e003f1b781e81",
+      "output": "lcm-admin/institutional-mount.js"
+    },
+    {
+      "side": "source",
+      "path": "tools/admin-center/institutional-panel.css",
+      "blob": "3c74fa2ce61bc209428e6896b31130efa4c61ed5",
+      "output": "lcm-admin/panel.css"
+    }
+  ]
+}
