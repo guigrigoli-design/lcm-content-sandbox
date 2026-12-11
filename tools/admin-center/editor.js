@@ -2,7 +2,7 @@
 (function(root){
  function mount({sessionProvider=null}={}){
  const $=id=>document.getElementById(id),connected=!!$("connected-panel");
- let app=LCMAdmin.createCenter(LCMAdminFixtures),controller=null,token=null,pending=false,confirmed=null,observation=null;
+ let app=connected?null:LCMAdmin.createCenter(root.LCMAdminFixtures),controller=null,token=null,pending=false,confirmed=null,observation=null;
  const work=$("connected-work"),institutional=connected&&!!$("institutional-admin"),simulation=connected&&!!$("simulation-submit");
  if(institutional&&typeof sessionProvider?.getToken!=="function")throw Error("Institutional session required");
  const titles={intro:"Apresentação institucional",news:"Notícias",events:"Eventos",researchers:"Pesquisadores",
@@ -14,7 +14,7 @@
   type:"Tipo",researcher:"Pesquisador",file_link:"Link do trabalho",date:"Data (AAAA-MM-DD)",
   join_date:"Ingresso (AAAA-MM-DD)",description:"Descrição",image:"Imagem autorizada",desc:"Descrição",active:"Evento ativo",day:"Dia",month:"Mês",time:"Horário",material_link:"Link do material"};
  const langs={pt:"Português",en:"English",es:"Español"};
- const editable=id=>app.sections.includes(id)&&!app.readOnly.includes(id);
+ const editable=id=>!!app&&app.sections.includes(id)&&!app.readOnly.includes(id);
  let section="intro",index=0,dirty=false,admission=null;
  function node(tag,txt){const e=document.createElement(tag);if(txt!==undefined)e.textContent=String(txt);return e;}
  function status(msg,error=false){$("status").textContent=msg;$("status").className=error?"error":"ok";}
@@ -60,6 +60,7 @@
  }
  function name(row,lang="pt"){return row?.name||row?.title?.[lang]||row?.title?.pt||(typeof row?.title==="string"?row.title:"Novo registro");}
  function list(){
+  if(!app)return;
   const rows=app.select(section),q=$("query").value.normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("pt-BR");
   $("records").replaceChildren();if(!Array.isArray(rows))return;
   let shown=0;rows.forEach((r,i)=>{
@@ -96,6 +97,7 @@
   }
  }
  function preview(){
+  if(!app)return;
   $("preview").replaceChildren();const l=$("language").value;
   if(section==="intro"){
    const t=$("fields").querySelector('[data-field="intro"][data-language="'+l+'"]');
@@ -117,6 +119,7 @@
   $("total").textContent=Object.entries(inv.counts).map(([k,v])=>(titles[k]||k)+": "+v).join(" · ");
  }
  function review(){
+  if(!app)return;
   const diff=app.changes();if(dirty||diff.length){admission=null;$("admission-export").disabled=true;$("admission-result").textContent="";}
   $("revision").textContent=diff.length+" alteração(ões) no rascunho"+(dirty?" · formulário não aplicado":"");
   $("changes").replaceChildren();
@@ -136,6 +139,7 @@
   if(app.assets().members.includes(student.photo))$("admission-photo").value=student.photo;
  }
  function render(){
+  if(!app)return;
   const ro=!editable(section),intro=section==="intro",gov=section==="governance";
   for(const b of document.querySelectorAll("[data-section]"))b.setAttribute("aria-current",String(b.dataset.section===section));
   $("section-name").textContent=titles[section];$("query-wrap").hidden=intro||gov;
@@ -150,14 +154,15 @@
   fields();if(!intro&&!gov)list();if(!gov)preview();inventory();review();admissionForm();status("");
  }
  for(const b of document.querySelectorAll("[data-section]"))b.addEventListener("click",()=>{
-  if(b.dataset.section===section||!confirmDiscard())return;section=b.dataset.section;index=0;for(const id of ["query","domain-filter","year-filter"])$(id).value="";render();$("section-name").focus();
+  if(!app||b.dataset.section===section||!confirmDiscard())return;section=b.dataset.section;index=0;for(const id of ["query","domain-filter","year-filter"])$(id).value="";render();$("section-name").focus();
  });
  for(const id of ["query","domain-filter","year-filter"])$(id).addEventListener("input",list);
  $("language").addEventListener("change",preview);
- $("editor").addEventListener("input",()=>{dirty=true;preview();review();});
- $("editor").addEventListener("change",()=>{dirty=true;preview();review();});
+ $("editor").addEventListener("input",()=>{if(!app)return;dirty=true;preview();review();});
+ $("editor").addEventListener("change",()=>{if(!app)return;dirty=true;preview();review();});
  $("editor").addEventListener("submit",e=>{
   e.preventDefault();
+  if(!app)return;
   try{
    const row=read();
    if(section==="intro")app.applyIntro(row);
@@ -168,20 +173,20 @@
   }catch{status("Registro inválido. Confira campos, traduções, domínio, data e referências autorizadas.",true);}
  });
  $("new").addEventListener("click",()=>{
-  if(!confirmDiscard())return;index=-1;dirty=false;fields();list();preview();review();admissionForm();status("");
+  if(!app||!confirmDiscard())return;index=-1;dirty=false;fields();list();preview();review();admissionForm();status("");
  });
  $("reset").addEventListener("click",()=>{
-  if(window.confirm("Restaurar esta seção ao conteúdo original?")){
+  if(app&&window.confirm("Restaurar esta seção ao conteúdo original?")){
    app.reset(section);index=0;render();status("Seção restaurada.");$("section-name").focus();
   }
  });
  $("reset-all").addEventListener("click",()=>{
-  if(window.confirm("Descartar todos os rascunhos da central?")){
+  if(app&&window.confirm("Descartar todos os rascunhos da central?")){
    app.resetAll();section="intro";index=0;for(const id of ["query","domain-filter","year-filter"])$(id).value="";render();status("Todos os rascunhos restaurados.");$("section-name").focus();
   }
  });
  $("export").addEventListener("click",()=>{
-  if(dirty||connected)return;
+  if(!app||dirty||connected)return;
   try{
    const report=app.exportReview(),blob=new Blob([JSON.stringify(report,null,2)+"\n"],{type:"application/json"}),
     url=URL.createObjectURL(blob),a=node("a");a.href=url;a.download="lcm-central-revisao-sintetica.json";
@@ -191,7 +196,7 @@
  });
  $("admission-form").addEventListener("input",()=>{if(simulation){controller?.invalidateSubmission();$("simulation-submit").disabled=true;}admission=null;$("admission-export").disabled=true;$("admission-result").textContent="";});
  $("admission-form").addEventListener("submit",async event=>{
-  event.preventDefault();admission=null;$("admission-export").disabled=true;
+  event.preventDefault();if(!app)return;admission=null;$("admission-export").disabled=true;
   try{
    if(dirty||app.changes().length)throw Error("APPLY_OR_RESET");
    const student=app.select("ic.students")[index];
@@ -201,11 +206,11 @@
   }catch{$("admission-result").textContent="Proposta não preparada. Confira domínio, função, fotografia, duplicidades e descarte os demais rascunhos.";} 
  });
  $("admission-export").addEventListener("click",()=>{if(connected||!admission||dirty||app.changes().length)return;const blob=new Blob([JSON.stringify({...admission,syntheticOnly:true,kind:"ic-admission-browser-preview-v1"},null,2)+"\n"],{type:"application/json"}),url=URL.createObjectURL(blob),a=node("a");a.href=url;a.download="lcm-admissao-sintetica.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
- window.addEventListener("beforeunload",event=>{if(dirty||app.changes().length){event.preventDefault();event.returnValue="";}});
+ window.addEventListener("beforeunload",event=>{if(dirty||app?.changes().length){event.preventDefault();event.returnValue="";}});
  if(connected){
   const msg=(s)=>{$("connected-status").textContent=s;};
-  const lock=(flag)=>{pending=flag;work.inert=flag; $("connected-load").disabled=flag; $("connected-prepare").disabled=flag||dirty||!app.changes().length||!controller?.current();};
-  const clear=()=>{if(simulation)$("simulation-submit").disabled=true;observation?.clear();confirmed=null;$("connected-rehearse").disabled=true;token=null;controller?.reset();app=LCMAdmin.createCenter(LCMAdminFixtures);dirty=false;admission=null;work.hidden=true;work.inert=true;for(const id of ["fields","records","preview","inventory","changes"])$(id).replaceChildren();for(const id of ["total","revision","status","admission-result","connected-result","connected-revision"])$(id).textContent="";if($("connected-token"))$("connected-token").value="";$("admission-student").textContent="";$("record-count").textContent="";$("query").value="";$("admission-form").reset();$("admission-photo").replaceChildren();};
+  const lock=(flag)=>{pending=flag;work.inert=flag; $("connected-load").disabled=flag; $("connected-prepare").disabled=flag||dirty||!app?.changes().length||!controller?.current();};
+  const clear=()=>{if(simulation)$("simulation-submit").disabled=true;observation?.clear();confirmed=null;$("connected-rehearse").disabled=true;token=null;controller?.reset();app=null;dirty=false;admission=null;work.hidden=true;work.inert=true;for(const id of ["fields","records","preview","inventory","changes"])$(id).replaceChildren();for(const id of ["total","revision","status","admission-result","connected-result","connected-revision","read-only"])$(id).textContent="";if($("connected-token"))$("connected-token").value="";$("admission-student").textContent="";$("record-count").textContent="";for(const id of ["query","domain-filter","year-filter"])$(id).value="";$("admission-wrap").hidden=true;$("admission-export").disabled=true;$("connected-prepare").disabled=true;$("admission-form").reset();$("admission-photo").replaceChildren();};
   const client=LCMAdminClient.createClient({request:LCMConnectedTransport.request,getToken:institutional?()=>sessionProvider.getToken():()=>token,onAuthFailure:()=>{clear();msg("Sessão inválida. Dados e rascunhos removidos da interface.");}});
   controller=LCMConnectedDraft.createConnectedDraft({client,enableSubmission:simulation});
   observation=LCMObservationPanel.mount({client,canOperate:()=>!pending&&!!controller.current(),lock:()=>lock(true),unlock:()=>{lock(false);if(work.hidden)work.inert=true;}});
@@ -220,7 +225,7 @@
   });
   $("connected-rehearse").addEventListener("click",async()=>{if(pending||dirty||!confirmed)return;if(!window.confirm("Confirmar ensaio de escrita? Nenhuma publicação será realizada."))return;const digest=confirmed;confirmed=null;$("connected-rehearse").disabled=true;lock(true);try{const m=await controller.rehearse(digest);if(simulation)$("simulation-submit").disabled=!controller.available();$("connected-result").textContent="Ensaio registrado localmente: "+m.candidateDigest+" | Sem escrita remota.";msg("Ensaio concluído. Nenhuma submissão realizada.");}catch{if(controller.current())msg("Ensaio não confirmado. Não repita automaticamente; verifique o registro.");}finally{lock(false);if(work.hidden)work.inert=true;}});
   if(simulation)$("simulation-submit").addEventListener("click",async()=>{const a=controller.available();if(pending||dirty||!a)return;if(!window.confirm("Simular submissão de Draft PR? Nenhuma operação real será realizada."))return;$("simulation-submit").disabled=true;lock(true);try{const r=await controller.submit(a.digest);$("connected-result").textContent="Draft PR simulada nº "+r.prNumber+" | Digest: "+r.digest+" | Nenhuma publicação ou admissão efetivada.";msg("Simulação concluída.");}catch{if(controller.current()){$("connected-result").textContent="Submissão não confirmada | Digest: "+a.digest;msg("Submissão não confirmada. Consulte a reconciliação pelo digest; não repita automaticamente.");}}finally{lock(false);if(work.hidden)work.inert=true;}});
-  $("connected-disconnect").addEventListener("click",()=>{if(pending)return;if((dirty||app.changes().length)&&!window.confirm("Descartar os rascunhos e desconectar?"))return;clear();msg(institutional?"Central desconectada. Sessão institucional preservada.":"Sessão local encerrada.");});
+  $("connected-disconnect").addEventListener("click",()=>{if(pending)return;if((dirty||app?.changes().length)&&!window.confirm("Descartar os rascunhos e desconectar?"))return;clear();msg(institutional?"Central desconectada. Sessão institucional preservada.":"Sessão local encerrada.");});
   $("export").hidden=true;$("admission-export").hidden=true;$("admission-wrap").hidden=true;clear();msg(institutional?"Carregue a revisão com sua sessão institucional.":"Aguardando token fictício de homologação.");
   return Object.freeze({invalidate(){clear();msg("Acesso administrativo invalidado.");}});
  }else render();

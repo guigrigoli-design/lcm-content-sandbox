@@ -6,15 +6,15 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),{spa
   for(let i=0;i<50;i++){try{if((await fetch(origin)).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
   browser=await chromium.launch({headless:true});const context=await browser.newContext(),posts=[],external=[],errors=[];
   await context.route("**/*",r=>{if(!r.request().url().startsWith(origin+"/")){external.push(r.request().url());return r.abort();}if(r.request().method()==="POST")posts.push(r.request().url());return r.continue();});
-  const page=await context.newPage();page.on("pageerror",e=>errors.push(e.message));await page.goto(origin+"/institutional");
+  const page=await context.newPage();const fixtureRequests=[];page.on('request',r=>{if(/\/(?:academic|members|structure|ic|intro|admin)-fixtures\.js$/.test(r.url()))fixtureRequests.push(r.url());});page.on("pageerror",e=>errors.push(e.message));await page.goto(origin+"/institutional");
   const admin=page.locator("#institutional-admin"),field=page.locator('[data-field="intro"][data-language="pt"]');
-  assert.equal(await admin.isVisible(),false);assert.equal(await page.locator("#connected-token").count(),0);
+  assert.equal(await admin.isVisible(),false);assert.equal(await page.locator("#connected-token").count(),0);assert.equal(await field.count(),0);assert.equal(await page.evaluate(()=>typeof globalThis.LCMAdminFixtures),"undefined");
   await page.locator("#fixture-researcher").click();await page.waitForFunction(()=>document.getElementById("fixture-auth-status").textContent==="authorized researcher");assert.equal(await admin.isVisible(),false);
   await page.locator("#fixture-logout").click();await page.locator("#fixture-admin").click();await page.locator("#fixture-mfa").waitFor();assert.equal(await admin.isVisible(),false);assert.equal(posts.length,0);
   await page.locator("#fixture-mfa").click();await admin.waitFor();await page.locator("#connected-load").click();await field.waitFor();
   await field.fill("Texto institucional fictício.");await page.locator('#editor button[type="submit"]').click();await page.locator("#connected-prepare").click();await page.waitForFunction(()=>document.getElementById("connected-result").textContent.includes("Digest:"));
   await page.locator("#fixture-logout").click();await admin.waitFor({state:"hidden"});assert.equal(await field.count(),0);assert.equal(await page.locator("#connected-result").textContent(),"");
-  assert.deepEqual(posts,[origin+"/api/admin/snapshot",origin+"/api/admin/prepare"]);assert.deepEqual(external,[]);assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
+  assert.deepEqual(posts,[origin+"/api/admin/snapshot",origin+"/api/admin/prepare"]);assert.deepEqual(external,[]);assert.deepEqual(fixtureRequests,[]);assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
   console.log("INSTITUTIONAL_BROWSER: researcher denied, MFA required, shared session, prepare, logout cleanup; 0 external requests; 0 JS errors");
  }finally{if(browser)await browser.close();server.kill();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
