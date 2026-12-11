@@ -13,7 +13,7 @@ function setup(){
  return {handler,request,config,calls,revoke:()=>{active=false;},client:create({mode:"local-test",request,getToken:async()=>bearer})};
 }
 test("local HTTP load and editorial proposal preserve baseline and reject remote operations",async()=>{
- const s=setup(),r=await s.client.load();r.center.applyIntro({...fixture.data.intro,pt:"Texto institucional de ensaio"});
+ const s=setup(),r=await s.client.load();r.center.applyIntro({...r.center.readIntro(),pt:"Texto institucional de ensaio"});
  const out=await s.client.prepareEditorial();assert.equal(out.kind,"institutional-editorial-local-proposal-v1");assert.equal(out.writeEnabled,false);assert.deepEqual(s.calls,["/api/admin/snapshot","/api/admin/prepare"]);
  assert.equal(typeof s.client.submit,"undefined");assert.equal(typeof s.client.rehearse,"undefined");
  for(const path of ["submit","admission/submit","rehearse","reconcile","decision/record"]){const r=await s.request("/api/admin/"+path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+bearer},body:"{}"});assert.equal(r.status,404);}
