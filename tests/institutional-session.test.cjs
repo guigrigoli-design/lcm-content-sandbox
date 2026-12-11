@@ -1,0 +1,14 @@
+"use strict";
+const {test}=require("node:test"),assert=require("node:assert/strict"),{createSessionBridge}=require("../tools/admin-center/institutional-session.js");
+const id="11111111-1111-4111-8111-111111111111",token="synthetic.fixture.token",now=()=>1760000000000;
+function setup(opts={}){
+ let event,cleared=0,unsubscribed=0;const calls=[],controller={state:{phase:"authorized",profile:{role:"administrator",id}}};
+ const client={auth:{getUser:async()=>{calls.push("user");return {data:{user:{id,is_anonymous:false,...opts.user}},error:null};},mfa:{getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:opts.aal||"aal2"},error:null})},getSession:async()=>({data:{session:{user:{id},access_token:token,expires_at:now()/1000+3600,...opts.session}},error:null}),onAuthStateChange:fn=>{event=fn;return {data:{subscription:{unsubscribe:()=>unsubscribed++}}};}},rpc:async name=>{calls.push(name);return {data:opts.live??true,error:null};}};
+ const bridge=createSessionBridge({client,controller,now,onInvalidate:()=>cleared++});return {bridge,controller,client,event,calls,counts:()=>({cleared,unsubscribed})};
+}
+test("reuses institutional session and validates administrator, live session and AAL2 for every operation",async()=>{const s=setup();assert.equal(await s.bridge.getToken(),token);assert.equal(await s.bridge.getToken(),token);assert.deepEqual(s.calls,["user","lcm_admin_session_valid","user","lcm_admin_session_valid"]);});
+test("researcher and coordinator cannot obtain administrative bearer",async()=>{for(const role of ["researcher","coordinator"]){const s=setup();s.controller.state.profile.role=role;await assert.rejects(s.bridge.getToken(),/AUTH_REQUIRED/);assert.equal(s.calls.length,0);}});
+test("reject missing MFA, revoked session, anonymous identity and expired bearer",async()=>{for(const o of [{aal:"aal1"},{live:false},{user:{is_anonymous:true}},{session:{expires_at:now()/1000+10}}]){const s=setup(o);await assert.rejects(s.bridge.getToken(),/AUTH_REQUIRED/);assert.equal(s.counts().cleared,1);}});
+test("sign-out and profile change invalidate local administrative context",async()=>{const s=setup();await s.bridge.getToken();s.event("SIGNED_OUT",null);assert.equal(s.counts().cleared,1);s.controller.state.phase="login";await assert.rejects(s.bridge.getToken());s.bridge.close();assert.equal(s.counts().unsubscribed,1);});
+test("token refresh during validation fails closed",async()=>{const s=setup();s.client.rpc=async()=>{s.event("TOKEN_REFRESHED",{user:{id}});return {data:true,error:null};};await assert.rejects(s.bridge.getToken());assert.equal(s.counts().cleared,1);});
+test("role downgrade detected by synchronize",async()=>{const s=setup();await s.bridge.getToken();s.controller.state.profile.role="researcher";s.bridge.synchronize();assert.equal(s.counts().cleared,1);await assert.rejects(s.bridge.getToken());});
