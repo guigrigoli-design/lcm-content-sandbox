@@ -8,11 +8,13 @@ const fail=()=>{throw Error("DATABASE_ADAPTER_UNCONFIRMED");};
 const queryRequired=q=>{if(typeof q!=="function")throw Error("Explicit segregated query required");};
 async function one(query,sql,params){try{const r=await query(sql,params);if(!Array.isArray(r?.rows)||r.rows.length!==1)fail();return r.rows[0];}catch{fail();}}
 async function boolean(query,sql,params){const row=await one(query,sql,params);if(typeof row.ok!=="boolean")fail();return row.ok;}
-function createAuthorizationLookup({query}){
+function createAuthorizationLookup({query,policy}){
  queryRequired(query);
+ if(!policy||!Number.isSafeInteger(policy.maxAgeSeconds)||policy.maxAgeSeconds<60||policy.maxAgeSeconds>86400||!Number.isSafeInteger(policy.inactivitySeconds)||policy.inactivitySeconds<60||policy.inactivitySeconds>policy.maxAgeSeconds||typeof policy.singleSession!=="boolean")throw Error("Explicit bounded session policy required");
+ const maxAge=policy.maxAgeSeconds,idle=policy.inactivitySeconds,single=policy.singleSession;
  return async ({userId,sessionId})=>{
   if(!valid(userId,UUID)||!valid(sessionId,UUID))fail();
-  const r=await one(query,'select lcm_content_auth.check_session($1::uuid,$2::uuid) as ok',[userId,sessionId]);
+  const r=await one(query,'select lcm_content_auth.check_session($1::uuid,$2::uuid,$3::integer,$4::integer,$5::boolean) as ok',[userId,sessionId,maxAge,idle,single]);
   if(r.ok!==true)return null;
   return Object.freeze({userId,sessionId,role:"administrator",aal:"aal2",active:true,sessionValid:true});
  };
