@@ -137,8 +137,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install exact direct driver for disposable integration
-        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund pg@8.16.3
+      - name: Resolve public driver lockfile in isolated directory
+        run: |
+          set -euo pipefail
+          npm install --prefix tools/runtime-deps --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          node -e 'const fs=require("node:fs"),crypto=require("node:crypto"),b=fs.readFileSync("tools/runtime-deps/package-lock.json"); console.log("LCM_PUBLIC_LOCK_SHA256="+crypto.createHash("sha256").update(b).digest("hex")); console.log("LCM_PUBLIC_LOCK_BASE64="+b.toString("base64"));'
+          npm ci --prefix tools/runtime-deps --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
       - name: Install candidate schema on fresh disposable PostgreSQL
         run: |
           set -euo pipefail
@@ -160,4 +164,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tools/content-review/transactional-reservation-candidate.sql
           psql -v ON_ERROR_STOP=1 -f tests/integration/local-pg-fixtures.sql
       - name: Exercise real driver and local runtime with synthetic external services
+        env:
+          NODE_PATH: ${{ github.workspace }}/tools/runtime-deps/node_modules
         run: node --test tests/integration/local-pg.test.cjs
