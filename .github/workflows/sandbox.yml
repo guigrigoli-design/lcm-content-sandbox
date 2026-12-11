@@ -93,6 +93,8 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f tools/content-review/transactional-reservation-candidate.sql
           psql -v ON_ERROR_STOP=1 -f tests/transactional-reservation.sql
+      - name: Verify concurrent revocation and reservation
+        run: bash tests/transactional-revocation-race.sh
       - name: Repeat concurrent reservation tests
         run: |
           set -euo pipefail

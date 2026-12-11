@@ -7,7 +7,18 @@ do $$ begin
  begin perform lcm_expanded_intent.reserve(repeat('a',64),'11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222',repeat('c',40),'data_intro.json'); raise exception 'legacy bypass'; exception when insufficient_privilege then null; end;
 end $$;
 reset session authorization;
+set session authorization lcm_content_authorizer;
+do $$ begin
+ if lcm_content_auth.check_session('11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222') is distinct from false then raise exception 'missing policy allowed in lookup'; end if;
+ begin perform lcm_content_auth.check_session('11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222',86400,86400,false); raise exception 'legacy policy override'; exception when insufficient_privilege then null; end;
+end $$;
+reset session authorization;
 insert into lcm_content_reservation.policy values(true,3600,600,true);
+set session authorization lcm_content_authorizer;
+do $$ begin
+ if lcm_content_auth.check_session('11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222') is distinct from true then raise exception 'valid lookup denied'; end if;
+end $$;
+reset session authorization;
 set session authorization lcm_journal_writer;
 do $$
 declare a uuid:='11111111-1111-4111-8111-111111111111'; u uuid:='22222222-2222-4222-8222-222222222222'; d text:=repeat('a',64); b text:=repeat('c',40); m text:=repeat('b',64);
