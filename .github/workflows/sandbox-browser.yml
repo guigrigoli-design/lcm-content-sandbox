@@ -1,7 +1,7 @@
 name: LCM sandbox browser checks
 on:
   push:
-    branches: ['dev/03d-browser-homologation', 'dev/03d-editorial', 'dev/03d-ic-policy', 'dev/03e-ic-admission-history', 'dev/03e-integrated', 'dev/03f-public-browser', 'dev/03f-migration-preflight', 'dev/03f-connected-ui', 'dev/03f-connected-workflows', 'dev/03f-connected-observation']
+    branches: ['dev/03d-browser-homologation', 'dev/03d-editorial', 'dev/03d-ic-policy', 'dev/03e-ic-admission-history', 'dev/03e-integrated', 'dev/03f-public-browser', 'dev/03f-migration-preflight', 'dev/03f-connected-ui', 'dev/03f-connected-workflows', 'dev/03f-connected-observation', 'dev/03f-institutional-mount']
 permissions:
   contents: read
 jobs:
@@ -28,3 +28,6 @@ jobs:
 
       - name: Exercise connected admin via local HTTP
         run: node tests/browser/connected-admin.browser.cjs
+
+      - name: Exercise same-page institutional authentication candidate
+        run: node tests/browser/institutional-admin.browser.cjs
