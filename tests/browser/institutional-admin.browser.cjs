@@ -20,6 +20,19 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),{spa
   await page.locator("#fixture-admin").click();await page.locator("#fixture-mfa").waitFor();await page.locator("#fixture-mfa").click();await admin.waitFor();await page.locator("#connected-load").click();await started;
   await page.locator("#fixture-logout").click();await admin.waitFor({state:"hidden"});release();await done;await page.waitForFunction(()=>!document.getElementById("connected-load").disabled);
   assert.equal(await field.count(),0);assert.equal(await page.locator("#connected-revision").textContent(),"");assert.equal(await page.locator("#connected-result").textContent(),"");assert.equal(await page.locator("#connected-status").textContent(),"Acesso administrativo invalidado.");assert.deepEqual(external,[]);assert.deepEqual(fixtureRequests,[]);assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
+  await page.unroute("**/api/admin/snapshot");
+  await page.goto(origin+"/institutional-embedded");
+  assert.equal(await admin.isVisible(),false);
+  await page.locator("#fixture-admin").click();await page.locator("#fixture-mfa").waitFor();await page.locator("#fixture-mfa").click();await admin.waitFor();
+  await page.locator("#connected-load").click();await field.waitFor();
+  await page.locator('[data-section="host-only"]').click();assert.equal(await page.locator("#status").textContent(),"Host status");
+  assert.equal(await page.locator('[data-section="host-only"]').getAttribute("aria-current"),null);
+  await field.fill("Texto incorporado de teste.");await page.locator('#editor button[type="submit"]').click();
+  assert.match(await page.locator("#lcm-admin-status").textContent(),/Alteração aplicada/);assert.equal(await page.locator("#status").textContent(),"Host status");
+  await page.setViewportSize({width:390,height:844});
+  assert.equal(await page.locator("#institutional-admin .shell").evaluate(e=>getComputedStyle(e).gridTemplateColumns.trim().split(/\s+/).length),1);
+  await page.locator("#fixture-logout").click();await admin.waitFor({state:"hidden"});assert.equal(await field.count(),0);assert.equal(await page.locator("#status").textContent(),"Host status");
+  assert.deepEqual(external,[]);assert.deepEqual(fixtureRequests,[]);assert.deepEqual(errors,[]);
   console.log("INSTITUTIONAL_BROWSER: researcher denied, MFA required, shared session, prepare, logout cleanup; 0 external requests; 0 JS errors");
  }finally{if(browser)await browser.close();server.kill();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -34,6 +34,16 @@ const server=http.createServer(async(req,res)=>{
    const request=new Request(origin+req.url,{method:req.method,headers:req.headers,...(["GET","HEAD"].includes(req.method)?{}:{body:Readable.toWeb(req),duplex:"half"})});
    const result=await api(request);res.writeHead(result.status,Object.fromEntries(result.headers));return res.end(Buffer.from(await result.arrayBuffer()));
   }
+  if(req.method==="GET"&&["/institutional-embedded","/institutional-panel.css"].includes(req.url)){
+   res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
+   res.setHeader("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; object-src 'none'");
+   if(req.url==="/institutional-panel.css"){res.setHeader("Content-Type","text/css; charset=utf-8");return res.end(fs.readFileSync(path.join(__dirname,"institutional-panel.css")));}
+   const source=fs.readFileSync(path.join(__dirname,"institutional.html"),"utf8"),fragment=fs.readFileSync(path.join(__dirname,"institutional-panel.html"),"utf8");
+   const start=source.indexOf('<div id="institutional-admin"'),end=source.lastIndexOf("</body>");
+   if(start<0||end<=start)throw Error("Fixture host anchor changed");
+   const host=source.slice(0,start).replace('href="/admin.css"','href="/institutional-panel.css"')+'<p id="status">Host status</p><button type="button" data-section="host-only">Host control</button>';
+   res.setHeader("Content-Type","text/html; charset=utf-8");return res.end(host+fragment+source.slice(end));
+  }
   if(req.method==="GET"&&assets.has(req.url)){
    res.setHeader("Content-Type",["/","/institutional"].includes(req.url)?"text/html; charset=utf-8":"text/javascript; charset=utf-8");
    res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; object-src 'none'");
