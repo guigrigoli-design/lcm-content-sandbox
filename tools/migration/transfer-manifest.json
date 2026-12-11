@@ -2,7 +2,7 @@
   "kind": "lcm-institutional-transfer-review-v1",
   "source": {
     "repository": "guigrigoli-design/lcm-content-sandbox",
-    "revision": "61f0bf7eac012482f4854c8b386dee89cf11aaf8"
+    "revision": "6d4eec174d7ffb19bdbab898de4824226071af31"
   },
   "target": {
     "repository": "guigrigoli-design/lcm-eceme",
@@ -309,16 +309,40 @@
         "blob": "2a89ea33ff88a96672f7f4ac546caa45bc7ab15a"
       },
       {
+        "path": "tools/migration/prepare-private.cjs",
+        "blob": "ca69ff1db62f813424e5555f537d5fd341dedeb2"
+      },
+      {
         "path": "tools/migration/public-renderers/view_publications.js",
         "blob": "9948f72a82d36764f2d5f2e3f669d556b0151793"
+      },
+      {
+        "path": "tools/migration/review-dev-config.cjs",
+        "blob": "c037e0c33e0cee49fc33c67e76facd6f9d2a1636"
       },
       {
         "path": "tools/migration/verify-local.cjs",
         "blob": "8359c90aaab1cfcfc83fd4b67ab71801f3bcb410"
       },
       {
+        "path": "tools/migration/verify-transfer.cjs",
+        "blob": "f0181ecaa41ea44478dee6e67ee25dd672099f7e"
+      },
+      {
+        "path": "tools/migration/wrangler.dev-static.candidate.json",
+        "blob": "278b7f788be6ed9a7a7d23a0cea212fa14345fce"
+      },
+      {
         "path": "tools/research-structure/legacy-publications.cjs",
         "blob": "b3f8d9afe2b27749e04dda28a39cc7d11bd87b20"
+      },
+      {
+        "path": "tools/runtime-deps/package-lock.json",
+        "blob": "9c1e050062d1273074c8fb82ec90712d6715aa32"
+      },
+      {
+        "path": "tools/runtime-deps/package.json",
+        "blob": "fd7061554fe1d1972a86ef8707f9fba22aa215c3"
       }
     ],
     "excluded": [
