@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,".."),read=p=>fs.readFileSync(path.join(root,p
 const reports=[
  {kind:"lcm-institutional-transfer-review-v1",source:m.source.revision,target:m.target.revision,deployEnabled:false},
  {kind:"lcm-publication-migration-private-package-v1",baseSha:m.target.revision,recordCount:65,verifiedPngBlobs:56,metadataPreserved:true,domainCounts:{1:24,2:19,3:22},deployEnabled:false,files:[{},{},{}],outputDirectory:"synthetic/migration"},
- {kind:"lcm-local-admin-overlay-v1",targetRevision:m.target.revision,outputFiles:19,completeDistribution:false,deployEnabled:false,outputDirectory:"synthetic/overlay"}
+ {kind:"lcm-local-admin-overlay-v1",targetRevision:m.target.revision,outputFiles:20,completeDistribution:false,deployEnabled:false,outputDirectory:"synthetic/overlay"}
 ];
 test("private sequence uses real pinned source files and reports only preparation",()=>{
  const calls=[],r=execute({read,sourceRoot:"sandbox",targetRoot:"institutional",run:(n,a)=>{calls.push([n,a]);return structuredClone(reports[calls.length-1]);}});

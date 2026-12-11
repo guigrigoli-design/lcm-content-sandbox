@@ -10,7 +10,7 @@
   if(config?.mode!=="local-test"||typeof config.request!=="function"||typeof config.getToken!=="function")fail("LOCAL_ONLY");
   let center=null,sha=null,epoch=0,busy=false;
   const reset=()=>{epoch++;center=null;sha=null;httpClient.invalidate();};
-  const httpClient=http.createClient({request:config.request,getToken:config.getToken,onAuthFailure:reset});
+  const httpClient=http.createClient({request:config.request,getToken:config.getToken,onAuthFailure:()=>{reset();config.onAuthFailure?.();}});
   async function guarded(fn){if(busy)fail("REQUEST_IN_PROGRESS");busy=true;const v=epoch;try{return await fn(()=>{if(v!==epoch)fail("SESSION_CHANGED");});}finally{busy=false;}}
   const envelope=(kind,extra)=>JSON.stringify({kind,repository,repositoryId,stage,schema,baseSha:sha,...extra});
   const proposal=(p,kind)=>{if(!identity(p)||p.kind!==kind||p.baseSha!==sha||!DIGEST.test(p.digest||"")||!UUID.test(p.actorId||"")||p.requiresHumanReview!==true)fail("INVALID_PROPOSAL");};

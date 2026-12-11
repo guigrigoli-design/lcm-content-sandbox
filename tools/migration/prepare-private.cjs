@@ -16,7 +16,7 @@ function execute({run,read,sourceRoot,targetRoot}){
  const migration=run("prepare-migration-package.cjs",[targetRoot]);
  assert.equal(migration.kind,"lcm-publication-migration-private-package-v1");assert.equal(migration.baseSha,manifest.target.revision);assert.equal(migration.recordCount,65);assert.equal(migration.verifiedPngBlobs,56);assert.equal(migration.metadataPreserved,true);assert.deepEqual(migration.domainCounts,{1:24,2:19,3:22});assert.equal(migration.deployEnabled,false);assert.equal(migration.files.length,3);
  const overlay=run("prepare-admin-overlay.cjs",[sourceRoot,targetRoot]);
- assert.equal(overlay.kind,"lcm-local-admin-overlay-v1");assert.equal(overlay.targetRevision,manifest.target.revision);assert.equal(overlay.outputFiles,19);assert.equal(overlay.completeDistribution,false);assert.equal(overlay.deployEnabled,false);
+ assert.equal(overlay.kind,"lcm-local-admin-overlay-v1");assert.equal(overlay.targetRevision,manifest.target.revision);assert.equal(overlay.outputFiles,20);assert.equal(overlay.completeDistribution,false);assert.equal(overlay.deployEnabled,false);
  return {kind:"lcm-private-preparation-report-v1",status:"PREPARATION_COMPLETE_NOT_DEPLOYABLE",inventoryRevision:inventory.source,targetRevision:inventory.target,publications:migration.recordCount,domains:migration.domainCounts,pngVerified:migration.verifiedPngBlobs,migrationFiles:migration.files.length,overlayFiles:overlay.outputFiles,privateDirectories:{migration:migration.outputDirectory,overlay:overlay.outputDirectory},requiresHumanReview:true,writeEnabled:false,deployEnabled:false};
 }
 function main(target){

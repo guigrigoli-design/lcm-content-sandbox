@@ -13,7 +13,7 @@
   mfa:{async getAuthenticatorAssuranceLevel(){return ok({currentLevel:aal,nextLevel:role==="administrator"?"aal2":aal});},async listFactors(){return ok({totp:[{id:"fixture-factor",status:"verified"}]});},async challengeAndVerify(){aal="aal2";return ok({});}}
  },async rpc(name){if(name==="lcm_admin_session_valid")return ok(signed&&role==="administrator"&&aal==="aal2");if(name==="lcm_access_context")return ok(signed?[{user_id:id,display_name:"Synthetic",role,access_granted:role!=="administrator"||aal==="aal2",mfa_required:role==="administrator"&&aal!=="aal2"}]:[]);throw Error("Unexpected RPC");}};
  const controller=createLcmAuthController(client,s=>{$("fixture-auth-status").textContent=s.phase+(s.profile?" "+s.profile.role:"");$("fixture-mfa").hidden=s.phase!=="challenge";mounted?.synchronize();});
- mounted=LCMInstitutionalAdmin.mount({client,controller});
+ mounted=LCMInstitutionalAdmin.mount({client,controller,localProposalMode:location.port==="4191"});
  client.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT")controller.signedOut();});
  $("fixture-admin").onclick=()=>controller.login("admin@example.invalid","synthetic");
  $("fixture-researcher").onclick=()=>controller.login("researcher@example.invalid","synthetic");

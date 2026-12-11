@@ -31,3 +31,6 @@ jobs:
 
       - name: Exercise same-page institutional authentication candidate
         run: node tests/browser/institutional-admin.browser.cjs
+
+      - name: Exercise institutional preparation-only visual workflow
+        run: node tests/browser/institutional-local.browser.cjs

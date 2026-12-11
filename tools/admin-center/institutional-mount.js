@@ -1,13 +1,13 @@
 /* Same-page composition; host provides existing client and controller, no exported token. */
 (function(root){
  "use strict";
- root.LCMInstitutionalAdmin=Object.freeze({mount({client,controller}){
+ root.LCMInstitutionalAdmin=Object.freeze({mount({client,controller,localProposalMode=false}){
   const section=document.getElementById("institutional-admin");
   if(!section||section.dataset.mounted==="true")throw Error("Mount unavailable");
   let ui=null,closed=false;
   const revoke=()=>{section.hidden=true;section.inert=true;ui?.invalidate();};
   const bridge=LCMInstitutionalSession.createSessionBridge({client,controller,onInvalidate:revoke});
-  try{ui=LCMAdminMount.mount({sessionProvider:bridge});}catch(e){bridge.close();throw e;}
+  try{ui=LCMAdminMount.mount({sessionProvider:bridge,localProposalMode});}catch(e){bridge.close();throw e;}
   section.dataset.mounted="true";
   function synchronize(){
    if(closed)return;

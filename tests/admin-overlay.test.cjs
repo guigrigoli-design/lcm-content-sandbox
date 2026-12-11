@@ -11,8 +11,8 @@ function setup(){
  }
  return {inventory,read:(side,p)=>data.get(side+":"+p)};
 }
-test("local overlay is exact 19 files, no fixture, credential, server or deployment artifact",()=>{
- const d=setup(),r=prepareOverlay(d);assert.equal(r.files.size,19);assert.equal(r.report.completeDistribution,false);assert.equal(r.report.deployEnabled,false);assert.equal(Object.keys(r.report.sha256).length,19);
+test("local overlay is exact 20 files, no fixture, credential, server or deployment artifact",()=>{
+ const d=setup(),r=prepareOverlay(d);assert.equal(r.files.size,20);assert.equal(r.report.completeDistribution,false);assert.equal(r.report.deployEnabled,false);assert.equal(Object.keys(r.report.sha256).length,20);
  assert.ok([...r.files.keys()].every(p=>p==="auth-dev.html"||p==="js/auth-dev-page.js"||p.startsWith("lcm-admin/")));
  assert.match(r.files.get("auth-dev.html").toString(),/id="lcm-admin-status"/);
 });
