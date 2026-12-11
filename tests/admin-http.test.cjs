@@ -11,3 +11,22 @@ test("reject cookie credentials, malformed bearer, media type and extra fields",
 test("streaming size limit and invalid UTF8 fail closed",async()=>{const {handle,calls}=setup();assert.equal((await handle(req(undefined,"x".repeat(300*1024+1)))).status,413);assert.equal((await handle(new Request(origin+"/api/admin/snapshot",{method:"POST",headers:{origin,authorization:"Bearer "+token,"content-type":"application/json"},body:Uint8Array.of(255)}))).status,400);assert.equal(calls.length,0);});
 test("errors sanitized and no-store even on failure",async()=>{for(const [message,status,expected] of [["STALE_BASE",409,"STALE_BASE"],["private password",503,"SERVICE_UNCONFIRMED"]]){const {handle}=setup({service:{invoke:async()=>{throw Error(message);}}});const r=await handle(req());assert.equal(r.status,status);assert.deepEqual(await r.json(),{ok:false,error:expected});assert.match(r.headers.get("cache-control"),/no-store/);}});
 test("explicit server activation permits submission dispatch only, not merge",async()=>{const {handle,calls}=setup({enableDraftWrites:true});assert.equal((await handle(req("/api/admin/submit",{raw:"{}",approvedDigest:"a",confirmedManifestDigest:"b"}))).status,200);assert.equal(calls[0].op,"submit");assert.equal((await handle(req("/api/admin/merge"))).status,404);});
+
+test("reject invalid trusted resource limits",()=>{
+ for(const opts of [{bodyTimeoutMs:0},{bodyTimeoutMs:60001},{maxConcurrent:0},{maxConcurrent:129},{maxConcurrent:1.5}])assert.throws(()=>setup(opts),/Invalid endpoint resource limits/);
+});
+test("stalled body is cancelled and its capacity released",async()=>{
+ const {handle,calls}=setup({bodyTimeoutMs:20,maxConcurrent:1});let cancelled=false;
+ const body=new ReadableStream({cancel(){cancelled=true;}});
+ const r=await handle(new Request(origin+"/api/admin/snapshot",{method:"POST",headers:{origin,authorization:"Bearer "+token,"content-type":"application/json"},body,duplex:"half"}));
+ assert.equal(r.status,408);assert.deepEqual(await r.json(),{ok:false,error:"BODY_TIMEOUT"});assert.equal(cancelled,true);assert.equal(calls.length,0);
+ assert.equal((await handle(req())).status,200);
+});
+test("capacity stays reserved until service settles, then releases even on rejection",async()=>{
+ let entered,release;const ready=new Promise(r=>entered=r),pending=new Promise((_,reject)=>release=reject);let count=0;
+ const {handle}=setup({maxConcurrent:1,service:{invoke:async()=>{if(++count===1){entered();return pending;}return {kind:"synthetic"};}}});
+ const first=handle(req());await ready;
+ const blocked=await handle(req());assert.equal(blocked.status,503);assert.equal(blocked.headers.get("retry-after"),"1");assert.equal(count,1);
+ release(Error("internal"));assert.equal((await first).status,503);
+ assert.equal((await handle(req())).status,200);
+});
