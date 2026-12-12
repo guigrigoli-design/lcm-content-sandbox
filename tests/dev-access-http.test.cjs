@@ -56,3 +56,14 @@ test("diagnostic codes identify rejecting boundary without changing the public r
  r=await a.call(undefined,{"Cf-Access-Jwt-Assertion":token({aud:["b".repeat(64)]})});assert.equal(r.status,403);assert.deepEqual(await r.json(),{ok:false,error:"FORBIDDEN"});assert.deepEqual(a.diagnostics.splice(0),["ACCESS_AUDIENCE","EDGE_ACCESS"]);
  a.disable();r=await a.call();assert.equal(r.status,403);assert.deepEqual(await r.json(),{ok:false,error:"FORBIDDEN"});assert.deepEqual(a.diagnostics.splice(0),["SUPABASE_ADMIN_RPC","EDGE_INNER_DENIED"]);
 });
+
+test("Access header typ is optional, but signed application claims and all authorization remain mandatory",async()=>{
+ const a=setup(),r=await a.call(undefined,{"Cf-Access-Jwt-Assertion":token({},{typ:undefined})});assert.equal(r.status,200);assert.equal((await r.json()).data.snapshotDigest,s.snapshotDigest);assert.deepEqual(a.diagnostics,[]);assert.equal(a.calls.length,5);
+ await assert.rejects(a.verify(token({type:"org"},{typ:undefined})),/^Error: ACCESS_DENIED$/);assert.deepEqual(a.diagnostics.splice(0),["ACCESS_IDENTITY"]);
+ const other=generateKeyPairSync("rsa",{modulusLength:2048}).privateKey;await assert.rejects(a.verify(token({},{typ:undefined},other)),/^Error: ACCESS_DENIED$/);assert.deepEqual(a.diagnostics.splice(0),["ACCESS_SIGNATURE"]);
+});
+test("invalid explicit types, unsupported algorithms and untrusted header fields fail before network",async()=>{
+ const a=setup();for(const [header,code] of [[{alg:"none"},"ACCESS_HEADER_ALGORITHM"],[{alg:"HS256"},"ACCESS_HEADER_ALGORITHM"],[{typ:"at+jwt"},"ACCESS_HEADER_TYPE"],[{typ:null},"ACCESS_HEADER_TYPE"],[{kid:undefined},"ACCESS_HEADER_KID"],[{kid:"../key"},"ACCESS_HEADER_KID"],[{crit:["test"]},"ACCESS_HEADER_UNSUPPORTED"],[{jku:"https://example.invalid/key"},"ACCESS_HEADER_UNSUPPORTED"],[{jwk:{}},"ACCESS_HEADER_UNSUPPORTED"],[{x5u:"https://example.invalid/cert"},"ACCESS_HEADER_UNSUPPORTED"],[{cty:"JWT"},"ACCESS_HEADER_UNSUPPORTED"],[{b64:false},"ACCESS_HEADER_UNSUPPORTED"]]){
+  const r=await a.call(undefined,{"Cf-Access-Jwt-Assertion":token({},header)});assert.equal(r.status,403);assert.deepEqual(await r.json(),{ok:false,error:"FORBIDDEN"});assert.deepEqual(a.diagnostics.splice(0),[code,"EDGE_ACCESS"]);
+ }assert.equal(a.calls.length,0);
+});

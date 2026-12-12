@@ -23,7 +23,13 @@ function createAccessVerifier(config,report=()=>{}){
    if(typeof token!=="string"||token.length>16384||! /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))fail();
    const [h,p,s]=token.split("."),header=parse(h),claims=parse(p);
    stage="ACCESS_JWT_HEADER";
-   if(!header||header.alg!=="RS256"||header.typ!=="JWT"||typeof header.kid!=="string"||! /^[A-Za-z0-9_-]{1,128}$/.test(header.kid)||Object.hasOwn(header,"crit")||Object.hasOwn(header,"jku")||Object.hasOwn(header,"jwk")||Object.hasOwn(header,"x5u"))fail();
+   if(!header||typeof header!=="object"||Array.isArray(header))fail();
+   stage="ACCESS_HEADER_ALGORITHM";if(header.alg!=="RS256")fail();
+   // RFC 7519 §5.1: typ is optional. The signed application claims, pinned
+   // issuer/audience and RS256 signature still establish the token's purpose.
+   stage="ACCESS_HEADER_TYPE";if(Object.hasOwn(header,"typ")&&header.typ!=="JWT")fail();
+   stage="ACCESS_HEADER_KID";if(typeof header.kid!=="string"||! /^[A-Za-z0-9_-]{1,128}$/.test(header.kid))fail();
+   stage="ACCESS_HEADER_UNSUPPORTED";if(["crit","jku","jwk","x5u","cty","b64"].some(k=>Object.hasOwn(header,k)))fail();
    stage="ACCESS_ISSUER";if(!claims||claims.iss!==teamOrigin)fail();
    stage="ACCESS_AUDIENCE";if(!Array.isArray(claims.aud)||claims.aud.length!==1||claims.aud[0]!==audience)fail();
    stage="ACCESS_IDENTITY";if(claims.type!=="app"||typeof claims.sub!=="string"||!claims.sub||claims.sub.length>128||claims.email!==allowedEmail||Object.hasOwn(claims,"common_name"))fail();
