@@ -1,7 +1,7 @@
 "use strict";
 // DEV-only authorization adapter for an already deployed, read-only session RPC.
 // No service-role key, database connection, listener, write, storage, or deployment.
-const {createSessionVerifier}=require("./supabase-session-verifier.cjs");
+const {createSessionVerifier}=require("./dev-supabase-session-verifier.cjs");
 const origin="https://myfgimscxvczmkhxunij.supabase.co";
 const rpc=origin+"/rest/v1/rpc/lcm_admin_session_valid";
 const fail=()=>{throw Error("FORBIDDEN");};
