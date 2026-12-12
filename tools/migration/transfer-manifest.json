@@ -2,7 +2,7 @@
   "kind": "lcm-institutional-transfer-review-v1",
   "source": {
     "repository": "guigrigoli-design/lcm-content-sandbox",
-    "revision": "6d4eec174d7ffb19bdbab898de4824226071af31"
+    "revision": "d5891b6c90bffbc88afcb0fed94e4556c976d67b"
   },
   "target": {
     "repository": "guigrigoli-design/lcm-eceme",
@@ -310,7 +310,7 @@
       },
       {
         "path": "tools/migration/prepare-private.cjs",
-        "blob": "ca69ff1db62f813424e5555f537d5fd341dedeb2"
+        "blob": "490e2794bfa1b9515d7001ea29b55684f4e4a416"
       },
       {
         "path": "tools/migration/public-renderers/view_publications.js",
