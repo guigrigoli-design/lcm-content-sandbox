@@ -1,0 +1,5 @@
+# 03F — composição local de build e regressão de navegador
+
+A revisão f7b197b falhou no teste conectado linha 61: o novo epoch preserva mensagem específica de sessão inválida. Corrige a expectativa sem remover invalidação ou alterar autorização. O teste institucional não chegou a executar nessa revisão. Novo ensaio usa o fragmento e CSS reais em host sintético com status e botão externo, incluindo layout móvel. Mantém teste de resposta tardia.
+
+compose-admin-local.cjs é transformação pura, somente local-test, sem cópia, credenciais ou implantação. Requer âncoras exatas da página de autenticação institucional, rejeita colisões de IDs e controles de simulação, reaproveita cliente e controlador existentes. Ainda não testado com bytes reais da página institucional, não inclui empacotamento de arquivos, CSP de distribuição, verificação de conteúdo real nem publicação. A página de ensaio e o servidor local jamais devem ser transferidos ao site. Validação por navegador e CI pendente; manifesto definitivo deve ser atualizado após aprovação. Nenhuma mudança institucional.

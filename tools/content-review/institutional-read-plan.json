@@ -1,0 +1,20 @@
+{
+  "repository": "guigrigoli-design/lcm-eceme",
+  "repositoryId": 1137151282,
+  "branch": "main",
+  "revision": "1d04d278528f770bf098d28b4e778600e14f3c6b",
+  "tree": "41bafc22242c27c540b39ec6e28234058c485001",
+  "files": {
+    "data_coordinators.json": "9e04d0f14a5d5588c6cfe8775063a24d4df86eb5",
+    "data_domains.json": "b19817a4c65c4ea8fb3490ca24764c6560458a51",
+    "data_emeriti.json": "f893fb00c0bc3e973f2d0c6ade7a76fd09447551",
+    "data_events.json": "94554661d28955df71544d034280fcb503fa7593",
+    "data_ic.json": "43acb8a9a12255a24aaa32ae7f98b044e9e373b4",
+    "data_intro.json": "1bd1ed7b0a8572f80a4b4aecb50905a3b903cc22",
+    "data_news.json": "232d8dcf9978b2290093e2a97a3af857eb9e6fd3",
+    "data_publications.json": "86c08a59f6712cf079edae94915d67780f5b7a85",
+    "data_researchers.json": "811ca60d94990cb6dd118d6c1b6b8ced5b73766c",
+    "data_theses.json": "2374de46d3ed83d7e0e7b441b5551975c46bc0b6",
+    "scripts/public-assets.json": "658c55a07aac0876aecb549aa5acf158366324d2"
+  }
+}

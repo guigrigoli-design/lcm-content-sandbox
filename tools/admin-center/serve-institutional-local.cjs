@@ -1,0 +1,32 @@
+"use strict";
+// Exclusive local rehearsal server; synthetic data and authentication only.
+const http=require("node:http"),fs=require("node:fs"),path=require("node:path"),{Readable}=require("node:stream");
+const {handler:staticHandler}=require("./serve.cjs"),{createInstitutionalLocalHttp}=require("../content-review/institutional-local-http.cjs");
+const fixture=require("./fixtures.js"),plan=require("../content-review/institutional-read-plan.json");
+const origin="http://127.0.0.1:4191",sha="a".repeat(40),actor={userId:"11111111-1111-4111-8111-111111111111",sessionId:"22222222-2222-4222-8222-222222222222",role:"administrator",aal:"aal2",active:true,sessionValid:true};
+const api=createInstitutionalLocalHttp({mode:"local-test",origin,verifySession:async t=>t==="synthetic.fixture.token"?actor:null,readHead:async()=>sha,readSnapshot:async()=>({kind:"institutional-local-migrated-snapshot-v1",repository:plan.repository,repositoryId:plan.repositoryId,stage:"local-rehearsal",schema:"three-domains-v1",sha,...structuredClone(fixture)})});
+const scripts=new Set(["institutional-session.js","institutional-mount.js","institutional-auth-controller.js","institutional-fixture.js","connected-transport.js","connected-client.js","institutional-local-client.js"]);
+const shared=new Set(["/safety.js","/academic-model.js","/members-model.js","/structure-model.js","/ic-model.js","/intro-model.js","/admin-model.js","/admin-editor.js","/transfer-preview.js"]);
+const server=http.createServer(async(req,res)=>{
+ if(req.headers.host!=="127.0.0.1:4191"){res.writeHead(403);return res.end();}
+ try{
+  if(req.url.startsWith("/api/admin/")){
+   const r=await api(new Request(origin+req.url,{method:req.method,headers:req.headers,...(["GET","HEAD"].includes(req.method)?{}:{body:Readable.toWeb(req),duplex:"half"})}));
+   res.writeHead(r.status,Object.fromEntries(r.headers));return res.end(Buffer.from(await r.arrayBuffer()));
+  }
+  if(req.method!=="GET"){res.writeHead(405);return res.end();}
+  if(shared.has(req.url))return staticHandler(req,res);
+  res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; object-src 'none'");
+  if(req.url==="/"){
+   const host=fs.readFileSync(path.join(__dirname,"institutional.html"),"utf8"),fragment=fs.readFileSync(path.join(__dirname,"institutional-panel.html"),"utf8"),start=host.indexOf('<div id="institutional-admin"');
+   if(start<0)throw Error("HOST_ANCHOR");
+   const prefix=host.slice(0,start).replace('href="/admin.css"','href="/institutional-panel.css"').replace('<script defer src="/connected-draft.js"></script>','<script defer src="/institutional-local-client.js"></script>').replace('<script defer src="/connected-observation.js"></script>','').replace('<script defer src="/observation-panel.js"></script>','');
+   res.setHeader("Content-Type","text/html; charset=utf-8");return res.end(prefix+fragment+"</body></html>");
+  }
+  if(req.url==="/institutional-panel.css"||scripts.has(req.url.slice(1))){
+   res.setHeader("Content-Type",req.url.endsWith(".css")?"text/css; charset=utf-8":"text/javascript; charset=utf-8");return res.end(fs.readFileSync(path.join(__dirname,req.url.slice(1))));
+  }
+  res.writeHead(404);res.end();
+ }catch{res.writeHead(503);res.end();}
+});
+if(require.main===module)server.listen(4191,"127.0.0.1");

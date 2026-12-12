@@ -58,6 +58,43 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/content-review-journal-reader.sql
           psql -v ON_ERROR_STOP=1 -f tools/content-review/human-decisions-candidate.sql
           psql -v ON_ERROR_STOP=1 -f tests/content-review-human-decisions.sql
+      - name: Validate expanded intent journal (disposable database)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/expanded-intent-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/expanded-intent.sql
+      - name: Validate expanded execution journal (disposable database)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/expanded-execution-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/expanded-execution.sql
+      - name: Validate expanded observation and human decisions
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/expanded-journal-reader-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/expanded-human-decisions-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/expanded-reconciliation.sql
+      - name: Validate protected IC admission history
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/ic-admission-history-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/ic-admission-history.sql
+      - name: Validate atomic IC admission reservation
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/ic-admission-execution-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/ic-admission-execution.sql
+      - name: Validate IC admission reconciliation
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/ic-admission-journal-reader-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/ic-admission-human-decisions-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/ic-admission-reconciliation.sql
+      - name: Validate institutional authorization adapter (disposable fixtures)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tests/content-auth-fixtures.sql
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/content-auth-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/content-auth.sql
+      - name: Validate transaction-bound administrative reservation
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/transactional-reservation-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/transactional-reservation.sql
+      - name: Verify concurrent revocation and reservation
+        run: bash tests/transactional-revocation-race.sh
       - name: Repeat concurrent reservation tests
         run: |
           set -euo pipefail
@@ -73,3 +110,60 @@ jobs:
             test "$(sort "$RUNNER_TEMP/race1" "$RUNNER_TEMP/race2" | tr -d '\n')" = ft
             test "$(psql -qAt -c "select count(*) from lcm_review_journal.events where digest='$digest'")" = 1
           done
+
+  sandbox-real-driver:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    if: github.repository == 'guigrigoli-design/lcm-content-sandbox' && github.repository_id == '1489289295'
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: disposable_ci_only
+          POSTGRES_DB: lcm_local_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+      PGPASSWORD: disposable_ci_only
+      PGDATABASE: lcm_local_ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked driver for disposable integration
+        run: |
+          set -euo pipefail
+          echo 'b693db880731390d798f8a5b99f956822f475e3e04f133ab52d855d929d59fae  tools/runtime-deps/package-lock.json' | sha256sum -c -
+          npm ci --prefix tools/runtime-deps --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          git diff --exit-code -- tools/runtime-deps/package.json tools/runtime-deps/package-lock.json
+      - name: Install candidate schema on fresh disposable PostgreSQL
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "guigrigoli-design/lcm-content-sandbox"
+          test "$GITHUB_REPOSITORY_ID" = "1489289295"
+          test "$PGHOST" = 127.0.0.1
+          test "$PGDATABASE" = lcm_local_ci
+          psql -v ON_ERROR_STOP=1 -c 'CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role; CREATE ROLE lcm_journal_writer NOLOGIN NOINHERIT; CREATE ROLE lcm_journal_reader NOLOGIN NOINHERIT; CREATE ROLE lcm_journal_decider NOLOGIN NOINHERIT;'
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/expanded-intent-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/expanded-execution-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/expanded-journal-reader-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/expanded-human-decisions-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/ic-admission-history-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/ic-admission-execution-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/ic-admission-journal-reader-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/ic-admission-human-decisions-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/content-auth-fixtures.sql
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/content-auth-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/transactional-reservation-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/integration/local-pg-fixtures.sql
+      - name: Exercise real driver and local runtime with synthetic external services
+        env:
+          NODE_PATH: ${{ github.workspace }}/tools/runtime-deps/node_modules
+        run: node --test tests/integration/local-pg.test.cjs

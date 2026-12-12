@@ -1,0 +1,509 @@
+{
+  "kind": "lcm-institutional-transfer-review-v1",
+  "source": {
+    "repository": "guigrigoli-design/lcm-content-sandbox",
+    "revision": "d5891b6c90bffbc88afcb0fed94e4556c976d67b"
+  },
+  "target": {
+    "repository": "guigrigoli-design/lcm-eceme",
+    "revision": "1d04d278528f770bf098d28b4e778600e14f3c6b"
+  },
+  "groups": {
+    "browser": [
+      {
+        "path": "js/content-safety.js",
+        "blob": "84f1d1a275ba86bc79a9a6464b2c7511b32ae274"
+      },
+      {
+        "path": "tools/academic-catalog/model.cjs",
+        "blob": "4687e98f56732670ac851d01bff00db80cefeb96"
+      },
+      {
+        "path": "tools/admin-center/connected-client.js",
+        "blob": "ca718ed2ee8ed7a2479d5ee99f3c17dbbf5a04aa"
+      },
+      {
+        "path": "tools/admin-center/connected-draft.js",
+        "blob": "9c7b3a8ceda55be1a5dcc5284fa796e772ae0385"
+      },
+      {
+        "path": "tools/admin-center/connected-observation.js",
+        "blob": "042ac329b2c0ee44d58796c9e7d2f874dac499c1"
+      },
+      {
+        "path": "tools/admin-center/connected-transport.js",
+        "blob": "64deaa540b232cc5ea51fccb1b1586e2538d0d68"
+      },
+      {
+        "path": "tools/admin-center/editor.js",
+        "blob": "50e8d9ae1d23932860590d2435221a1d6320ae3f"
+      },
+      {
+        "path": "tools/admin-center/institutional-local-client.js",
+        "blob": "c7ad4581ca3c93df6ade740810152fe61d4d162a"
+      },
+      {
+        "path": "tools/admin-center/institutional-mount.js",
+        "blob": "74b16719fc8685de449ae58a076a8c993fd17b15"
+      },
+      {
+        "path": "tools/admin-center/institutional-panel.css",
+        "blob": "3c74fa2ce61bc209428e6896b31130efa4c61ed5"
+      },
+      {
+        "path": "tools/admin-center/institutional-panel.html",
+        "blob": "a923d3c09c4a0c90b7c23b8a60213881ad7b7681"
+      },
+      {
+        "path": "tools/admin-center/institutional-session.js",
+        "blob": "5de19319a4d8a513cd8e27e5fb0d278247866f85"
+      },
+      {
+        "path": "tools/admin-center/model.cjs",
+        "blob": "ea62b84ebbe6d7d7e869d44a1d78d2dc71e78eff"
+      },
+      {
+        "path": "tools/admin-center/observation-panel.js",
+        "blob": "061c77046383e17f2ca026fce58c28cbdd33350c"
+      },
+      {
+        "path": "tools/admin-center/transfer-preview.js",
+        "blob": "5fdf8d18617de8c418c54c3c228452f2767f01fd"
+      },
+      {
+        "path": "tools/ic-catalog/model.cjs",
+        "blob": "c41cbd48bbffb746c6460ab4c1365971e5866387"
+      },
+      {
+        "path": "tools/institutional-content/model.cjs",
+        "blob": "598ed9928182dbd4841ab3ecc00e84961ff52c1d"
+      },
+      {
+        "path": "tools/member-catalog/model.cjs",
+        "blob": "d578c4cbd005ff9000da82f47b932d955f8b8d04"
+      },
+      {
+        "path": "tools/research-structure/model.cjs",
+        "blob": "08177e757287c71eefb79305f03b00a3277b823d"
+      }
+    ],
+    "server": [
+      {
+        "path": "tools/content-review/admin-http.cjs",
+        "blob": "fe055738dee7ad5d961fde709b224e54b481768f"
+      },
+      {
+        "path": "tools/content-review/app-submission.cjs",
+        "blob": "d506bf97718514656bc2ec6af9aaa8a1aa51ca28"
+      },
+      {
+        "path": "tools/content-review/candidate-service.cjs",
+        "blob": "def69de5093e33ff16416c784abe5661e313bce5"
+      },
+      {
+        "path": "tools/content-review/expanded-boundary.cjs",
+        "blob": "23de4cd980c45f2e7fc2b5744be99557c81bfa51"
+      },
+      {
+        "path": "tools/content-review/expanded-gate.cjs",
+        "blob": "8756c0ad920133ba4113fdab34423d3efa6f070d"
+      },
+      {
+        "path": "tools/content-review/expanded-human-decisions.cjs",
+        "blob": "62cb838cb88c6650df0487471410d68bf7f2e439"
+      },
+      {
+        "path": "tools/content-review/expanded-intent.cjs",
+        "blob": "1b71a16cecf48523e23d6b253a8cf1b154b674c7"
+      },
+      {
+        "path": "tools/content-review/expanded-journal-reader.cjs",
+        "blob": "13ad92bc8d71d800d4abbf0f1b76418ba7ba7a0a"
+      },
+      {
+        "path": "tools/content-review/expanded-reconciliation.cjs",
+        "blob": "df7a35dd1984fbb6c5d44bab206c5fd0c4ae9791"
+      },
+      {
+        "path": "tools/content-review/expanded-writer.cjs",
+        "blob": "b027ffd22f51c231c3d2a1f76d3c14ad531c14fa"
+      },
+      {
+        "path": "tools/content-review/gate.cjs",
+        "blob": "39a176cf57fcc9f11e13a84ebdce35a7bad2270b"
+      },
+      {
+        "path": "tools/content-review/github-app.cjs",
+        "blob": "7f0a2c61d2d935f5d323aa38e7a70094fdb45a4c"
+      },
+      {
+        "path": "tools/content-review/github-snapshot.cjs",
+        "blob": "9eba40bfa350127dfeb96ff2705f93e51f8cf5ac"
+      },
+      {
+        "path": "tools/content-review/human-decisions.cjs",
+        "blob": "c2563ef58ba4f9e5b7058144b1218155274c1a2a"
+      },
+      {
+        "path": "tools/content-review/ic-admission-boundary.cjs",
+        "blob": "f586d376ac9c6407f8d901d49df2b18db82c8bf8"
+      },
+      {
+        "path": "tools/content-review/ic-admission-human-decisions.cjs",
+        "blob": "ad096ce706f68656c79965613e4fbf146bd5324c"
+      },
+      {
+        "path": "tools/content-review/ic-admission-journal-reader.cjs",
+        "blob": "05112d4d3575f9cde17d0224851d47a3b89963e3"
+      },
+      {
+        "path": "tools/content-review/ic-admission-reconciliation.cjs",
+        "blob": "ba8c2274656396df278d7b5aa16ef169888e87c8"
+      },
+      {
+        "path": "tools/content-review/ic-admission-writer.cjs",
+        "blob": "d4e217ed5f88183eac9055d769275d10e4cdd881"
+      },
+      {
+        "path": "tools/content-review/ic-transfer.cjs",
+        "blob": "2c742a2f56c88586166bcffdc8c5ae6d7fca7b59"
+      },
+      {
+        "path": "tools/content-review/institutional-local-http.cjs",
+        "blob": "548258843cab7da694a5d11bcd55556a0abd6e6d"
+      },
+      {
+        "path": "tools/content-review/institutional-proposals.cjs",
+        "blob": "6e8b71f4fe15cea0b40b396a86199937e57e06e1"
+      },
+      {
+        "path": "tools/content-review/institutional-read-plan.json",
+        "blob": "9412f1b26ff9f644eb74c810fbfb9bf512e0cf97"
+      },
+      {
+        "path": "tools/content-review/institutional-read.cjs",
+        "blob": "d1cd95e46db128dd5c3fed64fa991617ddb9ae48"
+      },
+      {
+        "path": "tools/content-review/journal-reader.cjs",
+        "blob": "5b500049048118c8360a916263f1b7b19509435e"
+      },
+      {
+        "path": "tools/content-review/journal.cjs",
+        "blob": "af1c47c582f34141cf943f0436aa8a0efa2c992f"
+      },
+      {
+        "path": "tools/content-review/local-pools.cjs",
+        "blob": "5a4f30afa6fbc663e6f4fbf58a1a5e8b33bda121"
+      },
+      {
+        "path": "tools/content-review/local-runtime.cjs",
+        "blob": "20860e776233bc2a5ed92b22fd4dd42a32947f37"
+      },
+      {
+        "path": "tools/content-review/postgres-adapters.cjs",
+        "blob": "7c565f98d89318e1eb438c5c4a5509ee4fd3357c"
+      },
+      {
+        "path": "tools/content-review/reconciliation.cjs",
+        "blob": "aa88690e5f3dd9e4a001981fabdbb1d206adf948"
+      },
+      {
+        "path": "tools/content-review/sandbox-boundary.cjs",
+        "blob": "c3482f1dae6486d4362939e41099159ed1f96db0"
+      },
+      {
+        "path": "tools/content-review/supabase-session-verifier.cjs",
+        "blob": "8c561f4676d52a30d2f2e93f1ae1066a958e82d8"
+      },
+      {
+        "path": "tools/content-review/writer.cjs",
+        "blob": "e5739cd8f9697491b62fce9c44b27048e0ad0fe1"
+      }
+    ],
+    "sql": [
+      {
+        "path": "tools/content-review/content-auth-candidate.sql",
+        "blob": "3dd92e5ce69d729c09c5cbe77c8fc9421eb9bd4a"
+      },
+      {
+        "path": "tools/content-review/expanded-execution-candidate.sql",
+        "blob": "229f77bb675e247d52ea100131260dcfc79c96a3"
+      },
+      {
+        "path": "tools/content-review/expanded-human-decisions-candidate.sql",
+        "blob": "28b55a40718e23937f744f43a8b7d0cffbd554dc"
+      },
+      {
+        "path": "tools/content-review/expanded-intent-candidate.sql",
+        "blob": "e8aab8e4a8e71dfe8ad1c71823dd99864ccba785"
+      },
+      {
+        "path": "tools/content-review/expanded-journal-reader-candidate.sql",
+        "blob": "378130d1498afb8fdc39e62f59142ea3dd94c671"
+      },
+      {
+        "path": "tools/content-review/human-decisions-candidate.sql",
+        "blob": "0d9bcdb348c24197aea79d9104d6d872a39e88bb"
+      },
+      {
+        "path": "tools/content-review/ic-admission-execution-candidate.sql",
+        "blob": "90321a490200103cfb269a82d51dec4d6767a6ee"
+      },
+      {
+        "path": "tools/content-review/ic-admission-history-candidate.sql",
+        "blob": "ce7e38aae8fe3378805a85b2f284d5bd5606775d"
+      },
+      {
+        "path": "tools/content-review/ic-admission-human-decisions-candidate.sql",
+        "blob": "fdf5a68efec69ac0959dff3e5733f4199c8ae9f5"
+      },
+      {
+        "path": "tools/content-review/ic-admission-journal-reader-candidate.sql",
+        "blob": "dea115c9d8c4cb8291238dafcb2f6d43b538b137"
+      },
+      {
+        "path": "tools/content-review/journal-candidate.sql",
+        "blob": "78d4fac3c1faefc4891c666ec1b35154e88f8e7c"
+      },
+      {
+        "path": "tools/content-review/journal-reader-candidate.sql",
+        "blob": "acd129821c74dd0f72c0280624a8de1b3c4d7212"
+      },
+      {
+        "path": "tools/content-review/transactional-reservation-candidate.sql",
+        "blob": "05049d09c8cf5d40110d9a0fda5e364b7ba04d75"
+      }
+    ],
+    "migration": [
+      {
+        "path": "tools/migration/admin-overlay-plan.json",
+        "blob": "c28a8a7891b3e8e4f989c20fc0b027945d81ffa3"
+      },
+      {
+        "path": "tools/migration/approved-publications.json",
+        "blob": "f01e62ef9a756ce9a54fb5b96ec40a1c7f97314f"
+      },
+      {
+        "path": "tools/migration/audit-institutional.cjs",
+        "blob": "e4be6abfe541a40e91347ab163f0e70de172ea6b"
+      },
+      {
+        "path": "tools/migration/compose-admin-local.cjs",
+        "blob": "c3f1f7b6a7f410f79844389d2cb2a22617ae6f7d"
+      },
+      {
+        "path": "tools/migration/preflight-git.cjs",
+        "blob": "afccc0452c744619445966ee4dde09287b52913f"
+      },
+      {
+        "path": "tools/migration/prepare-admin-overlay.cjs",
+        "blob": "bc5488d89f7938be0f581ed8c61eed6044f2c6ba"
+      },
+      {
+        "path": "tools/migration/prepare-approved.cjs",
+        "blob": "f25451ffddd82226cd2150daca003591f0b0d001"
+      },
+      {
+        "path": "tools/migration/prepare-migration-package.cjs",
+        "blob": "2a89ea33ff88a96672f7f4ac546caa45bc7ab15a"
+      },
+      {
+        "path": "tools/migration/prepare-private.cjs",
+        "blob": "490e2794bfa1b9515d7001ea29b55684f4e4a416"
+      },
+      {
+        "path": "tools/migration/public-renderers/view_publications.js",
+        "blob": "9948f72a82d36764f2d5f2e3f669d556b0151793"
+      },
+      {
+        "path": "tools/migration/review-dev-config.cjs",
+        "blob": "c037e0c33e0cee49fc33c67e76facd6f9d2a1636"
+      },
+      {
+        "path": "tools/migration/verify-local.cjs",
+        "blob": "8359c90aaab1cfcfc83fd4b67ab71801f3bcb410"
+      },
+      {
+        "path": "tools/migration/verify-transfer.cjs",
+        "blob": "f0181ecaa41ea44478dee6e67ee25dd672099f7e"
+      },
+      {
+        "path": "tools/migration/wrangler.dev-static.candidate.json",
+        "blob": "278b7f788be6ed9a7a7d23a0cea212fa14345fce"
+      },
+      {
+        "path": "tools/research-structure/legacy-publications.cjs",
+        "blob": "b3f8d9afe2b27749e04dda28a39cc7d11bd87b20"
+      },
+      {
+        "path": "tools/runtime-deps/package-lock.json",
+        "blob": "9c1e050062d1273074c8fb82ec90712d6715aa32"
+      },
+      {
+        "path": "tools/runtime-deps/package.json",
+        "blob": "fd7061554fe1d1972a86ef8707f9fba22aa215c3"
+      }
+    ],
+    "excluded": [
+      {
+        "path": "tools/academic-catalog/fixtures.js",
+        "blob": "e4d380161f723a6db10237ed3084b7af5b7b5637"
+      },
+      {
+        "path": "tools/academic-catalog/serve.cjs",
+        "blob": "5cc2f06a93efbd4a0d2ee19226ccc0d7e50815fe"
+      },
+      {
+        "path": "tools/admin-center/admin.css",
+        "blob": "836eae54232d7d51cdc78c6a55045ccaf739a8e8"
+      },
+      {
+        "path": "tools/admin-center/connected.html",
+        "blob": "8592c1bfce88f555798f2c53747d6731886f77df"
+      },
+      {
+        "path": "tools/admin-center/fixtures.js",
+        "blob": "446bfa0c1dd6856301323d95d77e2433b8a8db08"
+      },
+      {
+        "path": "tools/admin-center/index.html",
+        "blob": "0cc66166a23bbbb13820661ddbca23d9d804ad18"
+      },
+      {
+        "path": "tools/admin-center/institutional-auth-controller.js",
+        "blob": "d253464dfb632fb5932424e112386312159bf5ad"
+      },
+      {
+        "path": "tools/admin-center/institutional-fixture.js",
+        "blob": "1b59248c3ce11875e602dcae46b54267fb800222"
+      },
+      {
+        "path": "tools/admin-center/institutional.html",
+        "blob": "54ec53d6500145cb6b8f90f52c88f0b6362e8eeb"
+      },
+      {
+        "path": "tools/admin-center/serve-connected.cjs",
+        "blob": "89619732b8651af8facf170a5184ee12e1160470"
+      },
+      {
+        "path": "tools/admin-center/serve-institutional-local.cjs",
+        "blob": "d9893e19004a7d4d892ac44758b1144ed19c7c37"
+      },
+      {
+        "path": "tools/admin-center/serve.cjs",
+        "blob": "60a5c5e4e8194a3066b5a704a067fc98de2ff058"
+      },
+      {
+        "path": "tools/admin-center/simulated-git.cjs",
+        "blob": "75ac442000f337684dae836210b38bda2e33deec"
+      },
+      {
+        "path": "tools/ic-catalog/fixtures.js",
+        "blob": "b12e999650e3791c1011c75101cfea58909e4fdf"
+      },
+      {
+        "path": "tools/ic-catalog/serve.cjs",
+        "blob": "3f01befafebd3ea1debc918528f55f48d1a1cb67"
+      },
+      {
+        "path": "tools/institutional-content/fixtures.js",
+        "blob": "ebb1ceb48fecef44adc8279250d5fc4412699f75"
+      },
+      {
+        "path": "tools/institutional-content/serve.cjs",
+        "blob": "1a2c0f56e6a5471d4692f5d66405416c6601e820"
+      },
+      {
+        "path": "tools/member-catalog/fixtures.js",
+        "blob": "c4781c01ea1e99feb2ac156403fefc8bbf67e5ee"
+      },
+      {
+        "path": "tools/member-catalog/serve.cjs",
+        "blob": "bbf9f29bc5ac6586967b21bb91b18473d9ed4eb6"
+      },
+      {
+        "path": "tools/research-structure/fixtures.js",
+        "blob": "cdb6f8f05e92dd37318099cd31d7986aba9ad1b4"
+      },
+      {
+        "path": "tools/research-structure/serve.cjs",
+        "blob": "8b2e22e2d80a1a28c2be0924f19807384d28b816"
+      }
+    ],
+    "targetAnchors": [
+      {
+        "path": "auth-dev.css",
+        "blob": "33584c13225c0de12f1ffa64d5307867fbc702d8"
+      },
+      {
+        "path": "auth-dev.html",
+        "blob": "8df353cea7656d312de5dd35efd45ac92284dfde"
+      },
+      {
+        "path": "data_publications.json",
+        "blob": "86c08a59f6712cf079edae94915d67780f5b7a85"
+      },
+      {
+        "path": "js/auth-dev-page.js",
+        "blob": "b2fe5b99a7d8045b08c3b7ea3cc70016e39c8d0f"
+      },
+      {
+        "path": "js/auth-i18n.js",
+        "blob": "0d8404ab1e359130dc35aecfbe95e75b3307da1e"
+      },
+      {
+        "path": "js/content-safety.js",
+        "blob": "6ec05dcfd6bd06e579b8b2e2fa9133f1d6e496aa"
+      },
+      {
+        "path": "js/lcm-auth.js",
+        "blob": "d253464dfb632fb5932424e112386312159bf5ad"
+      },
+      {
+        "path": "js/modules/view_publications.js",
+        "blob": "47feeafaad0ca682bd4c94569a8f2d8060e6e7b0"
+      },
+      {
+        "path": "package-lock.json",
+        "blob": "03f6f717848888f5db24391df2796841ba625af0"
+      },
+      {
+        "path": "package.json",
+        "blob": "479c7fc2ba0f5bab1a53441820c5fa28864d3421"
+      },
+      {
+        "path": "scripts/build-auth-preview.cjs",
+        "blob": "f94aefba8fd5558faf8c50ec67c04c29cfd0d87c"
+      },
+      {
+        "path": "scripts/build-static.cjs",
+        "blob": "e0aaeb1e6995556e5b8cd2e7cb6013f7d70436dd"
+      },
+      {
+        "path": "scripts/public-assets.json",
+        "blob": "658c55a07aac0876aecb549aa5acf158366324d2"
+      },
+      {
+        "path": "scripts/worker-pipeline.cjs",
+        "blob": "54500b29fb56b025459473b7bc78bb96cb43f2ea"
+      },
+      {
+        "path": "wrangler.auth-preview.jsonc",
+        "blob": "d55d4b9c7b1800a7958f38c183c0575f74389377"
+      },
+      {
+        "path": "wrangler.auth-release.jsonc",
+        "blob": "fb2655e2a03b8b358a6c051dee1da42d113af8e5"
+      },
+      {
+        "path": "wrangler.jsonc",
+        "blob": "01d51acdded8aa8002c036720bc8e7da1683fc50"
+      }
+    ]
+  },
+  "requiresHumanReview": true,
+  "writeEnabled": false,
+  "deployEnabled": false,
+  "purpose": "review inventory only; not a deploy or transfer allowlist"
+}

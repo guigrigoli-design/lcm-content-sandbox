@@ -1,0 +1,36 @@
+name: LCM sandbox browser checks
+on:
+  push:
+    branches: ['dev/03d-browser-homologation', 'dev/03d-editorial', 'dev/03d-ic-policy', 'dev/03e-ic-admission-history', 'dev/03e-integrated', 'dev/03f-public-browser', 'dev/03f-migration-preflight', 'dev/03f-connected-ui', 'dev/03f-connected-workflows', 'dev/03f-connected-observation', 'dev/03f-institutional-mount', 'dev/03f-simulated-submission', 'dev/03f-integrated-reconciliation', 'dev/03f-consolidated-preflight']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == 'guigrigoli-design/lcm-content-sandbox' && github.repository_id == '1489289295'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned browser test dependency
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1 alpinejs@3.13.3
+          npx --no-install playwright install chromium
+      - name: Exercise local synthetic admin in Chromium
+        run: node tests/browser/admin-center.browser.cjs
+
+      - name: Exercise publication filters with pinned Alpine
+        run: node tests/browser/publications.browser.cjs
+
+      - name: Exercise connected admin via local HTTP
+        run: node tests/browser/connected-admin.browser.cjs
+
+      - name: Exercise same-page institutional authentication candidate
+        run: node tests/browser/institutional-admin.browser.cjs
+
+      - name: Exercise institutional preparation-only visual workflow
+        run: node tests/browser/institutional-local.browser.cjs

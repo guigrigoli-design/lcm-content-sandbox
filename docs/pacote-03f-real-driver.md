@@ -1,0 +1,3 @@
+# 03F — integração com driver PostgreSQL real
+
+Job independente sandbox-real-driver: container PostgreSQL 17 descartável, banco lcm_local_ci, quatro logins NOINHERIT sem privilégios administrativos, schemas candidatos e fixtures sintéticas. Driver pg 8.16.3 fixado diretamente apenas para este ensaio; lockfile transitivo ainda pendente (resolução DNS indisponível no ambiente de preparação). Não reutilizar dependência assim em produção. Testa autorização real SQL, reserva e registro, duplicidade, leitura restrita, decisão, timeout, recuperação da conexão e reconciliação HTTP com transportes externos simulados. Nenhum segredo real ou chamada hospedada. Não comprova TLS, pooler Supabase, MFA real ou permissões GitHub App. CI precisa concluir antes de considerar homologado.

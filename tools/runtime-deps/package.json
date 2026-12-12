@@ -1,0 +1,11 @@
+{
+  "name": "lcm-runtime-deps",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "pg": "8.16.3"
+  }
+}

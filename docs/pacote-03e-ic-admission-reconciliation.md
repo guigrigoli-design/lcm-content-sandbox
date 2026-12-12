@@ -1,0 +1,2 @@
+# 03E.6 — reconciliação de admissões
+Observação GET-only confirma exatamente os dois arquivos modificados em um commit e compara os hashes SHA-256 registrados na reserva transacional, além de branch, pai, árvore e PR. O leitor não acessa ficha acadêmica, ator ou sessão. Decisões humanas não efetivam admissão, retry ou merge. Alterações concorrentes invalidam a evidência. Não há transação distribuída atômica. Adaptadores reais, política de retenção e revisão independente permanecem pendentes.
