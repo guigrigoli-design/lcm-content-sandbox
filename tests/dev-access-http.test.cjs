@@ -17,7 +17,7 @@ function setup(){
  return {verify,call,calls,diagnostics,access,admin,disable:()=>active=false,keys:k=>keys=k,advance:()=>advance=true};
 }
 test("signed Access token permits only configured issuer, audience and identity",async()=>{
- const a=setup();assert.deepEqual(await a.verify(token()),{expiresAt:1100});assert.equal(a.calls[0].url,teamOrigin+"/cdn-cgi/access/certs");assert.deepEqual(a.calls[0].opt.headers,{Accept:"application/json"});
+ const a=setup();assert.deepEqual(await a.verify(token()),{expiresAt:1100});assert.equal(a.calls[0].url,teamOrigin+"/cdn-cgi/access/certs");assert.deepEqual(a.calls[0].opt.headers,{Accept:"application/json"});assert.equal(a.calls[0].opt.redirect,"manual");
  for(const p of [{iss:"https://other.cloudflareaccess.com"},{aud:["b".repeat(64)]},{type:"org"},{email:"other@example.invalid"},{sub:""},{common_name:"service"},{exp:1000},{nbf:1001}])await assert.rejects(a.verify(token(p)),/^Error: ACCESS_DENIED$/);
  assert.equal(a.calls.length,1);
 });
@@ -32,7 +32,7 @@ test("reject forged signature, untrusted key URL, missing and ambiguous signing 
 test("edge permits valid Access plus current Supabase MFA and strips cookies and edge identity",async()=>{
  const a=setup();const r=await a.call();assert.equal(r.status,200);assert.equal((await r.json()).data.snapshotDigest,s.snapshotDigest);assert.match(r.headers.get("cache-control"),/no-store/);
  assert.deepEqual(a.calls.map(x=>x.url),[teamOrigin+"/cdn-cgi/access/certs",authOrigin+"/auth/v1/user",authOrigin+"/rest/v1/rpc/lcm_admin_session_valid",authOrigin+"/auth/v1/user",authOrigin+"/rest/v1/rpc/lcm_admin_session_valid"]);
- for(const c of a.calls){const h=new Headers(c.opt.headers);assert.equal(h.has("cookie"),false);assert.equal(h.has("cf-access-jwt-assertion"),false);assert.equal(h.has("cf-access-authenticated-user-email"),false);if(c.url.startsWith(authOrigin))assert.equal(h.get("authorization"),"Bearer "+bearer);}
+ for(const c of a.calls){assert.equal(c.opt.redirect,"manual");const h=new Headers(c.opt.headers);assert.equal(h.has("cookie"),false);assert.equal(h.has("cf-access-jwt-assertion"),false);assert.equal(h.has("cf-access-authenticated-user-email"),false);if(c.url.startsWith(authOrigin))assert.equal(h.get("authorization"),"Bearer "+bearer);}
  a.disable();assert.equal((await a.call()).status,403);
 });
 test("missing or invalid Access blocks before Supabase; valid Access alone insufficient",async()=>{
@@ -66,4 +66,11 @@ test("invalid explicit types, unsupported algorithms and untrusted header fields
  const a=setup();for(const [header,code] of [[{alg:"none"},"ACCESS_HEADER_ALGORITHM"],[{alg:"HS256"},"ACCESS_HEADER_ALGORITHM"],[{typ:"at+jwt"},"ACCESS_HEADER_TYPE"],[{typ:null},"ACCESS_HEADER_TYPE"],[{kid:undefined},"ACCESS_HEADER_KID"],[{kid:"../key"},"ACCESS_HEADER_KID"],[{crit:["test"]},"ACCESS_HEADER_UNSUPPORTED"],[{jku:"https://example.invalid/key"},"ACCESS_HEADER_UNSUPPORTED"],[{jwk:{}},"ACCESS_HEADER_UNSUPPORTED"],[{x5u:"https://example.invalid/cert"},"ACCESS_HEADER_UNSUPPORTED"],[{cty:"JWT"},"ACCESS_HEADER_UNSUPPORTED"],[{b64:false},"ACCESS_HEADER_UNSUPPORTED"]]){
   const r=await a.call(undefined,{"Cf-Access-Jwt-Assertion":token({},header)});assert.equal(r.status,403);assert.deepEqual(await r.json(),{ok:false,error:"FORBIDDEN"});assert.deepEqual(a.diagnostics.splice(0),[code,"EDGE_ACCESS"]);
  }assert.equal(a.calls.length,0);
+});
+
+test("JWKS redirects, transport errors and invalid bodies have separate fail-closed diagnostics",async()=>{
+ const a=setup();
+ for(const [response,code] of [[()=>{throw new TypeError("synthetic unsupported option");},"ACCESS_JWKS_FETCH"],...[301,302,303,307,308,403,500].map(status=>[()=>new Response(null,{status,headers:{Location:"https://example.invalid/key"}}),"ACCESS_JWKS_HTTP"]),[()=>new Response("not json"),"ACCESS_JWKS_BODY"],[()=>new Response(JSON.stringify({keys:[]})),"ACCESS_JWKS_BODY"]]){
+  const calls=[],diagnostics=[];const v=createAccessVerifier({...a.access,request:async(url,opt)=>{calls.push(url);assert.equal(opt.redirect,"manual");return response();}},c=>diagnostics.push(c));await assert.rejects(v(token()),/^Error: ACCESS_DENIED$/);assert.deepEqual(calls,[teamOrigin+"/cdn-cgi/access/certs"]);assert.deepEqual(diagnostics,[code]);
+ }
 });

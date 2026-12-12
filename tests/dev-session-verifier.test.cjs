@@ -13,7 +13,7 @@ test("DEV auth checks live RPC using exact validated bearer and no elevated key"
  const {verify,calls}=setup(),t=token();const a=await verify(t);
  assert.deepEqual(a,{userId:user,sessionId:session,role:"administrator",aal:"aal2",active:true,sessionValid:true});
  assert.deepEqual(calls.map(c=>[c.url,c.opt.method]),[[origin+"/auth/v1/user","GET"],[origin+"/rest/v1/rpc/lcm_admin_session_valid","POST"]]);
- for(const c of calls){assert.equal(c.opt.headers.Authorization,"Bearer "+t);assert.equal(c.opt.headers.apikey,"sb_publishable_synthetic");assert.equal(c.opt.redirect,"error");assert.equal(c.opt.cache,"no-store");}
+ for(const c of calls){assert.equal(c.opt.headers.Authorization,"Bearer "+t);assert.equal(c.opt.headers.apikey,"sb_publishable_synthetic");assert.equal(c.opt.redirect,"manual");assert.equal(c.opt.cache,"no-store");}
  assert.equal(calls[1].opt.body,"{}");
 });
 test("reject PROD issuer, low AAL, anonymous and expired before network",async()=>{
@@ -34,4 +34,11 @@ test("deny non DEV and elevated credential configuration",()=>{
 test("concurrent calls keep independent bearers",async()=>{
  const calls=[];const a=token(),b=token({iat:901});const {verify}=setup(undefined,{request:async(url,opt)=>{calls.push({url,bearer:opt.headers.Authorization});if(url.endsWith("/user"))return new Response(JSON.stringify({id:user,is_anonymous:false}));return new Response("true");}});
  await Promise.all([verify(a),verify(b)]);for(const t of [a,b])assert.deepEqual(calls.filter(c=>c.bearer==="Bearer "+t).map(c=>c.url),[origin+"/auth/v1/user",origin+"/rest/v1/rpc/lcm_admin_session_valid"]);
+});
+
+test("manual redirects never authorize Auth or RPC and no bearer is sent to Location",async()=>{
+ for(const status of [301,302,303,307,308])for(const at of ["user","rpc"]){
+  const calls=[];const {verify}=setup(undefined,{request:async(url,opt)=>{calls.push(url);assert.equal(opt.redirect,"manual");const isUser=url.endsWith("/user");if((at==="user")===isUser)return new Response(null,{status,headers:{Location:"https://example.invalid/redirect"}});return new Response(JSON.stringify({id:user,is_anonymous:false}));}});
+  await assert.rejects(verify(token()),/^Error: FORBIDDEN$/);assert.deepEqual(calls,at==="user"?[origin+"/auth/v1/user"]:[origin+"/auth/v1/user",origin+"/rest/v1/rpc/lcm_admin_session_valid"]);
+ }
 });

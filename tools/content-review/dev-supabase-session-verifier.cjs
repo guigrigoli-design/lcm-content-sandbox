@@ -19,8 +19,8 @@ function createSessionVerifier({origin,publishableKey,request,lookupAuthorizatio
   try{
    const c=claims(bearer);
    stage="SUPABASE_AUTH_USER";
-   const r=await request(issuer+"/user",{method:"GET",redirect:"error",cache:"no-store",headers:{apikey:publishableKey,Authorization:"Bearer "+bearer,Accept:"application/json"},signal:AbortSignal.timeout(8000)});
-   if(r.status!==200||!r.body)fail();
+   const r=await request(issuer+"/user",{method:"GET",redirect:"manual",cache:"no-store",headers:{apikey:publishableKey,Authorization:"Bearer "+bearer,Accept:"application/json"},signal:AbortSignal.timeout(8000)});
+   if(r.status!==200||r.redirected||!r.body)fail();
    const reader=r.body.getReader(),decoder=new TextDecoder("utf-8",{fatal:true});let size=0,raw="";
    try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>65536){void reader.cancel().catch(()=>{});fail();}raw+=decoder.decode(value,{stream:true});}raw+=decoder.decode();}finally{reader.releaseLock();}
    const user=JSON.parse(raw);

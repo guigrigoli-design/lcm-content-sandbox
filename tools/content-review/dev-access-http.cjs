@@ -25,7 +25,7 @@ function createDevAccessHttp(config,diagnostic=()=>{}){
    // no forwarding of cookies, Access assertions, spoofed identity or proxy headers.
    const headers=new Headers();
    for(const k of ["origin","authorization","content-type","content-length","sec-fetch-site"]){const v=req.headers.get(k);if(v!==null)headers.set(k,v);}
-   const clean=new Request(url.href,{method:"POST",headers,body:req.body,duplex:"half",redirect:"error"});
+   const clean=new Request(url.href,{method:"POST",headers,body:req.body,duplex:"half",redirect:"manual"});
    stage="EDGE_INNER";
    const result=await inner(clean);
    if(result.status===403)report("EDGE_INNER_DENIED");

@@ -19,7 +19,7 @@ function createDevSessionVerifier(config,report=()=>{}){
   // A separate verifier per invocation binds the RPC to the very same bearer
   // Auth validated. No shared mutable token or cached authorization.
   const verify=createSessionVerifier({origin,publishableKey,request,now,lookupAuthorization:async ({userId,sessionId})=>{
-   const response=await request(rpc,{method:"POST",redirect:"error",cache:"no-store",headers:{apikey:publishableKey,Authorization:"Bearer "+bearer,Accept:"application/json","Content-Type":"application/json"},body:"{}",signal:AbortSignal.timeout(8000)});
+   const response=await request(rpc,{method:"POST",redirect:"manual",cache:"no-store",headers:{apikey:publishableKey,Authorization:"Bearer "+bearer,Accept:"application/json","Content-Type":"application/json"},body:"{}",signal:AbortSignal.timeout(8000)});
    await confirmed(response);
    // lcm_admin_session_valid is authoritative for the current profile, AAL2,
    // session existence, expiry, and profile session cutoff of this JWT.

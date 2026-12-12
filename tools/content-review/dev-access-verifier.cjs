@@ -37,7 +37,13 @@ function createAccessVerifier(config,report=()=>{}){
    // Refresh public keys each request in this restricted single-user candidate.
    // Rotation needs no manual key change. No untrusted URL/key material from JWT.
    stage="ACCESS_JWKS_FETCH";
-   const keys=await readKeys(await request(teamOrigin+"/cdn-cgi/access/certs",{method:"GET",redirect:"error",cache:"no-store",headers:{Accept:"application/json"},signal:AbortSignal.timeout(8000)}));
+   // Workers before 2026-12-22 do not support redirect:"error" by default.
+   // Manual never follows a redirect; require an unredirected 200 below.
+   const response=await request(teamOrigin+"/cdn-cgi/access/certs",{method:"GET",redirect:"manual",cache:"no-store",headers:{Accept:"application/json"},signal:AbortSignal.timeout(8000)});
+   stage="ACCESS_JWKS_HTTP";
+   if(response?.status!==200||response.redirected||!response.body)fail();
+   stage="ACCESS_JWKS_BODY";
+   const keys=await readKeys(response);
    stage="ACCESS_JWKS_KEY";
    const matches=keys.filter(k=>k?.kid===header.kid);
    if(matches.length!==1)fail();const k=matches[0];
