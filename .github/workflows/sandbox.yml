@@ -167,3 +167,24 @@ jobs:
         env:
           NODE_PATH: ${{ github.workspace }}/tools/runtime-deps/node_modules
         run: node --test tests/integration/local-pg.test.cjs
+
+  sandbox-workerd:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    if: github.repository == 'guigrigoli-design/lcm-content-sandbox' && github.repository_id == '1489289295'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exercise synthetic admin authorization in local workerd (no remote credentials)
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.171.1 dev --local --ip 127.0.0.1 --port 18765 --config tests/integration/wrangler-smoke.json > "$RUNNER_TEMP/lcm-workerd.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          node tests/integration/dev-worker-smoke-run.cjs || { tail -80 "$RUNNER_TEMP/lcm-workerd.log"; exit 1; }
