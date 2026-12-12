@@ -19,6 +19,9 @@ function execute({run,read,sourceRoot,targetRoot}){
  assert.equal(overlay.kind,"lcm-local-admin-overlay-v1");assert.equal(overlay.targetRevision,manifest.target.revision);assert.equal(overlay.outputFiles,20);assert.equal(overlay.completeDistribution,false);assert.equal(overlay.deployEnabled,false);
  return {kind:"lcm-private-preparation-report-v1",status:"PREPARATION_COMPLETE_NOT_DEPLOYABLE",inventoryRevision:inventory.source,targetRevision:inventory.target,publications:migration.recordCount,domains:migration.domainCounts,pngVerified:migration.verifiedPngBlobs,migrationFiles:migration.files.length,overlayFiles:overlay.outputFiles,privateDirectories:{migration:migration.outputDirectory,overlay:overlay.outputDirectory},requiresHumanReview:true,writeEnabled:false,deployEnabled:false};
 }
+function assertCleanWorktree(git,root){
+ assert.equal(git(root,["status","--porcelain","--untracked-files=no"]),"","SANDBOX_TRACKED_CHANGES");
+}
 function main(target){
  assert.equal(Number(process.versions.node.split(".")[0]),22,"NODE_22_REQUIRED");
  const targetRoot=path.resolve(target);
@@ -28,14 +31,14 @@ function main(target){
  assert.equal(git(targetRoot,["rev-parse","--show-toplevel"]).replaceAll("\\","/").toLowerCase(),targetRoot.replaceAll("\\","/").toLowerCase(),"INSTITUTIONAL_ROOT_REQUIRED");
  assert.equal(git(targetRoot,["rev-parse","--verify","refs/heads/main"]),manifest.target.revision,"LOCAL_MAIN_CHANGED");
  // Ensure the currently checked out tracked source is unmodified, including the orchestration scripts.
- assert.equal(git(root,["status","--porcelain","--untracked-files=no"]),"SANDBOX_TRACKED_CHANGES");
+ assertCleanWorktree(git,root);
  let step="inventory";
  const run=(name,args)=>{step=name;const stdout=execFileSync(process.execPath,[path.join(__dirname,name),...args],{cwd:root,env,encoding:"utf8",maxBuffer:4*1024*1024,stdio:["ignore","pipe","pipe"]});return JSON.parse(stdout);};
  try{return execute({run,read:p=>fs.readFileSync(path.join(root,p)),sourceRoot:root,targetRoot});}
  catch(e){console.error("PREPARATION_STOPPED_AT:"+step);throw e;}
 }
-module.exports={execute,verifyWorkingModules};
+module.exports={execute,verifyWorkingModules,assertCleanWorktree};
 if(require.main===module){
  try{assert.equal(process.argv.length,3,"USAGE");console.log(JSON.stringify(main(process.argv[2]),null,2));}
- catch(e){console.error("PRIVATE_PREPARATION_UNCONFIRMED:",e.code??e.name);process.exitCode=1;}
+ catch(e){console.error("PRIVATE_PREPARATION_UNCONFIRMED:",e.code??e.name);if(typeof e.message==="string"&&/^[A-Z][A-Z0-9_]*(?::[a-zA-Z0-9_./-]+)?$/.test(e.message))console.error("REQUIREMENT:",e.message);process.exitCode=1;}
 }

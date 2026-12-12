@@ -1,13 +1,15 @@
 # 03F — preparação privada consolidada (Windows)
 
-Pré-requisitos: Node.js 22, Git, dois clones completos e privados, sandbox na branch dev/03f-consolidated-preflight com revisão atual e arquivos rastreados intactos. main local institucional deve corresponder a 1d04d278528f770bf098d28b4e778600e14f3c6b. Não executar em CI com dados reais. Os hashes do inventário foram atualizados à revisão aprovada cc06ecd05314034173796b9efcb2c5803e8d3689; são inventário de revisão, não lista de implantação. O overlay ainda usa sua própria revisão fixada anterior e não contém o novo cliente institucional integrado ao editor. Não confundir pacote de preparação com release.
+Pré-requisitos: Node.js 22, Git e dois clones completos, locais e separados, sem alterações rastreadas no sandbox. Usar branch dev/03f-consolidated-preflight e conferir revisão homologada. main local institucional deve corresponder a 1d04d278528f770bf098d28b4e778600e14f3c6b. Não executar em CI com dados reais. O manifesto fixa os hashes de referência; o overlay contém o cliente institucional local de preparação, com 20 arquivos, não um backend hospedado.
 
-No PowerShell, dentro do clone sandbox atualizado:
+No PowerShell, dentro do clone sandbox:
 
 ```powershell
 node --version
  git --version
-node tools/migration/prepare-private.cjs "C:\\caminho\\lcm-eceme"
+node tools/migration/prepare-private.cjs "C:\caminho\lcm-eceme"
 ```
 
-O comando verifica bytes dos módulos candidatos (inclusive finais de linha), referências Git e preflight real, gera migration candidate/rollback e overlay em dois diretórios temporários separados e retorna apenas contagens, revisão e caminhos privados. Não faz fetch, não instala dependências, não modifica clones, não publica, não aplica migração. Requer checkout com bytes originais (core.autocrlf=false ao clonar; não alterar configuração global nem descartar mudanças existentes). Se falhar, não avançar: anotar etapa, código e erro sem enviar registros ou credenciais. Pode deixar pacote temporário de etapa já concluída; remover privadamente após avaliação. main local não prova main remoto atual. O teste CI valida orquestração sintética, não executa procedimento real no computador. A aprovação depende do resultado PREPARATION_COMPLETE_NOT_DEPLOYABLE; não autoriza promoção. Não enviar diretórios ao chat ou CI. Restam lockfile transitivo, integração do editor ao novo contrato, configuração DEV isolada, pré-verificação real, revisão independente e autorização de implantação.
+O comando verifica bytes dos módulos, referências Git e preflight, gera candidate/rollback e overlay em diretórios temporários e retorna contagens, revisão e caminhos privados. Não faz fetch, não instala, não modifica clones, não aplica, não publica. Checkout com bytes originais (core.autocrlf=false ao clonar). Não alterar configuração global nem descartar mudanças existentes.
+
+Correção: comparação de status rastreado deve ser com string vazia, usando SANDBOX_TRACKED_CHANGES como mensagem (terceiro argumento). Revisão anterior rejeitava erroneamente worktree limpo. Teste de regressão usa Git descartável com arquivos sintéticos e verifica estado limpo, modificação rastreada e staged. Não foi enfraquecida a verificação. Erros com identificadores seguros são exibidos sem conteúdo institucional. Se falhar, anotar etapa/código sem enviar registros ou credenciais. Pode deixar pacote temporário de etapa já concluída. main local não prova main remoto atual. CI sintético não substitui preparação real. Status esperado PREPARATION_COMPLETE_NOT_DEPLOYABLE, sem autorização de promoção. Não enviar diretórios ao chat ou CI. Restam pré-verificação real, integração efetiva do backend, homologação DEV e revisão independente.
