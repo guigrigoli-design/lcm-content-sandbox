@@ -1,7 +1,7 @@
 "use strict";
 // Server-only immutable DEV snapshot. No GitHub writes or synthetic/production fallback.
 const {createHash}=require("node:crypto"),{createCenter}=require("../admin-center/model.cjs");
-const P=require("./institutional-read-plan.json"),{PATHS}=require("./expanded-gate.cjs");
+const P=require("./institutional-read-plan.json");
 const SHA=/^[a-f0-9]{64}$/,keys=["kind","repository","repositoryId","baseRevision","schema","environment","data","assets"];
 const exact=(o,k)=>o&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
 const hash=x=>createHash("sha256").update(JSON.stringify(x)).digest("hex");

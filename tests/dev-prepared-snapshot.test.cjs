@@ -2,7 +2,7 @@
 const {test}=require("node:test"),assert=require("node:assert/strict"),{createHash}=require("node:crypto");
 const {seal,openSnapshot}=require("../tools/content-review/dev-prepared-snapshot.cjs"),{assemble}=require("../tools/migration/prepare-dev-snapshot.cjs"),{FILES}=require("../tools/migration/audit-institutional.cjs");
 const fixture=require("../tools/admin-center/fixtures.js");
-const png=[...new Set(Object.values(fixture.assets).flat())],assets=Object.fromEntries(["members","domains","ic","news"].map(k=>[k,[...png]]));
+const png=[...new Set([...Object.values(fixture.assets).flat(),"synthetic-legacy.png"])],assets=Object.fromEntries(["members","domains","ic","news"].map(k=>[k,[...png]]));
 const blob=b=>createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex");
 const bytes=x=>Buffer.from(JSON.stringify(x,null,2)+"\n");
 function setup(){
