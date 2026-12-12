@@ -12,10 +12,10 @@ const hash=o=>createHash("sha256").update(JSON.stringify(o)).digest("hex");
 const common=["kind","repository","repositoryId","environment","schema","baseRevision","snapshotDigest"];
 const fields={editorial:["path","content"],admission:["index","studentDigest","domain_id","role","photo"]};
 const namespace={repository:P.repository,repositoryId:P.repositoryId,environment:"development",schema:"three-domains-v1",baseRevision:P.revision};
-function createDevAdminHttp(config){
+function createDevAdminHttp(config,report=()=>{}){
  if(!exact(config,["mode","origin","authOrigin","publishableKey","request","now","snapshotRaw","expectedDigest"])||config.mode!=="development"||config.origin!==DEV_ORIGIN||config.authOrigin!==AUTH_ORIGIN)fail("DEV_CONFIG_REQUIRED");
  const baseline=openSnapshot({raw:config.snapshotRaw,expectedDigest:config.expectedDigest});
- const verifySession=createDevSessionVerifier({mode:config.mode,origin:config.authOrigin,publishableKey:config.publishableKey,request:config.request,now:config.now});
+ const verifySession=createDevSessionVerifier({mode:config.mode,origin:config.authOrigin,publishableKey:config.publishableKey,request:config.request,now:config.now},report);
  const base={...namespace,snapshotDigest:baseline.snapshotDigest};
  async function prepare(type,{bearer,raw}){
   const actor=verifyActor(await verifySession(bearer));let e;

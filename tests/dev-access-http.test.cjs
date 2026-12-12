@@ -9,12 +9,12 @@ function token(c={},h={},key=privateKey){const body=enc({alg:"RS256",typ:"JWT",k
 const bearer=enc({alg:"ES256"})+"."+enc({iss:authOrigin+"/auth/v1",aud:"authenticated",role:"authenticated",aal:"aal2",is_anonymous:false,sub:user,session_id:session,iat:900,exp:1100})+".c2ln";
 const png=[...new Set([...Object.values(fixture.assets).flat(),"synthetic-legacy.png"])],assets=Object.fromEntries(["members","domains","ic","news"].map(k=>[k,[...png]])),s=seal({data:fixture.data,assets});
 function setup(){
- let time=1000,active=true,keys=[jwk],advance=false;const calls=[];
+ let time=1000,active=true,keys=[jwk],advance=false;const calls=[],diagnostics=[];
  const access={teamOrigin,audience,allowedEmail,now:()=>time,request:async(url,opt)=>{calls.push({url,opt});return new Response(JSON.stringify({keys}));}};
  const admin={mode:"development",origin,authOrigin,publishableKey:"sb_publishable_synthetic",now:()=>1000,snapshotRaw:Buffer.from(JSON.stringify(s)),expectedDigest:s.snapshotDigest,request:async(url,opt)=>{calls.push({url,opt});if(url.endsWith("/user"))return new Response(JSON.stringify({id:user,is_anonymous:false}));if(advance)time=1100;return new Response(JSON.stringify(active));}};
- const verify=createAccessVerifier(access),handle=createDevAccessHttp({admin,access});
+ const verify=createAccessVerifier(access,c=>diagnostics.push(c)),handle=createDevAccessHttp({admin,access},c=>diagnostics.push(c));
  const call=(path="/api/admin/snapshot",patch={},body="{}")=>handle(new Request(origin+path,{method:"POST",headers:{Origin:origin,Authorization:"Bearer "+bearer,"Content-Type":"application/json","Cf-Access-Jwt-Assertion":token(),Cookie:"CF_Authorization=synthetic; extra=synthetic","Cf-Access-Authenticated-User-Email":"forged@example.invalid",...patch},body}));
- return {verify,call,calls,access,admin,disable:()=>active=false,keys:k=>keys=k,advance:()=>advance=true};
+ return {verify,call,calls,diagnostics,access,admin,disable:()=>active=false,keys:k=>keys=k,advance:()=>advance=true};
 }
 test("signed Access token permits only configured issuer, audience and identity",async()=>{
  const a=setup();assert.deepEqual(await a.verify(token()),{expiresAt:1100});assert.equal(a.calls[0].url,teamOrigin+"/cdn-cgi/access/certs");assert.deepEqual(a.calls[0].opt.headers,{Accept:"application/json"});
@@ -49,4 +49,10 @@ test("Access expiry during request suppresses result; config fail closed",async(
  assert.throws(()=>createAccessVerifier({...a.access,teamOrigin:"https://example.invalid"}),/ACCESS_CONFIG_REQUIRED/);
  assert.throws(()=>createAccessVerifier({...a.access,audience:"not-an-aud"}),/ACCESS_CONFIG_REQUIRED/);
  assert.throws(()=>createDevAccessHttp({admin:{...a.admin,origin:"https://cienciasmilitares.org"},access:a.access}),/DEV_CONFIG_REQUIRED/);
+});
+
+test("diagnostic codes identify rejecting boundary without changing the public response",async()=>{
+ const a=setup();let r=await a.call(undefined,{"Cf-Access-Jwt-Assertion":""});assert.equal(r.status,403);assert.deepEqual(await r.json(),{ok:false,error:"FORBIDDEN"});assert.deepEqual(a.diagnostics.splice(0),["ACCESS_ASSERTION_FORMAT","EDGE_ACCESS"]);
+ r=await a.call(undefined,{"Cf-Access-Jwt-Assertion":token({aud:["b".repeat(64)]})});assert.equal(r.status,403);assert.deepEqual(await r.json(),{ok:false,error:"FORBIDDEN"});assert.deepEqual(a.diagnostics.splice(0),["ACCESS_AUDIENCE","EDGE_ACCESS"]);
+ a.disable();r=await a.call();assert.equal(r.status,403);assert.deepEqual(await r.json(),{ok:false,error:"FORBIDDEN"});assert.deepEqual(a.diagnostics.splice(0),["SUPABASE_ADMIN_RPC","EDGE_INNER_DENIED"]);
 });

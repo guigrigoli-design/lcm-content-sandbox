@@ -12,7 +12,7 @@ async function confirmed(response){
  finally{reader.releaseLock();}
  if(JSON.parse(raw)!==true)fail();
 }
-function createDevSessionVerifier(config){
+function createDevSessionVerifier(config,report=()=>{}){
  if(!config||Object.keys(config).length!==5||!["mode","origin","publishableKey","request","now"].every(k=>Object.hasOwn(config,k))||config.mode!=="development"||config.origin!==origin||typeof config.publishableKey!=="string"||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.publishableKey)||typeof config.request!=="function"||typeof config.now!=="function")throw Error("DEV_AUTH_CONFIG_REQUIRED");
  const {publishableKey,request,now}=config;
  return async bearer=>{
@@ -24,7 +24,7 @@ function createDevSessionVerifier(config){
    // lcm_admin_session_valid is authoritative for the current profile, AAL2,
    // session existence, expiry, and profile session cutoff of this JWT.
    return {userId,sessionId,role:"administrator",aal:"aal2",active:true,sessionValid:true};
-  }});
+  }},report);
   return verify(bearer);
  };
 }
