@@ -1,0 +1,31 @@
+"use strict";
+// Worker factory: only DEV, only three administrative routes. Actual snapshot supplied privately.
+const {createDevAccessHttp}=require("../content-review/dev-access-http.cjs");
+const ORIGIN="https://lcm-eceme-dev.guigrigoli.workers.dev",AUTH="https://myfgimscxvczmkhxunij.supabase.co";
+const paths=new Set(["/api/admin/snapshot","/api/admin/prepare","/api/admin/admission/prepare"]);
+const reply=(status,error)=>new Response(JSON.stringify({ok:false,error}),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store, private","X-Content-Type-Options":"nosniff"}});
+function createWorker(snapshot){
+ // Serialized from a private bundled module, never an asset or request-supplied snapshot.
+ const raw=Buffer.from(JSON.stringify(snapshot));
+ let cached=null;
+ return Object.freeze({async fetch(req,env){
+  const u=new URL(req.url);if(u.origin!==ORIGIN)return reply(404,"NOT_FOUND");
+  if(u.pathname==="/api"||u.pathname.startsWith("/api/")){
+   if(!paths.has(u.pathname))return reply(404,"NOT_FOUND");
+   try{
+    // Cloudflare bindings are trusted config. Never initialize from client headers.
+    const cfg=[env.LCM_DEV_PUBLISHABLE_KEY,env.LCM_DEV_SNAPSHOT_DIGEST,env.LCM_ACCESS_TEAM_ORIGIN,env.LCM_ACCESS_AUDIENCE,env.LCM_ACCESS_ALLOWED_EMAIL];
+    if(!cached||cfg.some((v,i)=>v!==cached.cfg[i])){
+     const now=()=>Math.floor(Date.now()/1000),request=(url,opt)=>fetch(url,opt);
+     const handler=createDevAccessHttp({admin:{mode:"development",origin:ORIGIN,authOrigin:AUTH,publishableKey:cfg[0],request,now,snapshotRaw:raw,expectedDigest:cfg[1]},access:{teamOrigin:cfg[2],audience:cfg[3],allowedEmail:cfg[4],request,now}});
+     cached={cfg,handler};
+    }
+    return await cached.handler(req);
+   }catch{return reply(503,"SERVICE_UNCONFIRMED");}
+  }
+  // Static traffic is covered by the separately configured Access application.
+  if(!["GET","HEAD"].includes(req.method)||!env.ASSETS?.fetch)return reply(404,"NOT_FOUND");
+  return env.ASSETS.fetch(req);
+ }});
+}
+module.exports={createWorker};
