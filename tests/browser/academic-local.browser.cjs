@@ -5,7 +5,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),{spa
  try{
   let ready=false;for(let i=0;i<50;i++){try{if((await fetch(origin)).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,100));}assert(ready);
   browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:1440,height:900}}),calls=[],external=[],errors=[];
-  await context.route("**/*",async r=>{const q=r.request();if(!q.url().startsWith(origin+"/")){external.push(q.url());return r.abort();}if(q.method()==="POST")calls.push({path:new URL(q.url()).pathname,body:q.postDataJSON()});return r.continue();});
+  await context.route("**/*",async r=>{const q=r.request();if(!q.url().startsWith(origin+"/")){external.push(q.url());return r.abort();}if(q.method()==="POST")calls.push(new URL(q.url()).pathname);return r.continue();});
   const page=await context.newPage();page.on("pageerror",e=>errors.push(e.message));await page.goto(origin);
   const $=id=>page.locator("#"+id),nav=s=>page.locator('[data-section="'+s+'"]').click(),field=(k,l)=>page.locator('[data-field="'+k+'"]'+(l?'[data-language="'+l+'"]':''));
   const apply=async()=>{await page.locator('#editor button[type="submit"]').click();assert.match(await $("lcm-admin-status").textContent(),/aplicada/);};
@@ -34,8 +34,8 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),{spa
   await $("admission-domain").selectOption("2");for(const [l,v] of [["pt","Pesquisador"],["en","Researcher"],["es","Investigador"]])await $("admission-"+l).fill(v);
   await $("admission-photo").selectOption({index:1});await page.locator('#admission-form button[type="submit"]').click();await page.waitForFunction(()=>document.getElementById("admission-result").textContent.includes("Nenhum cadastro alterado"));assert.equal(await $("total").textContent(),before);
   await $("fixture-logout").click();await $("institutional-admin").waitFor({state:"hidden"});assert.equal(await $("fields").textContent(),"");assert.equal(await $("admission-result").textContent(),"");
-  assert.deepEqual(calls.map(c=>c.path),["/api/admin/snapshot",...Array(7).fill("/api/admin/prepare"),"/api/admin/admission/prepare"]);
+  assert.deepEqual(calls,["/api/admin/snapshot",...Array(7).fill("/api/admin/prepare"),"/api/admin/admission/prepare"]);
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
-  console.log("ACADEMIC_BROWSER: eight modules, seven editorial proposals, IC admission preparation, preserved metadata and logout passed");
+  console.log("ACADEMIC_BROWSER: nine modules, seven editorial proposals, IC admission preparation, preserved metadata and logout passed");
  }finally{if(browser)await browser.close();server.kill();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
