@@ -1,0 +1,167 @@
+"use strict";
+(()=>{
+  const $=id=>document.getElementById(id);
+  const names={draft:"Rascunho",pending:"Em revisão",approved:"Aprovada",returned:"Devolvida para ajustes",
+    missing:"Disponível para simulação",completed:"Simulação concluída",interrupted:"Execução interrompida",
+    failed:"Falha registrada",reviewed:"Reconciliação registrada",active:"Vigente",scheduled:"Agendada",
+    revoked:"Revogada",expired:"Encerrada"};
+  const roles={approve:"Revisor",simulate:"Executor",reconcile:"Reconciliador"};
+  const categories={"data_news.json":"Notícias","data_events.json":"Eventos"};
+  const reasons={FAILURE_CONFIRMED:"Falha confirmada",INTERRUPTION_CONFIRMED:"Interrupção confirmada"};
+  const stages={reserved:"Operação reservada",before_tree:"Conferência da árvore",after_tree:"Árvore simulada",
+    before_commit:"Conferência da versão",after_commit:"Versão simulada",before_ref:"Conferência da branch",
+    after_ref:"Branch simulada",before_pr:"Conferência da proposta",after_pr:"Proposta simulada",completed:"Simulação concluída"};
+  const date=t=>new Date(t).toISOString().slice(0,19).replace("T"," ")+" UTC";
+  const label=m=>m.role?[m.label,roles[m.role],categories[m.path]].join(" · "):m.category+(m.version?" · v"+m.version:"");
+  const period=m=>(m.starts===null?"Na confirmação":date(m.starts))+" até "+date(m.ends);
+  function add(parent,tag,text){
+    const node=document.createElement(tag);node.textContent=text;parent.append(node);return node;
+  }
+  function button(parent,text,fn){
+    const b=add(parent,"button",text);b.type="button";b.onclick=()=>run(fn);return b;
+  }
+  let page="home",section="",token="",generation=0,busy=false,timer;
+  function clear(){
+    for(const id of ["items","detail","cards","person"])$(id).replaceChildren();
+    $("assign").hidden=true;$("assign").reset();$("title").textContent="";
+  }
+  function reset(){
+    generation++;clearTimeout(timer);clear();page="home";token=section=$("key").value="";
+    $("profile").textContent=$("section").textContent="";
+    $("logout").hidden=$("central").hidden=true;$("access").hidden=false;
+    $("message").textContent="Sessão encerrada.";
+  }
+  async function call(body){
+    const id=generation;
+    const r=await fetch("/console",{method:"POST",credentials:"omit",mode:"same-origin",redirect:"error",
+      cache:"no-store",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+      body:JSON.stringify(body.action==="logout"?body:{page,...body}),signal:AbortSignal.timeout(15000)});
+    const data=await r.json();
+    if(generation!==id||!r.ok)throw Error("BLOCKED");
+    clearTimeout(timer);timer=setTimeout(reset,data.expiresIn);return data;
+  }
+  async function run(fn){
+    if(busy)return;
+    busy=true;const id=generation;
+    $("access").inert=$("central").inert=$("logout").disabled=true;
+    let focus="title";
+    try{focus=await fn()||focus;}
+    catch{
+      if(id===generation){
+        clear();$("message").textContent="Não foi possível confirmar. Verifique o acesso e atualize o painel para consultar o resultado.";
+        focus="message";
+      }
+    }finally{
+      busy=false;$("access").inert=$("central").inert=$("logout").disabled=false;
+      if(id===generation)$(focus).focus();
+    }
+  }
+  async function show(target,note){
+    clear();page=target;
+    const m=await call({action:"list"});
+    section=m.section;$("section").textContent=m.title;
+    $("access").hidden=true;$("logout").hidden=$("central").hidden=false;
+    $("profile").textContent="Perfil · "+m.profile;
+    for(const id of ["home","section","history"]){
+      const b=$(id);if((id==="section"?section:id)===page)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
+    }
+    $("message").textContent=note||"Dados desta sessão de teste. Atualize para consultar alterações de outros perfis.";
+    $("title").textContent=page==="home"?"Painel geral":page==="history"?"Histórico administrativo":m.title;
+    if(page==="home"){
+      for(const [text,n,dest] of [[section==="management"?"Designações vigentes ou agendadas":section==="mine"?"Rascunhos para envio":m.title,m.work,section],["Registros no histórico",m.history,"history"]]){
+        const b=button($("cards"),text,()=>show(dest));add(b,"strong",String(n));
+      }
+      return;
+    }
+    if(!m.items.length)add($("items"),"p","Nenhum registro disponível.");
+    for(const item of m.items){
+      const a=add($("items"),"article","");
+      add(a,"h3",label(item));add(a,"p",names[item.status]||"Indisponível");
+      if(item.role){
+        add(a,"p",period(item));add(a,"small","Designação por "+item.issuer+" em "+date(item.issued));
+        if(item.revoked!==null)add(a,"small","Revogação por "+item.revoker+" em "+date(item.revoked));
+      }
+      if(item.steps)add(a,"p","Etapas registradas · "+item.steps);
+      if(item.reason)add(a,"p",reasons[item.reason]);
+      if(page==="history")continue;
+      if(item.role){
+        if(["active","scheduled"].includes(item.status))button(a,"Conferir revogação",()=>inspect({action:"revoke",ticket:item.ticket}));
+      }else button(a,"Conferir",()=>inspect({action:"inspect",ticket:item.ticket}));
+    }
+    if(page==="management"){
+      $("assign").hidden=false;$("person").add(new Option("Selecione",""));
+      for(const p of m.people)$("person").add(new Option(p.label,p.ticket));
+    }
+  }
+  async function inspect(cmd){
+    const m=await call(cmd);
+    if(m.conflict)return show(page,"Conflito de vigência. Confira a função e o período na categoria.");
+    clear();const d=$("detail");$("title").textContent=label(m);
+    if(m.role)add(d,"p",period(m));
+    if(m.content){
+      for(const lang of ["pt","en","es"]){
+        add(d,"h3",lang.toUpperCase()+" · "+m.content.title[lang]);add(d,"p",m.content.desc[lang]);
+      }
+      add(d,"p","Imagem · "+m.content.image);
+    }
+    if(m.diff){
+      add(d,"p",m.author+" · "+m.reviewer+" · Base "+m.base);
+      for(const row of m.diff){
+        add(d,"h3",row.field);const pair=add(d,"div","");pair.className="pair";
+        for(const [name,value] of [["Atual",row.before],["Proposto",row.after]]){
+          const box=add(pair,"div","");add(box,"b",name);box.append(document.createTextNode(value));
+        }
+      }
+    }
+    if(m.stages?.length){
+      const ol=add(d,"ol","");for(const stage of m.stages)add(ol,"li",stages[stage]||"Falha de execução");
+      add(d,"p","Último efeito · "+(stages[m.lastEffect]||"Nenhum"));
+    }
+    if(m.challenge){
+      const text=add(d,"label",""),box=add(text,"input","");box.type="checkbox";box.id="agree";
+      text.append(" Conferi os dados desta operação.");
+      const choices=[];
+      function option(title,body){
+        const b=button(d,title,async()=>{
+          if(!box.checked||!window.confirm(title+"?")){box.checked=false;box.onchange();return "agree";}
+          const result=await call({...body,challenge:m.challenge});
+          return show(page,(names[result.status]||"Operação registrada")+". Nenhum conteúdo foi publicado.");
+        });b.disabled=true;choices.push(b);
+      }
+      const base={ticket:m.ticket,confirm:true};
+      if(page==="mine")option("Enviar para revisão",{...base,action:"submit"});
+      if(page==="review"){
+        option("Aprovar conteúdo conferido",{...base,action:"decide",reason:"verified_content"});
+        option("Devolver para ajustes",{...base,action:"decide",reason:"changes_required"});
+      }
+      if(page==="execution")option("Simular alterações",{...base,action:"simulate"});
+      if(page==="reconciliation"){
+        const reason=m.status==="failed"?"FAILURE_CONFIRMED":"INTERRUPTION_CONFIRMED";
+        option(reasons[reason],{...base,action:"record",reason});
+      }
+      if(page==="management")option(m.kind==="appoint"?"Confirmar designação":"Confirmar revogação",{action:"confirm",agree:true});
+      box.onchange=()=>choices.forEach(b=>b.disabled=!box.checked);
+    }
+    button(d,"Voltar",()=>show(page));
+  }
+  $("assign").onsubmit=e=>{
+    e.preventDefault();
+    const when=id=>$(id).value?Date.parse($(id).value+"Z"):null;
+    run(()=>inspect({action:"appoint",person:$("person").value,role:$("role").value,path:$("path").value,starts:when("starts"),ends:when("ends")}));
+  };
+  $("access").onsubmit=e=>{e.preventDefault();run(()=>{token=$("key").value;$("key").value="";return show("home");});};
+  $("home").onclick=()=>run(()=>show("home"));
+  $("history").onclick=()=>run(()=>show("history"));
+  $("section").onclick=()=>run(()=>show(section));
+  $("refresh").onclick=()=>run(()=>show(page));
+  $("logout").onclick=()=>run(async()=>{
+    let closed=false;
+    try{closed=(await call({action:"logout"})).closed===true;}
+    finally{
+      reset();
+      if(!closed)$("message").textContent="Dados locais limpos. O servidor não confirmou o encerramento. Encerre o processo de teste.";
+      $("key").focus();
+    }
+  });
+  window.addEventListener("pagehide",reset);
+})();

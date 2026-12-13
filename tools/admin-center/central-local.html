@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Central administrativa · LCM</title>
+<link rel="stylesheet" href="/executor.css">
+<script defer src="/executor.js"></script>
+</head>
+<body>
+<header><div class="bar"><strong>LCM <span>/</span> Central administrativa</strong><button id="logout" hidden>Encerrar sessão</button></div></header>
+<main>
+<p class="tag">AMBIENTE LOCAL · SIMULAÇÃO</p>
+<h1>Central administrativa</h1>
+<p>Acesso por competência · Dados fictícios · Sem publicação</p>
+<form id="access"><label for="key">Código da sessão de teste</label>
+<input type="password" id="key" autocomplete="off" required maxlength="128"><button>Entrar</button></form>
+<p id="message" role="status" tabindex="-1"></p>
+<div id="central" hidden>
+<nav class="bar" aria-label="Central">
+<button id="home">Painel geral</button>
+<button id="section"></button>
+<button id="history">Histórico administrativo</button>
+<button id="refresh">Atualizar</button>
+</nav>
+<section>
+<p class="tag" id="profile"></p>
+<h2 id="title" tabindex="-1"></h2>
+<div id="cards"></div>
+<div id="items"></div>
+<div id="detail"></div>
+<form id="assign" hidden>
+<label for="person">Responsável</label><select id="person" required></select>
+<label for="role">Função</label><select id="role" required>
+<option value="">Selecione</option><option value="approve">Revisor</option><option value="simulate">Executor</option><option value="reconcile">Reconciliador</option>
+</select>
+<label for="path">Categoria</label><select id="path" required>
+<option value="">Selecione</option><option value="data_news.json">Notícias</option><option value="data_events.json">Eventos</option>
+</select>
+<label for="starts">Início em UTC</label>
+<input type="datetime-local" id="starts" aria-describedby="hint">
+<small id="hint">Em branco para iniciar na confirmação.</small>
+<label for="ends">Término em UTC</label><input type="datetime-local" id="ends" required>
+<button>Conferir designação</button>
+</form>
+</section></div></main></body></html>
