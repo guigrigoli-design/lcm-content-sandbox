@@ -32,7 +32,7 @@ async function serveLocal(dispatch,prefix,profiles) {
       if(closed || Date.now()>=expires || req.headers.origin!==origin || req.headers.cookie ||
         !sessions.has(req.headers.authorization) || req.headers["content-type"]!=="application/json")return send(403,{});
       const parts=[];let size=0;
-      for await(const part of req){size+=part.length;if(size>1024)return send(413,{});parts.push(part);}
+      for await(const part of req){size+=part.length;if(size>(profiles?300000:1024))return send(413,{});parts.push(part);}
       const cmd=JSON.parse(Buffer.concat(parts).toString());
       if(closed || Date.now()>=expires)return send(403,{});
       const handler=sessions.get(req.headers.authorization);

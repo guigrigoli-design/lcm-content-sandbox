@@ -47,6 +47,14 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),{spa
   await require("./reconciliation-flow.cjs")(browser);
   await require("./governance-flow.cjs")(browser);
   await require("./central-flow.cjs")(browser);
+  await require("./central-pg-flow.cjs")(browser,async()=>{
+    await login("admin");await $("queue-list").click();await wait("queue-status","proposta(s)");
+    const id=await $("queue-choice").locator("option").evaluateAll((opts,known)=>opts.find(o=>o.value&&!known.includes(o.value)&&o.textContent.includes("Enviada · Editorial")&&!o.textContent.includes("desatualizada"))?.value,[editorial,event]);
+    assert(id);await $("queue-choice").selectOption(id);await $("queue-inspect").click();await wait("queue-status","Proposta inspecionada");
+    assert.match(await $("queue-content").textContent(),/Encontro de pesquisa atualizado/);
+    assert.match(await $("queue-detail").textContent(),/Aprovada/);
+    assert.equal(await $("total").textContent(),total);await logout();assert.deepEqual(errors,[]);return id;
+  });
   console.log("REVIEW_UI_POSTGRES: author submit, distinct reviewer approve/return, author consultation, unchanged catalogs, logout");
  }finally{if(browser)await browser.close();if(server.exitCode===null&&server.signalCode===null){const done=once(server,"exit");server.kill();await done;}}
 })().catch(e=>{console.error(e);process.exitCode=1;});

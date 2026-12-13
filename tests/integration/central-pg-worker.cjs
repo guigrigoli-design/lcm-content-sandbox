@@ -1,0 +1,80 @@
+"use strict";
+// Child process for the disposable browser job. No hosted credentials or public listener.
+const env=process.env;
+if(!process.send||env.GITHUB_REPOSITORY!=="guigrigoli-design/lcm-content-sandbox"||
+  env.GITHUB_REPOSITORY_ID!=="1489289295"||env.PGHOST!=="127.0.0.1"||
+  env.PGDATABASE!=="lcm_local_ci"||env.LCM_DISPOSABLE_BROWSER_DB!=="yes")throw Error("DISPOSABLE_CI_ONLY");
+const {createHash}=require("node:crypto");
+const {createLocalPools}=require("../../tools/content-review/local-pools.cjs");
+const {harness}=require("../fixtures/editorial-simulation.cjs");
+const {serveCentral}=require("../../tools/admin-center/serve-executor-local.cjs");
+const {createSession}=require("../../tools/admin-center/central-console-local.cjs");
+const {createEditorial}=require("../../tools/admin-center/central-editorial-local.cjs");
+const fixture=require("../../tools/admin-center/fixtures.js");
+const plan=require("../../tools/content-review/institutional-read-plan.json");
+const pools=createLocalPools({Pool:require("pg").Pool,host:"127.0.0.1",port:5432,database:"lcm_local_ci",
+  credentials:Object.fromEntries(["authorizer","writer","reader","decider"].map(k=>[k,
+    {user:"lcm_login_"+k,password:"synthetic-password-"+k}])),
+  limits:{max:2,connectionTimeoutMillis:1000,idleTimeoutMillis:10000,statementTimeoutMs:1000,lockTimeoutMs:500,queryTimeoutMs:3000}});
+let server,sim,grant;
+async function start({dir,identities,first}){
+  const f=harness(dir,pools.writerQuery),{actors}=f;
+  for(const role of ["executor","manager","reconciler"])actors[role].userId=identities[role];
+  sim=f.open();
+  if(first)for(const path of ["data_news.json","data_events.json"])await f.appoint(sim,path);
+  const mode="local-test",readHead=async()=>f.head;
+  const config={mode,verifySession:async key=>actors[key],readHead,query:pools.writerQuery,
+    readSnapshot:async()=>({kind:"institutional-local-migrated-snapshot-v1",repository:plan.repository,
+      repositoryId:plan.repositoryId,stage:"local-rehearsal",schema:"three-domains-v1",sha:f.head,...structuredClone(fixture)})};
+  const drafts=require("../../tools/content-review/draft-service.cjs").createDraftService(config);
+  const lifecycle=require("../../tools/content-review/draft-lifecycle.cjs").createDraftLifecycle({...config,kind:"editorial"});
+  const queue=require("../../tools/content-review/review-queue.cjs").createReviewQueue(config);
+  const decisions=require("../../tools/content-review/review-decisions.cjs").createReviewDecisions(config);
+  const baseline=file=>file==="data_news.json"?fixture.data.news:fixture.data.events;
+  const assignment=async path=>{
+    const rows=await sim.governance.audit({bearer:"manager"},actors.manager),now=Date.now();
+    const subject=createHash("sha256").update(JSON.stringify(actors.reviewer.userId)).digest("hex");
+    return rows.find(a=>a.path===path&&a.role==="approve"&&a.subject===subject&&a.starts<=now&&now<a.ends&&a.revoked===null)?.id;
+  };
+  const profiles={};
+  function register(role,handler){
+    profiles[role]=createSession({mode,actor:()=>actors[role],role,handler});
+  }
+  for(const bearer of ["author","reviewer"])
+    register(bearer,createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,readHead,assignment}));
+  register("manager",require("../../tools/admin-center/governance-console-local.cjs").createConsole({
+    mode,api:sim.governance,bearer:"manager",manager:actors.manager,
+    people:["reviewer","executor","reconciler"].map((k,i)=>({userId:actors[k].userId,label:"Perfil de teste "+(i+1)}))}));
+  let execute,reconcile;
+  for(const role of ["executor","reconciler"])register(role,async cmd=>{
+    const handler=role==="executor"?execute:reconcile;
+    if(handler)return handler(cmd);
+    if(cmd.action==="list")return {items:[]};
+    if(cmd.action==="logout")return {closed:true};
+    throw Error("FORBIDDEN");
+  });
+  // The browser cannot request this separate authorization. Only the parent test selects the exact inspected submission.
+  grant=async id=>{
+    if(execute)throw Error("ALREADY_GRANTED");
+    const preview=await sim.preview({id,bearer:"reviewer"});
+    await sim.governance.confirmApproval({id,digest:preview.digest,bearer:"reviewer"});
+    f.permissions.set(id,preview);
+    execute=require("../../tools/admin-center/executor-console-local.cjs").createExecutorConsole({
+      mode,sim,bearer:"executor",assigned:[id],baseline:(file,sha)=>sha===f.head?baseline(file):null,
+      labels:id=>id===actors.author.userId?"Autor de teste":"Revisor de teste"});
+    reconcile=require("../../tools/admin-center/reconciliation-console-local.cjs").createConsole({
+      mode,sim,bearer:"reconciler",assigned:[preview.digest]});
+  };
+  server=await serveCentral(profiles);
+  process.send({origin:server.origin,keys:server.keys});
+}
+async function close(){await server?.close();sim?.close();await pools.close();process.exit(0);}
+process.on("disconnect",close);
+process.on("message",async msg=>{
+  try{
+    if(msg.action==="stop")return await close();
+    if(msg.action==="start"&&!server)return await start(msg);
+    if(msg.action==="grant"&&server){await grant(msg.id);process.send({ok:true});return;}
+    throw Error("INVALID");
+  }catch{process.send({failed:true});}
+});

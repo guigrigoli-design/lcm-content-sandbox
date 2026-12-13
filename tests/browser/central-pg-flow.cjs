@@ -1,0 +1,87 @@
+"use strict";
+const assert=require("node:assert/strict"),{fork}=require("node:child_process"),{once}=require("node:events");
+const fs=require("node:fs"),os=require("node:os"),path=require("node:path"),{randomUUID}=require("node:crypto");
+module.exports=async function centralPg(browser,verifyOriginal){
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"central-pg-"));
+  const identities=Object.fromEntries(["manager","executor","reconciler"].map(k=>[k,randomUUID()]));
+  let proc,server;
+  const contexts=[],errors=[];
+  async function request(msg){
+    const reply=once(proc,"message",{signal:AbortSignal.timeout(15000)});
+    proc.send(msg);const [r]=await reply;
+    if(r.failed)throw Error("CENTRAL_PG_WORKER_FAILED");
+    return r;
+  }
+  async function boot(first=false){
+    proc=fork(require.resolve("../integration/central-pg-worker.cjs"),[],{stdio:["ignore","ignore","inherit","ipc"]});
+    server=await request({action:"start",dir,identities,first});
+  }
+  async function stop(){
+    while(contexts.length)await contexts.pop().close();
+    if(proc&&proc.exitCode===null&&proc.signalCode===null){
+      const done=once(proc,"exit",{signal:AbortSignal.timeout(10000)});
+      proc.send({action:"stop"});
+      try{const [code]=await done;assert.equal(code,0);}finally{if(proc.exitCode===null)proc.kill();}
+    }
+  }
+  async function open(role,width=1280){
+    const ctx=await browser.newContext({viewport:{width,height:850}});contexts.push(ctx);
+    await ctx.route("**/*",r=>{
+      if(r.request().url().startsWith(server.origin+"/"))return r.continue();
+      errors.push("external");return r.abort();
+    });
+    const p=await ctx.newPage();p.setDefaultTimeout(8000);p.on("pageerror",()=>errors.push("page"));
+    await p.goto(server.origin);
+    await p.fill("#key",server.keys[role]);await p.press("#key","Enter");await p.waitForSelector("#section");
+    return p;
+  }
+  const click=(p,name)=>p.getByRole("button",{name,exact:true}).click();
+  const field=(p,lang)=>p.locator('[data-field="title"][data-language="'+lang+'"]').first();
+  const wait=(p,text)=>p.locator("#message").filter({hasText:text}).waitFor();
+  const act=async(p,name,text)=>{
+    await p.check("#agree");p.once("dialog",d=>d.accept());await click(p,name);await wait(p,text);
+  };
+  try{
+    await boot(true);
+    let a=await open("author",360);
+    await a.click("#section");
+    await a.locator("#items").filter({hasText:"Synthetic review UI news"}).waitFor();
+    await click(a,"Novo rascunho de notícias");
+    const titles={pt:"Encontro de pesquisa",en:"Research meeting",es:"Encuentro de investigación"};
+    for(const [lang,title] of Object.entries(titles))await field(a,lang).fill(title);
+    assert(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await click(a,"Salvar rascunho");await wait(a,"versão 1");
+    console.log("CENTRAL_PG_DRAFT_OK");
+    await stop();await boot();
+    a=await open("author");await a.click("#section");
+    const drafts=a.locator("#items article").filter({hasText:"Notícias"}).filter({hasText:"Rascunho"});
+    await drafts.first().getByText("Editar versão").click();
+    for(const [lang,title] of Object.entries(titles))assert.equal(await field(a,lang).inputValue(),title);
+    await field(a,"pt").fill("Encontro de pesquisa atualizado");
+    await click(a,"Salvar rascunho");await wait(a,"versão 2");
+    const r=await open("reviewer",390);
+    await drafts.filter({hasText:"v2"}).first().getByText("Conferir").click();
+    await act(a,"Enviar para revisão","Em revisão");
+    await r.click("#refresh");await r.locator("#cards strong").first().filter({hasText:/^1$/}).waitFor();
+    await r.click("#section");await click(r,"Conferir");
+    await r.locator("#detail").filter({hasText:titles.es}).waitFor();
+    await act(r,"Aprovar conteúdo conferido","Aprovada");
+    console.log("CENTRAL_PG_DECISION_OK");
+    await stop();await boot();
+    a=await open("author");
+    await a.click("#history");
+    await a.locator("article").filter({hasText:"Encontro de pesquisa atualizado"}).filter({hasText:"Aprovada"}).waitFor();
+    const id=await verifyOriginal();
+    const e=await open("executor");
+    const count=e.locator("#cards strong").first();
+    assert.equal(await count.textContent(),"0");
+    await request({action:"grant",id});
+    await e.click("#refresh");await count.filter({hasText:/^1$/}).waitFor();
+    await e.click("#section");await click(e,"Conferir");
+    await e.locator("#detail").filter({hasText:titles.en}).waitFor();
+    await act(e,"Simular alterações","Simulação concluída");
+    await e.click("#history");await e.locator("#items").filter({hasText:"Etapas registradas · 10"}).waitFor();
+    assert.deepEqual(errors,[]);
+    console.log("CENTRAL_PG_OK: shared editor, three languages, version 2, two restarts, decision, independent grant, simulation");
+  }finally{try{await stop();}finally{fs.rmSync(dir,{recursive:true,force:true});}}
+};
