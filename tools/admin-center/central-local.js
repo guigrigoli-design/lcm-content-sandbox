@@ -64,8 +64,7 @@
     authors:"Autores",journal:"Periódico",year:"Ano",link:"Link",downloads:"Downloads",researcher:"Pesquisador",file_link:"Arquivo",date:"Data",join_date:"Data de ingresso"};
   const domains=["Ciência, Tecnologia e Inovação","Preparo e Emprego","Ambiente Estratégico"];
   const sections={coords:"Orientadores",docs:"Documentos",students:"Alunos"};
-  function rowsView(rows,editing,path,section){
-    const d=$("detail");
+  function rowsView(rows,editing,path,section,d=$("detail")){
     if(path==="data_ic.json"&&!section){
       add(d,"p","Os alunos permanecem sem domínio até a migração para pesquisadores.");
       for(const [key,title] of Object.entries(sections)){
@@ -251,11 +250,13 @@
   function migrationView(m){
     const d=$("detail"),c=m.counts;
     add(d,"p","Proposta única para os dois catálogos. A aprovação não altera o site.");
-    add(d,"h3","Saída da iniciação científica · de "+c.studentsBefore+" para "+c.studentsAfter);
-    add(d,"p","A ficha original fica preservada no histórico da proposta.");
-    rowsView([m.student],false,"data_ic.json","students");
-    add(d,"h3","Entrada em pesquisadores · de "+c.researchersBefore+" para "+c.researchersAfter);
-    rowsView([m.admittedResearcher],false,"data_researchers.json");
+    const columns=add(d,"div","");columns.className="pair";
+    const before=add(columns,"div",""),after=add(columns,"div","");
+    add(before,"h3","Saída da iniciação científica · de "+c.studentsBefore+" para "+c.studentsAfter);
+    add(before,"p","A ficha original fica preservada no histórico da proposta.");
+    rowsView([m.student],false,"data_ic.json","students",before);
+    add(after,"h3","Entrada em pesquisadores · de "+c.researchersBefore+" para "+c.researchersAfter);
+    rowsView([m.admittedResearcher],false,"data_researchers.json",null,after);
   }
   async function show(target,note){
     clear();page=target;

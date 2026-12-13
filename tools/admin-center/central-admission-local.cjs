@@ -23,7 +23,8 @@ function createAdmission({mode,bearer,drafts,lifecycle,queue,decisions,readHead,
   async function current(){
     const baseSha=await readHead(),rows=[],locked=new Set(),seen=new Set();
     const all=author?(await lifecycle.catalog({bearer})).drafts.filter(d=>!d.archived&&!d.stale):[];
-    if(author||await grant()){
+    const grants=author?null:await grant();
+    if(author||grants){
       for(const q of (await queue.list({bearer})).submissions){
         if(q.kind!=="admission"||q.relationship!==bearer||q.stale)continue;
         const v=await queue.inspect({bearer,id:q.id}),d=await decisions.status({bearer,id:q.id});
@@ -40,7 +41,7 @@ function createAdmission({mode,bearer,drafts,lifecycle,queue,decisions,readHead,
       if(d.baseSha!==baseSha)deny();
       if(!seen.has(d.id+"-"+d.version))rows.push({...d,status:"draft",saved:d.savedAt});
     }
-    if(await readHead()!==baseSha)deny();
+    if(await readHead()!==baseSha||(!author&&grants!==await grant()))deny();
     return {rows,all,locked,baseSha};
   }
   function source(row,state){

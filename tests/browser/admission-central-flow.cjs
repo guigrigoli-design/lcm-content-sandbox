@@ -35,7 +35,11 @@ module.exports=async function admission(a,r,act){
   assert((await source.textContent()).includes("2026-04-19"));
   for(const text of [...Object.values(roles),"Ambiente Estratégico"])assert((await target.textContent()).includes(text));
   for(const expected of ["de 2 para 1","de 2 para 3"])assert((await r.textContent("#detail")).includes(expected));
-  await fit(r);
+  for(const width of [360,390,430,768,1280,1440]){
+    await r.setViewportSize({width,height:850});await fit(r);
+    const left=await source.boundingBox(),right=await target.boundingBox();
+    assert(width<768?right.y>left.y+left.height:right.x>left.x+left.width);
+  }
   await act(r,"Devolver para ajustes","Devolvida para ajustes");
   await a.click("#refresh");await item(a,"Devolvida").getByText("Editar versão").click();
   assert.equal(await a.inputValue("#domain"),"3");
@@ -52,6 +56,11 @@ module.exports=async function admission(a,r,act){
     assert.equal(await p.getByText("Migrar "+name,{exact:true}).count(),0);
     await item(p,"Devolvida").getByText("Conferir").click();
     await p.locator("#detail").filter({hasText:"Ambiente Estratégico"}).waitFor();
+    assert.equal(await p.locator("#agree").count(),0);
+    await p.click("#refresh");
+    await item(p,"Aprovada").getByText("Conferir").click();
+    await p.locator("#detail").filter({hasText:"Ciência, Tecnologia e Inovação"}).waitFor();
+    assert((await p.textContent("#detail")).includes("2026-04-19"));
     assert.equal(await p.locator("#agree").count(),0);
     await p.click("#history");
     await item(p,"Aprovada").filter({hasText:"v2"}).waitFor();
