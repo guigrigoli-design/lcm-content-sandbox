@@ -1,0 +1,9 @@
+"use strict";
+const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const {createDraftHandler}=require("../tools/content-review/draft-http-local.cjs"),ui=require("../tools/admin-center/draft-ui-local.cjs"),polish=require("../tools/admin-center/polish-interface.cjs");
+const read=p=>fs.readFileSync(path.join(__dirname,"../tools/admin-center",p),"utf8");
+test("transforms only local assets and produces syntactically valid scripts",()=>{for(const js of [ui.editor(polish.editor(read("editor.js"))),ui.client(read("institutional-local-client.js")),ui.transport(read("connected-client.js"))])assert.doesNotThrow(()=>new Function(js));assert(!read("institutional-panel.html").includes("draft-save"));});
+test("draft HTTP only accepts local exact operations and rejects cross origin or injected actor",async()=>{const origin="http://127.0.0.1:4191";let calls=0;const drafts={save:async x=>{calls++;assert.equal(x.bearer,"a.b.c");return {status:"saved"};},list:async()=>({status:"listed"}),load:async()=>({status:"found"})};assert.throws(()=>createDraftHandler({origin:"https://example.invalid",drafts}));const h=createDraftHandler({origin,drafts});const req=(p,b,o=origin)=>new Request(origin+p,{method:"POST",headers:{origin:o,authorization:"Bearer a.b.c","content-type":"application/json"},body:JSON.stringify(b)});
+ assert.equal((await h(req("/api/admin/submit",{}))).status,404);assert.equal((await h(req("/api/admin/drafts/list",{},"https://example.invalid"))).status,403);assert.equal((await h(req("/api/admin/drafts/save",{raw:JSON.stringify({id:"x",expectedVersion:0,baseSha:"x",path:"x",content:"x",actorId:"x"})}))).status,400);assert.equal(calls,0);
+ assert.equal((await h(req("/api/admin/drafts/save",{raw:JSON.stringify({id:"x",expectedVersion:0,baseSha:"x",path:"x",content:"x"})}))).status,200);assert.equal(calls,1);
+});
