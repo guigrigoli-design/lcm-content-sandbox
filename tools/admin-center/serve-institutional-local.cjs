@@ -38,6 +38,10 @@ const server=http.createServer(async(req,res)=>{
   }
   if(polished&&req.url==="/admin-editor.js"){res.setHeader("Content-Type","text/javascript; charset=utf-8");const js=polish.editor(fs.readFileSync(path.join(__dirname,"editor.js"),"utf8"));return res.end(draftMode?draftUI.editor(js):js);}
   if(polished&&req.url==="/institutional-panel.css"){res.setHeader("Content-Type","text/css; charset=utf-8");return res.end(fs.readFileSync(path.join(__dirname,"institutional-panel.css"),"utf8")+"\n"+fs.readFileSync(path.join(__dirname,"polished-interface.css"),"utf8"));}
+  if(reviewMode&&req.url==="/connected-transport.js"){
+   res.setHeader("Content-Type","text/javascript; charset=utf-8");
+   return res.end(require("./review-transport-local.cjs")(fs.readFileSync(path.join(__dirname,"connected-transport.js"),"utf8")));
+  }
   if(draftMode&&["/connected-client.js","/institutional-local-client.js"].includes(req.url)){res.setHeader("Content-Type","text/javascript; charset=utf-8");const js=fs.readFileSync(path.join(__dirname,req.url.slice(1)),"utf8");return res.end(req.url==="/connected-client.js"?draftUI.transport(js):draftUI.client(js));}
   if(reviewMode&&req.url==="/institutional-fixture.js"){res.setHeader("Content-Type","text/javascript; charset=utf-8");return res.end(draftUI.fixture(fs.readFileSync(path.join(__dirname,"institutional-fixture.js"),"utf8")));}
   if(req.url==="/institutional-panel.css"||scripts.has(req.url.slice(1))){
