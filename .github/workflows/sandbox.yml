@@ -191,6 +191,11 @@ jobs:
           NODE_PATH: ${{ github.workspace }}/tools/runtime-deps/node_modules
           LCM_DISPOSABLE_BROWSER_DB: 'yes'
         run: node tests/browser/admission-drafts.browser.cjs --pg-ci
+      - name: Verify author and reviewer workflow in disposable PostgreSQL
+        env:
+          NODE_PATH: ${{ github.workspace }}/tools/runtime-deps/node_modules
+          LCM_DISPOSABLE_BROWSER_DB: 'yes'
+        run: node tests/browser/review-ui.browser.cjs
 
   sandbox-workerd:
     runs-on: ubuntu-24.04
