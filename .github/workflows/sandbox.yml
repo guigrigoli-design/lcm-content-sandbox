@@ -100,6 +100,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tools/content-review/admission-draft-storage-candidate.sql
           psql -v ON_ERROR_STOP=1 -f tests/admission-draft-storage.sql
           psql -v ON_ERROR_STOP=1 -f tests/draft-lifecycle.sql
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/review-queue-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/review-queue.sql
       - name: Verify concurrent revocation and reservation
         run: bash tests/transactional-revocation-race.sh
       - name: Repeat concurrent reservation tests
@@ -171,6 +173,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tools/content-review/transactional-reservation-candidate.sql
           psql -v ON_ERROR_STOP=1 -f tools/content-review/draft-storage-candidate.sql
           psql -v ON_ERROR_STOP=1 -f tools/content-review/admission-draft-storage-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/review-queue-candidate.sql
           psql -v ON_ERROR_STOP=1 -f tests/integration/local-pg-fixtures.sql
       - name: Exercise real driver and local runtime with synthetic external services
         env:

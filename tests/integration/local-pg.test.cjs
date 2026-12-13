@@ -85,6 +85,23 @@ test("real PostgreSQL driver: privileges, durable journal, timeout and integrate
    const final=await call("history",{id});assert.equal(final.versions.length,latest);assert.equal(final.lifecycleRevision,2);assert.deepEqual(final.events.map(x=>x.archived),[false,true]);assert.equal((await ordinary("load",{id})).version,latest);
    assert.equal((await h(req(prefix+"catalog",{},token("aal1")))).status,403);assert.equal((await h(req(prefix+"delete",{id},input.bearer))).status,404);assert.equal((await h(req(prefix+"archive",{raw:JSON.stringify({id,archived:true,expectedRevision:2,expectedVersion:latest,actorId:user})},input.bearer))).status,400);
   }
+  const {createReviewQueue}=require("../../tools/content-review/review-queue.cjs"),{createReviewQueueHandler}=require("../../tools/content-review/review-queue-http-local.cjs");
+  const reviewer="44444444-4444-4444-8444-444444444444",reviewSession="55555555-5555-4555-8555-555555555555",reviewToken="synthetic.reviewer.token";
+  const queue=createReviewQueue({mode:"local-test",verifySession:async t=>t===input.bearer?auth({userId:user,sessionId:session}):t===reviewToken?auth({userId:reviewer,sessionId:reviewSession}):null,readHead:async()=>baseSha,readSnapshot:async sha=>({kind:"institutional-local-migrated-snapshot-v1",repository:plan.repository,repositoryId:plan.repositoryId,stage:"local-rehearsal",schema:"three-domains-v1",sha,...structuredClone(fixture)}),query:pools.writerQuery});
+  const queueHttp=createReviewQueueHandler({queue,origin}),qcall=async(op,body,t=input.bearer)=>{const r=await queueHttp(req("/api/admin/review-queue/"+op,body,t));assert.equal(r.status,200);return (await r.json()).data;};
+  for(const [kind,svc,did,version,qid] of [["editorial",drafts,draftId,3,"88888888-8888-4888-8888-888888888888"],["admission",adm,aid,2,"99999999-9999-4999-8999-999999999999"]]){
+   const v=await svc.inspectVersion({bearer:input.bearer,id:did,version}),payload={id:qid,kind,draftId:did,version,lifecycleRevision:2,baseSha,contentDigest:v.contentDigest};
+   const send=x=>qcall("submit",{raw:JSON.stringify(x)});
+   assert.equal((await send({...payload,lifecycleRevision:0})).status,"conflict");
+   const r=await send(payload);assert.equal(r.status,"submitted");assert.equal(r.reviewerId,reviewer);assert.equal(r.executionEnabled,false);
+   assert.equal((await send(payload)).status,"duplicate");
+   const viewed=await qcall("inspect",{id:qid},reviewToken);assert.equal(viewed.relationship,"reviewer");assert.equal(viewed.readOnly,true);assert.equal(viewed.inspection.version,version);assert.equal(viewed.approvalRecorded,false);
+   if(kind==="editorial")assert.equal(viewed.inspection.content,input.content);else assert.equal(viewed.inspection.proposal.admissionEffective,false);
+  }
+  assert.equal((await qcall("list",{},reviewToken)).submissions.length,2);
+  assert.equal((await qcall("list",{})).submissions.length,2);
+  assert.equal((await queueHttp(req("/api/admin/review-queue/approve",{},reviewToken))).status,404);
+  assert.equal((await queueHttp(req("/api/admin/review-queue/list",{},token("aal1")))).status,403);
   let calls=0;
   runtime=await createLocalRuntime({database:db,origin,clock,httpLimits:{bodyTimeoutMs:1000,maxConcurrent:2},
    authFixture:async()=>new Response(JSON.stringify({id:user,is_anonymous:false})),

@@ -11,3 +11,9 @@ grant lcm_journal_writer to lcm_login_writer;
 grant lcm_journal_reader to lcm_login_reader;
 grant lcm_journal_decider to lcm_login_decider;
 insert into lcm_content_reservation.policy values(true,3600,600,true);
+
+-- Synthetic separate reviewer for review-queue integration; never institutional identity.
+insert into auth.users values('44444444-4444-4444-8444-444444444444',null,false,null);
+insert into auth.sessions values('55555555-5555-4555-8555-555555555555','44444444-4444-4444-8444-444444444444','aal2',now()-interval '1 minute',now()+interval '10 minutes',null);
+insert into public.lcm_profiles values('44444444-4444-4444-8444-444444444444','administrator',true,now()-interval '1 day');
+insert into lcm_review_queue.assignments values('11111111-1111-4111-8111-111111111111','44444444-4444-4444-8444-444444444444',true);
