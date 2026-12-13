@@ -2,7 +2,8 @@
 const {createHash,randomUUID}=require("node:crypto");
 const hash=x=>createHash("sha256").update(JSON.stringify(x)).digest("hex");
 const deny=()=>{throw Error("GOVERNANCE_BLOCKED");};
-const roles=["approve","simulate","reconcile"],paths=["data_news.json","data_events.json"];
+const roles=["approve","simulate","reconcile"];
+const {allowed}=require("../content-review/editorial-catalogs.cjs");
 const valid=t=>Number.isSafeInteger(t)&&t>=0&&t<=8640000000000000;
 function createConsole({mode,api,bearer,manager,people}){
   if(mode!=="local-test"||!manager?.userId||!manager.sessionId||!Array.isArray(people)||
@@ -52,7 +53,7 @@ function createConsole({mode,api,bearer,manager,people}){
       const challenge=randomUUID(),snapshot=hash(rows);
       if(cmd.action==="appoint"&&exact("action","person","role","path","starts","ends")){
         const {person,role,path,starts,ends}=cmd,p=members.get(person);
-        if(!p||!roles.includes(role)||!paths.includes(path)||!valid(ends)||
+        if(!p||!roles.includes(role)||!allowed(path,role)||!valid(ends)||
           (starts!==null&&(!valid(starts)||starts<=now))||ends<=(starts??now))deny();
         if(rows.some(r=>r.subject===hash(p.userId)&&r.path===path&&r.revoked===null&&
           r.starts<ends&&r.ends>(starts??now)))return {conflict:true};

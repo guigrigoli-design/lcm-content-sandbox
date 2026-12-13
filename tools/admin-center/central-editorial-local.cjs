@@ -1,6 +1,8 @@
 "use strict";
 const {randomUUID}=require("node:crypto");
+const {catalogs,validEdit}=require("../content-review/editorial-catalogs.cjs");
 const paths=new Map([["data_news.json","Notícias"],["data_events.json","Eventos"]]);
+for(const [file,[,label]] of Object.entries(catalogs))paths.set(file,label);
 const deny=()=>{throw Error("EDITORIAL_UNAVAILABLE");};
 function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,readHead,assignment}){
   if(mode!=="local-test"||!["author","reviewer"].includes(bearer))deny();
@@ -28,7 +30,7 @@ function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,
       seen.add(q.draftId+"-"+q.version);
       const correction=author&&status==="returned"&&all.find(d=>d.id===q.draftId&&d.version===q.version&&
         d.path===path&&!d.archived&&!d.stale&&d.contentDigest===q.contentDigest&&d.lifecycleRevision===q.lifecycleRevision);
-      push({...q,path,status,correction},{status,editable:!!correction,caption:rows[0]?.title?.pt,saved:d.decidedAt||q.submittedAt});
+      push({...q,path,status,correction},{status,editable:!!correction,caption:typeof rows[0]?.title==="string"?rows[0].title:rows[0]?.title?.pt||rows[0]?.name,saved:d.decidedAt||q.submittedAt});
     }
     if(author){
       for(const d of all){
@@ -57,11 +59,11 @@ function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,
       const path=source?.path||cmd.path;
       const rows=source?await draft(source):structuredClone(baseline(path));
       const challenge=randomUUID();
-      pending={kind:"save",challenge,path,baseSha:source?.baseSha||await readHead(),row:source};
+      pending={kind:"save",challenge,path,before:structuredClone(rows),baseSha:source?.baseSha||await readHead(),row:source};
       return {challenge,rows,path,category:paths.get(path)};
     }
     if(author&&cmd.action==="save"&&exact("action","challenge","rows")&&old?.kind==="save"&&cmd.challenge===old.challenge){
-      if(!Array.isArray(cmd.rows)||!cmd.rows.length)deny();
+      if(!validEdit(old.path,old.before,cmd.rows))deny();
       if(old.row)await draft(old.row);
       const result=await drafts.save({bearer,id:old.row?.id||randomUUID(),expectedVersion:old.row?.version||0,
         path:old.path,baseSha:old.baseSha,content:JSON.stringify(cmd.rows)});
@@ -70,7 +72,7 @@ function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,
     }
     if(!row)deny();
     if(cmd.action==="inspect"&&exact("action","ticket")){
-      const model={ticket:cmd.ticket,category:paths.get(row.path),version:row.version,status:row.status};
+      const model={ticket:cmd.ticket,path:row.path,category:paths.get(row.path),version:row.version,status:row.status};
       if(row.status==="draft"&&author){
         model.rows=await draft(row);
         pending={kind:"submit",row,challenge:randomUUID()};

@@ -50,7 +50,7 @@ test("draft navigation invalidates editing and confirmation",async()=>{
   const {rows,challenge}=await call({action:"edit",path:"data_events.json"});
   await call({action:"list",page:"history"});
   await assert.rejects(call({action:"save",rows,challenge}));
-  await assert.rejects(call({action:"edit",path:"data_researchers.json"}));
+  await assert.rejects(call({action:"edit",path:"data_subareas.json"}));
 });
 test("reviewer cannot edit or decide with a changed appointment",async()=>{
   const {state,call,inspect}=setup("reviewer");
