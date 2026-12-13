@@ -1,0 +1,3 @@
+# 03G.2 — editorial workflow candidate
+
+Uses the existing model, local preparation contract and immutable baseline; no new server route or write permission. Presentation transform groups news/event translated fields by language, uses compact titles and localized event status, and explains the single-file proposal limit. Existing validation and immutable IDs remain authoritative. Browser regression exercises edit/append for both catalogs, unchanged translations, selected-language preview, single-file rejection before HTTP, reloading original data and session cleanup. Synthetic only. No deletion, upload of new images, submission, storage, hosted deployment or merge. Dependent on 03G.1; review and CI approval required.

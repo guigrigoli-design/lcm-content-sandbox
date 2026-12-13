@@ -10,6 +10,7 @@ function page(html,{host=false}={}){
  html=once(html,'<p id="total" class="counts"></p></section>','<p id="total" class="counts"></p></details></section>');
  html=once(html,'<h2>Revisão e segurança</h2><button type="button" data-section="governance">Governança</button>','<h2>Revisão e segurança</h2><button type="button" data-section="governance">Governança</button><a class="review-link" href="#connected-prepare">Propostas de alteração</a>');
  html=once(html,'<p class="notice-small">Preparação de propostas sem publicação. Registros de auditoria podem ser persistidos no servidor. A revisão independente e a autorização formal continuam obrigatórias.</p>','<p class="notice-small">Nesta versão, as propostas são apenas preparadas e validadas. Não são gravadas no servidor nem publicadas. A revisão independente e a autorização formal continuam obrigatórias.</p>');
+ html=once(html,'<h2>Propostas de alteração</h2>','<h2>Propostas de alteração</h2><p>Para preparar uma proposta, aplique as alterações ao rascunho de um único conjunto de dados por vez. A validação não grava nem publica alterações.</p>');
  html=once(html,'<p id="connected-result" role="status"></p>','');
  html=once(html,'<button id="reset-all" class="secondary" type="button">Descartar todos os rascunhos</button>','<p id="connected-result" role="status"></p><button id="reset-all" class="secondary" type="button">Descartar todos os rascunhos</button>');
  if(host){
@@ -21,6 +22,10 @@ function page(html,{host=false}={}){
 function editor(js){
  js=once(js,'(titles[k]||k)+": "+v','(titles[k]||({coords:titles["ic.coords"],docs:titles["ic.docs"],students:titles["ic.students"]})[k]||k)+": "+v');
  js=once(js,'Notícias e eventos são somente leitura nesta fase; não possuem editor integrado homologado.','Esta seção está disponível apenas para consulta nesta revisão.');
+ js=once(js,'else if(key==="active")el=select(["true","false"],value===undefined?"false":String(value));','else if(key==="active"){el=select(["true","false"],value===undefined?"false":String(value));el.options[0].textContent="Ativo";el.options[1].textContent="Inativo";}');
+ js=once(js,'   el=node(lang||["bio","description"].includes(key)?"textarea":"input");el.value=value??"";','   el=node((lang&&!["title","month","type"].includes(key))||["bio","description"].includes(key)?"textarea":"input");el.value=value??"";');
+ js=once(js,'  for(const k of LCMAdmin.FIELDS[section]){\n   if(translated(k)){','  if(["news","events"].includes(section)){\n   const keys=LCMAdmin.FIELDS[section];\n   for(const k of keys.filter(k=>!translated(k)))$("fields").append(field(k,row[k]));\n   for(const l of Object.keys(langs)){const fs=node("fieldset");fs.append(node("legend",langs[l]));for(const k of keys.filter(translated))fs.append(field(k,row[k]?.[l],l));$("fields").append(fs);}\n   return;\n  }\n  for(const k of LCMAdmin.FIELDS[section]){\n   if(translated(k)){');
+ js=once(js,'  $("revision").textContent=diff.length+" alteração(ões) no rascunho"+(dirty?" · formulário não aplicado":"");','  const buckets=new Set(diff.map(d=>d.section.startsWith("ic.")?"ic":d.section));\n  $("revision").textContent=diff.length+" alteração(ões) no rascunho"+(dirty?" · formulário não aplicado":"")+(localProposalMode&&buckets.size>1?" · Há alterações em mais de um conjunto. Prepare um conjunto por vez; descarte as demais alterações antes de preparar.":"");');
  return js;
 }
 module.exports={page,editor};
