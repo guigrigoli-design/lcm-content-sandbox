@@ -39,6 +39,16 @@ test("real PostgreSQL driver: privileges, durable journal, timeout and integrate
   const decision=createDecisionRecorder({query:pools.deciderQuery});
   const evidence={decisionId:"33333333-3333-4333-8333-333333333333",digest,seq:1,actorId:user,sessionId:session,decision:"hold",reasonCode:"ambiguous_effect",evidenceStatus:"NO_VISIBLE_REF_NOT_PROOF_OF_NO_EFFECT",evidenceHash:"d".repeat(64),baseDrift:false,commitSha:null,treeSha:null,prNumber:null};
   assert.equal(await decision(evidence),true);assert.equal(await decision(evidence),false);
+  // Real driver: validated editorial draft, not an execution reservation.
+  const {createDraftService}=require("../../tools/content-review/draft-service.cjs"),fixture=require("../../tools/admin-center/fixtures.js"),plan=require("../../tools/content-review/institutional-read-plan.json");
+  const draftId="66666666-6666-4666-8666-666666666666",news=structuredClone(fixture.data.news);news[0].title.pt="Notícia sintética via PostgreSQL";
+  const drafts=createDraftService({mode:"local-test",verifySession:async t=>t==="synthetic-draft-token"?auth({userId:user,sessionId:session}):null,readHead:async()=>baseSha,readSnapshot:async sha=>({kind:"institutional-local-migrated-snapshot-v1",repository:plan.repository,repositoryId:plan.repositoryId,stage:"local-rehearsal",schema:"three-domains-v1",sha,...structuredClone(fixture)}),query:pools.writerQuery});
+  const input={bearer:"synthetic-draft-token",id:draftId,expectedVersion:0,baseSha,path:"data_news.json",content:JSON.stringify(news)};
+  const saved=await drafts.save(input);assert.equal(saved.version,1);
+  const race=await Promise.all([drafts.save({...input,expectedVersion:1}),drafts.save({...input,expectedVersion:1})]);assert.deepEqual(race.map(x=>x.status).sort(),["conflict","saved"]);
+  assert.equal((await drafts.load({bearer:input.bearer,id:draftId})).content,input.content);
+  assert.equal((await drafts.list({bearer:input.bearer})).drafts[0].version,2);
+  await assert.rejects(pools.readerQuery("select lcm_admin_drafts.list($1::uuid,$2::uuid)",[user,session]),/UNCONFIRMED/);
   let calls=0;
   runtime=await createLocalRuntime({database:db,origin,clock,httpLimits:{bodyTimeoutMs:1000,maxConcurrent:2},
    authFixture:async()=>new Response(JSON.stringify({id:user,is_anonymous:false})),

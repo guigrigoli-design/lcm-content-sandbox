@@ -93,6 +93,10 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f tools/content-review/transactional-reservation-candidate.sql
           psql -v ON_ERROR_STOP=1 -f tests/transactional-reservation.sql
+      - name: Validate private draft persistence in disposable PostgreSQL
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/draft-storage-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/draft-storage.sql
       - name: Verify concurrent revocation and reservation
         run: bash tests/transactional-revocation-race.sh
       - name: Repeat concurrent reservation tests
@@ -162,6 +166,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/content-auth-fixtures.sql
           psql -v ON_ERROR_STOP=1 -f tools/content-review/content-auth-candidate.sql
           psql -v ON_ERROR_STOP=1 -f tools/content-review/transactional-reservation-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tools/content-review/draft-storage-candidate.sql
           psql -v ON_ERROR_STOP=1 -f tests/integration/local-pg-fixtures.sql
       - name: Exercise real driver and local runtime with synthetic external services
         env:
