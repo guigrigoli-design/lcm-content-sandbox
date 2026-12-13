@@ -41,9 +41,10 @@ function createSession({mode,role,actor,handler,admission}){
         const visible=items.filter(x=>x.status!=="blocked");
         const pending=x=>role==="author"?(x.status==="draft"||x.editable===true):role==="reviewer"?x.status==="pending":
           role==="executor"?x.available:role==="manager"?["active","scheduled"].includes(x.status):
-          ["interrupted","failed"].includes(x.status);
+          ["interrupted","failed"].includes(x.status)||(x.status==="completed"&&x.files===2);
         const work=visible.filter(pending);
-        const past=visible.filter(x=>role==="manager"||!["draft","pending","missing"].includes(x.status));
+        const past=visible.filter(x=>role==="manager"||(!["draft","pending","missing"].includes(x.status)&&
+          !(role==="reconciler"&&x.files!==undefined&&pending(x))));
         if(admission&&(overview||history)){
           const {items}=await admission.handle({action:"list"});
           admission.clear();check();

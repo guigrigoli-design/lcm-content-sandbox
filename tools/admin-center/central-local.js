@@ -10,7 +10,7 @@
     "data_researchers.json":"Pesquisadores","data_coordinators.json":"Coordenadores","data_emeriti.json":"Pesquisadores eméritos",
     "data_publications.json":"Publicações científicas","data_theses.json":"Teses e dissertações","data_ic.json":"Iniciação científica"};
   const categories={"data_news.json":"Notícias","data_events.json":"Eventos",...more};
-  const reasons={FAILURE_CONFIRMED:"Falha confirmada",INTERRUPTION_CONFIRMED:"Interrupção confirmada"};
+  const reasons={PAIR_CONFIRMED:"Confirmar os dois resultados",FAILURE_CONFIRMED:"Falha confirmada",INTERRUPTION_CONFIRMED:"Interrupção confirmada"};
   const stages={reserved:"Operação reservada",before_tree:"Conferência da árvore",after_tree:"Árvore simulada",
     before_commit:"Conferência da versão",after_commit:"Versão simulada",before_ref:"Conferência da branch",
     after_ref:"Branch simulada",before_pr:"Conferência da proposta",after_pr:"Proposta simulada",completed:"Simulação concluída"};
@@ -305,8 +305,9 @@
         add(a,"p",period(item));add(a,"small","Designação por "+item.issuer+" em "+date(item.issued));
         if(item.revoked!==null)add(a,"small","Revogação por "+item.revoker+" em "+date(item.revoked));
       }
+      if(item.files!==undefined&&item.status!=="missing")add(a,"p","Catálogos simulados · "+item.files+" de 2");
       if(item.steps)add(a,"p","Etapas registradas · "+item.steps);
-      if(item.reason)add(a,"p",reasons[item.reason]);
+      if(item.reason)add(a,"p",item.reason==="PAIR_CONFIRMED"?"Dois resultados conferidos":reasons[item.reason]);
       if(page==="history")continue;
       if(item.editable)button(a,"Editar versão",()=>page==="admission"?admissionForm(item.ticket):edit({action:"edit",ticket:item.ticket}));
       if(item.role){
@@ -325,6 +326,11 @@
     if(m.role)add(d,"p",period(m));
     if(m.caption)add(d,"p",m.caption);
     if(m.admittedResearcher)migrationView(m);
+    if(page==="reconciliation"&&m.files!==undefined){
+      add(d,"p",names[m.outcome]);
+      add(d,"p","Resultados verificados para iniciação científica e pesquisadores · "+m.files+" de 2.");
+      add(d,"p","O registro da conferência não permite repetir a operação.");
+    }
     if(m.rows)rowsView(m.rows,false,m.path);
     if(m.content){
       for(const lang of ["pt","en","es"]){
@@ -364,7 +370,7 @@
       }
       if(page==="execution")option("Simular alterações",{...base,action:"simulate"});
       if(page==="reconciliation"){
-        const reason=m.status==="failed"?"FAILURE_CONFIRMED":"INTERRUPTION_CONFIRMED";
+        const reason=m.status==="completed"&&m.files===2?"PAIR_CONFIRMED":m.status==="failed"?"FAILURE_CONFIRMED":"INTERRUPTION_CONFIRMED";
         option(reasons[reason],{...base,action:"record",reason});
       }
       if(page==="management")option(m.kind==="appoint"?"Confirmar designação":"Confirmar revogação",{action:"confirm",agree:true});

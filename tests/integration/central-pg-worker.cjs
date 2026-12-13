@@ -18,7 +18,7 @@ const pools=createLocalPools({Pool:require("pg").Pool,host:"127.0.0.1",port:5432
   credentials:Object.fromEntries(["authorizer","writer","reader","decider"].map(k=>[k,
     {user:"lcm_login_"+k,password:"synthetic-password-"+k}])),
   limits:{max:2,connectionTimeoutMillis:1000,idleTimeoutMillis:10000,statementTimeoutMs:1000,lockTimeoutMs:500,queryTimeoutMs:3000}});
-let server,sim,grant;
+let server,sim,grant,transfer,enableTransfer;
 async function start({dir,identities,first}){
   const f=harness(dir,pools.writerQuery),{actors}=f;
   for(const role of ["executor","manager","reconciler"])actors[role].userId=identities[role];
@@ -79,15 +79,47 @@ async function start({dir,identities,first}){
     reconcile=require("../../tools/admin-center/reconciliation-console-local.cjs").createConsole({
       mode,sim,bearer:"reconciler",assigned:[preview.digest]});
   };
+  // The test controller alone can bind a reviewed migration to this executor.
+  // A restarted server needs the original digest before exposing the journal again.
+  enableTransfer=async expected=>{
+    if(execute||transfer)throw Error("ALREADY_GRANTED");
+    const approved=[];
+    for(const q of (await queue.list({bearer:"author"})).submissions){
+      if(q.kind!=="admission"||q.relationship!=="author"||q.stale)continue;
+      const d=await decisions.status({bearer:"reviewer",id:q.id});
+      if(d.decision==="approve"&&!d.stale)approved.push(q.id);
+    }
+    if(approved.length!==1)throw Error("AMBIGUOUS");
+    const [id]=approved;
+    let target;
+    transfer=require("../../tools/content-review/admission-simulation-local.cjs").createAdmissionSimulation({
+      ...config,queue,decisions,lifecycle:admissionLife,assignment,
+      authorize:g=>{
+        const subject=actors[g.action==="simulateAdmission"?"executor":"reconciler"];
+        return target?.id===g.id&&target.digest===g.digest&&target.decisionId===g.decisionId&&
+          g.userId===subject.userId&&g.sessionId===subject.sessionId;
+      }
+    },dir);
+    const plan=await transfer.preview({id,bearer:"reviewer"});
+    if(expected!==undefined&&plan.digest!==expected)throw Error("CHANGED");
+    const input={id,bearer:"executor",digest:plan.digest};
+    if(await transfer.view(input).then(()=>true,()=>false))throw Error("IMPLICIT_AUTHORIZATION");
+    target=plan;
+    const {createConsole}=require("../../tools/admin-center/admission-executor-local.cjs");
+    execute=createConsole({mode,sim:transfer,...input});
+    reconcile=createConsole({mode,sim:transfer,...input,bearer:"reconciler"});
+    return plan.digest;
+  };
   server=await serveCentral(profiles);
   process.send({origin:server.origin,keys:server.keys});
 }
-async function close(){await server?.close();sim?.close();await pools.close();process.exit(0);}
+async function close(){await server?.close();transfer?.close();sim?.close();await pools.close();process.exit(0);}
 process.on("disconnect",close);
 process.on("message",async msg=>{
   try{
     if(msg.action==="stop")return await close();
     if(msg.action==="start"&&!server)return await start(msg);
+    if(msg.action==="migration"&&server){process.send({digest:await enableTransfer(msg.digest)});return;}
     if(msg.action==="grant"&&server){await grant(msg.id);process.send({ok:true});return;}
     throw Error("INVALID");
   }catch{process.send({failed:true});}
