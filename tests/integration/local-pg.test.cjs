@@ -102,6 +102,25 @@ test("real PostgreSQL driver: privileges, durable journal, timeout and integrate
   assert.equal((await qcall("list",{})).submissions.length,2);
   assert.equal((await queueHttp(req("/api/admin/review-queue/approve",{},reviewToken))).status,404);
   assert.equal((await queueHttp(req("/api/admin/review-queue/list",{},token("aal1")))).status,403);
+  const {createReviewDecisions}=require("../../tools/content-review/review-decisions.cjs"),{createReviewDecisionHandler}=require("../../tools/content-review/review-decisions-http-local.cjs");
+  let reviewHead=baseSha;
+  const decisions=createReviewDecisions({mode:"local-test",verifySession:async t=>t===input.bearer?auth({userId:user,sessionId:session}):t===reviewToken?auth({userId:reviewer,sessionId:reviewSession}):null,readHead:async()=>reviewHead,readSnapshot:async sha=>({kind:"institutional-local-migrated-snapshot-v1",repository:plan.repository,repositoryId:plan.repositoryId,stage:"local-rehearsal",schema:"three-domains-v1",sha,...structuredClone(fixture)}),query:pools.writerQuery});
+  const dh=createReviewDecisionHandler({decisions,origin}),dreq=(op,body,t=reviewToken)=>dh(req("/api/admin/review-decisions/"+op,body,t)),dcall=async(op,body,t=reviewToken)=>{const r=await dreq(op,body,t);assert.equal(r.status,200);return (await r.json()).data;};
+  const q1="88888888-8888-4888-8888-888888888888",q2="99999999-9999-4999-8999-999999999999",dec1="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",dec2="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  assert.equal((await dcall("status",{id:q1},input.bearer)).status,"pending");
+  assert.equal((await dreq("preview",{id:q1},input.bearer)).status,403);
+  const prev=await dcall("preview",{id:q1});assert.equal(prev.status,"ready");
+  const body={id:q1,decisionId:dec1,decision:"approve",reasonCode:"verified_content",approvedEvidenceHash:prev.evidenceHash};
+  const rec=x=>({raw:JSON.stringify(x)});
+  assert.equal((await dreq("record",rec(body),input.bearer)).status,403);
+  assert.equal((await dreq("record",rec({...body,reasonCode:"changes_required"}))).status,400);
+  assert.equal((await dreq("record",rec({...body,approvedEvidenceHash:"0".repeat(64)}))).status,409);
+  reviewHead="d".repeat(40);assert.equal((await dreq("record",rec(body))).status,409);reviewHead=baseSha;
+  const dr=await Promise.all([dcall("record",rec(body)),dcall("record",rec({...body,decisionId:dec2}))]);assert.deepEqual(dr.map(x=>x.status).sort(),["conflict","decided"]);
+  const stored=await dcall("status",{id:q1},input.bearer);assert.equal(stored.approvalRecorded,true);assert.equal(stored.executionEnabled,false);assert.equal(stored.requiresSeparateExecutionAuthorization,true);
+  const p2=await dcall("preview",{id:q2});const returned=await dcall("record",rec({id:q2,decisionId:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",decision:"return",reasonCode:"changes_required",approvedEvidenceHash:p2.evidenceHash}));assert.equal(returned.decision,"return");assert.equal(returned.approvalRecorded,false);
+  assert.equal((await dreq("execute",{id:q1})).status,404);assert.equal((await dreq("record",rec({...body,actorId:reviewer}))).status,400);
+  await assert.rejects(pools.writerQuery("select * from lcm_review_queue.decisions",[]),/UNCONFIRMED/);
   let calls=0;
   runtime=await createLocalRuntime({database:db,origin,clock,httpLimits:{bodyTimeoutMs:1000,maxConcurrent:2},
    authFixture:async()=>new Response(JSON.stringify({id:user,is_anonymous:false})),
