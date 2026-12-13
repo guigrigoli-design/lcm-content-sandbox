@@ -57,6 +57,16 @@ test("real PostgreSQL driver: privileges, durable journal, timeout and integrate
   assert.equal((await invokeDraft("load",{id:draftId})).content,input.content);
   assert.equal((await draftHttp(req("/api/admin/drafts/list",{},token("aal1")))).status,403);
   assert.equal((await draftHttp(req("/api/admin/submit",{},input.bearer))).status,404);
+  const {createAdmissionDraftService}=require("../../tools/content-review/admission-draft-service.cjs"),{createAdmissionDraftHandler}=require("../../tools/content-review/admission-draft-http-local.cjs"),{studentFingerprint}=require("../../tools/content-review/ic-transfer.cjs");
+  const adm=createAdmissionDraftService({mode:"local-test",verifySession:async t=>t===input.bearer?auth({userId:user,sessionId:session}):null,readHead:async()=>baseSha,readSnapshot:async sha=>({kind:"institutional-local-migrated-snapshot-v1",repository:plan.repository,repositoryId:plan.repositoryId,stage:"local-rehearsal",schema:"three-domains-v1",sha,...structuredClone(fixture)}),query:pools.writerQuery});
+  const ah=createAdmissionDraftHandler({origin,drafts:adm}),aid="77777777-7777-4777-8777-777777777777",selection={index:0,studentDigest:studentFingerprint(fixture.data.ic.students[0]),domain_id:2,role:{pt:"Pesquisador",en:"Researcher",es:"Investigador"},photo:fixture.assets.members[0]};
+  const invokeAdmission=async(path,body)=>{const r=await ah(req("/api/admin/admission/drafts/"+path,body,input.bearer));assert.equal(r.status,200);return (await r.json()).data;};
+  const admissionInput={id:aid,expectedVersion:0,baseSha,input:selection};
+  assert.equal((await invokeAdmission("save",{raw:JSON.stringify(admissionInput)})).version,1);
+  const ar=await Promise.all([2,3].map(domain_id=>invokeAdmission("save",{raw:JSON.stringify({...admissionInput,expectedVersion:1,input:{...selection,domain_id}})})));assert.deepEqual(ar.map(x=>x.status).sort(),["conflict","saved"]);
+  const recovered=await invokeAdmission("load",{id:aid});assert.equal(recovered.version,2);assert.equal(recovered.admissionEffective,false);assert.equal(recovered.proposal.proposedFiles["data_ic.json"].students.length,fixture.data.ic.students.length-1);assert.equal(recovered.proposal.proposedFiles["data_researchers.json"].length,fixture.data.researchers.length+1);assert.equal((await invokeAdmission("list",{})).drafts[0].version,2);
+  assert.equal((await ah(req("/api/admin/admission/submit",{},input.bearer))).status,404);assert.equal((await ah(req("/api/admin/admission/drafts/list",{},token("aal1")))).status,403);
+  await assert.rejects(pools.readerQuery("select lcm_admission_drafts.list($1::uuid,$2::uuid)",[user,session]),/UNCONFIRMED/);
   let calls=0;
   runtime=await createLocalRuntime({database:db,origin,clock,httpLimits:{bodyTimeoutMs:1000,maxConcurrent:2},
    authFixture:async()=>new Response(JSON.stringify({id:user,is_anonymous:false})),
