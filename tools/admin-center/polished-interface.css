@@ -1,12 +1,12 @@
 /* 03G.1: presentation only, applied on the new private DEV stage. */
 body.lcm-admin-page:has(#institutional-admin:not([hidden])) > main {
- max-width:1440px; width:100%; margin:1rem auto .5rem; padding:0 clamp(.75rem,2vw,1.5rem);
+ box-sizing:border-box; max-width:1440px; width:100%; margin:1rem auto .5rem; padding:0 clamp(.75rem,2vw,1.5rem);
 }
 body.lcm-admin-page:has(#institutional-admin:not([hidden])) > main > section {
  padding:1rem clamp(1rem,2vw,1.5rem);
 }
 body.lcm-admin-page:has(#institutional-admin:not([hidden])) > main #auth-language {max-width:18rem}
-#institutional-admin{max-width:1440px;margin:0 auto 2rem;padding:0 clamp(.75rem,2vw,1.5rem);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#24332c}
+#institutional-admin{box-sizing:border-box;max-width:1440px;margin:0 auto 2rem;padding:0 clamp(.75rem,2vw,1.5rem);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#24332c}
 #institutional-admin .admin-heading{background:#1e3a2c;color:#fff;border-bottom:4px solid #c5a059;padding:1rem 1.25rem;border-radius:8px 8px 0 0;margin-bottom:1rem}
 #institutional-admin .admin-heading h2{margin:.2rem 0;font-size:clamp(1.35rem,2vw,1.85rem)}
 #institutional-admin .admin-heading p{margin:.25rem 0}
@@ -49,3 +49,5 @@ body.lcm-admin-page:has(#institutional-admin:not([hidden])) > main #auth-languag
  #institutional-admin .sidebar button{margin:0}
 }
 @media(max-width:400px){#institutional-admin .sidebar{grid-template-columns:minmax(0,1fr)}}
+
+#institutional-admin button{max-width:100%;white-space:normal;overflow-wrap:anywhere}

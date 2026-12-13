@@ -14,7 +14,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),{spa
   await page.locator("#fixture-logout").click();await page.locator("#fixture-admin").click();await page.locator("#fixture-mfa").waitFor();assert.equal(await admin.isVisible(),false);
   await page.locator("#fixture-mfa").click();await admin.waitFor();await page.locator("#connected-load").click();await field.waitFor();
   if(polished){
-   for(const width of [1440,1024,768,390,320]){await page.setViewportSize({width,height:900});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"horizontal overflow "+width);}
+   for(const width of [1440,1024,768,390,320]){await page.setViewportSize({width,height:900});const overflow=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth,root:Math.ceil(document.getElementById("institutional-admin").getBoundingClientRect().right),elements:[...document.querySelectorAll("#institutional-admin, #institutional-admin *")].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,8).map(e=>e.id||e.tagName)}));assert(overflow.document<=overflow.viewport,"horizontal overflow "+width+" "+JSON.stringify(overflow));}
    await page.setViewportSize({width:1440,height:900});
    const a=await page.locator("#editor-wrap").boundingBox(),b=await page.locator("#preview-wrap").boundingBox();assert(Math.abs(a.y-b.y)<5&&b.x>a.x+a.width-2,"intro side by side");
    assert.match(await page.locator("#total").textContent(),/Orientadores de IC:.*Documentação de IC:.*Alunos de iniciação científica:/);
