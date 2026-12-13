@@ -18,7 +18,7 @@ module.exports=async browser=>{
   }
   try{
     const e=await open(executor),r=await open(reviewer);
-    await e.locator("#summary").filter({hasText:"2 para reconciliar"}).waitFor();
+    await e.locator("#summary").filter({hasText:"1 com falha"}).filter({hasText:"1 interrompida"}).waitFor();
     const item=i=>r.locator("#queue button").nth(i);
     await item(0).click();await r.waitForSelector("#agree");
     assert.equal(await r.locator("#history li").count(),3);
