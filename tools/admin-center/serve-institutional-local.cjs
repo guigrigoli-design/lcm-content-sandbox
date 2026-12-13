@@ -6,7 +6,7 @@ const fixture=require("./fixtures.js"),plan=require("../content-review/instituti
 const origin="http://127.0.0.1:4191",sha="a".repeat(40),actor={userId:"11111111-1111-4111-8111-111111111111",sessionId:"22222222-2222-4222-8222-222222222222",role:"administrator",aal:"aal2",active:true,sessionValid:true};
 const config={mode:"local-test",origin,verifySession:async t=>t==="synthetic.fixture.token"?actor:null,readHead:async()=>sha,readSnapshot:async()=>({kind:"institutional-local-migrated-snapshot-v1",repository:plan.repository,repositoryId:plan.repositoryId,stage:"local-rehearsal",schema:"three-domains-v1",sha,...structuredClone(fixture)})};
 const api=createInstitutionalLocalHttp(config);
-const polished=process.argv.includes("--polished-ui"),polish=require("./polish-interface.cjs"),draftMode=process.argv.includes("--draft-ui"),draftUI=require("./admission-ui-local.cjs");
+const polished=process.argv.includes("--polished-ui"),polish=require("./polish-interface.cjs"),draftMode=process.argv.includes("--draft-ui"),draftUI=require("./lifecycle-ui-local.cjs");
 if(draftMode&&!polished)throw Error("LOCAL_DRAFT_UI_REQUIRES_POLISH");
 const pgMode=process.argv.includes("--draft-pg-ci");
 if(pgMode&&(!draftMode||process.env.GITHUB_REPOSITORY!=="guigrigoli-design/lcm-content-sandbox"||process.env.GITHUB_REPOSITORY_ID!=="1489289295"||process.env.PGHOST!=="127.0.0.1"||process.env.PGDATABASE!=="lcm_local_ci"||process.env.LCM_DISPOSABLE_BROWSER_DB!=="yes"))throw Error("DISPOSABLE_CI_ONLY");

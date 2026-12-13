@@ -53,3 +53,5 @@ body.lcm-admin-page:has(#institutional-admin:not([hidden])) > main #auth-languag
 #institutional-admin button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 
 #institutional-admin .record-meta{display:block;margin-top:.25rem;font-size:.78rem;font-weight:400;color:#43574b;line-height:1.4;overflow-wrap:anywhere}
+
+#institutional-admin #life-content{white-space:pre-wrap;overflow-wrap:anywhere;max-height:24rem;overflow:auto;font-size:.8rem}
