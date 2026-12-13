@@ -15,7 +15,7 @@ for(const entry of Object.values(catalogs))Object.freeze(entry);
 const additional=path=>typeof path==="string"&&Object.hasOwn(catalogs,path);
 const allowed=(path,role)=>["data_news.json","data_events.json"].includes(path)||(role==="approve"&&additional(path));
 function validEdit(path,before,value){
-  if(!additional(path))return ["data_news.json","data_events.json"].includes(path)&&Array.isArray(value)&&value.length>0;
+  if(!additional(path))return ["data_news.json","data_events.json"].includes(path)&&Array.isArray(value)&&value.length===before.length&&before.every((r,i)=>r.id===value[i]?.id);
   const [key]=catalogs[path];
   if(!validate(key,value))return false;
   if(key==="intro")return true;

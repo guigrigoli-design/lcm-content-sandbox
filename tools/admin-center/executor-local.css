@@ -63,3 +63,7 @@ ol{padding-left:24px}
 #central fieldset select{display:block;width:100%;max-width:100%;font:inherit;padding:9px;border:1px solid #728577;background:white;border-radius:6px;color:inherit}
 #central fieldset legend{max-width:95%;white-space:normal}
 #central textarea[data-field=intro]{min-height:10em}
+#inclusions fieldset{background:#f2f7f2;border-left:4px solid #477957}
+#inclusions input[type=checkbox]{width:20px;height:20px;vertical-align:middle;margin-left:12px}
+#inclusions fieldset button{color:#713e27;border-color:#b49985}
+#inclusions :user-invalid{outline:2px solid #9b3e26}

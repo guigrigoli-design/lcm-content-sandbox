@@ -1,10 +1,11 @@
 "use strict";
+const inclusions=require("./central-inclusions-local.cjs");
 const {randomUUID}=require("node:crypto");
 const {catalogs,validEdit}=require("../content-review/editorial-catalogs.cjs");
 const paths=new Map([["data_news.json","Notícias"],["data_events.json","Eventos"]]);
 for(const [file,[,label]] of Object.entries(catalogs))paths.set(file,label);
 const deny=()=>{throw Error("EDITORIAL_UNAVAILABLE");};
-function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,readHead,assignment}){
+function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,readHead,assignment,readSnapshot}){
   if(mode!=="local-test"||!["author","reviewer"].includes(bearer))deny();
   const author=bearer==="author",tickets=new Map();
   let pending=null;
@@ -30,7 +31,7 @@ function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,
       seen.add(q.draftId+"-"+q.version);
       const correction=author&&status==="returned"&&all.find(d=>d.id===q.draftId&&d.version===q.version&&
         d.path===path&&!d.archived&&!d.stale&&d.contentDigest===q.contentDigest&&d.lifecycleRevision===q.lifecycleRevision);
-      push({...q,path,status,correction},{status,editable:!!correction,caption:typeof rows[0]?.title==="string"?rows[0].title:rows[0]?.title?.pt||rows[0]?.name,saved:d.decidedAt||q.submittedAt});
+      push({...q,path,status,correction},{status,editable:!!correction,caption:inclusions.caption(path,baseline(path),rows)||(typeof rows[0]?.title==="string"?rows[0].title:rows[0]?.title?.pt||rows[0]?.name),saved:d.decidedAt||q.submittedAt});
     }
     if(author){
       for(const d of all){
@@ -60,13 +61,31 @@ function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,
       const rows=source?await draft(source):structuredClone(baseline(path));
       const challenge=randomUUID();
       pending={kind:"save",challenge,path,before:structuredClone(rows),baseSha:source?.baseSha||await readHead(),row:source};
-      return {challenge,rows,path,category:paths.get(path)};
+      const forms=readSnapshot?inclusions.forms(path,(await readSnapshot(pending.baseSha)).assets):[];
+      return {challenge,rows,path,category:paths.get(path),forms};
     }
-    if(author&&cmd.action==="save"&&exact("action","challenge","rows")&&old?.kind==="save"&&cmd.challenge===old.challenge){
+    if(author&&cmd.action==="save"&&(exact("action","challenge","rows")||exact("action","challenge","rows","additions"))&&old?.kind==="save"&&cmd.challenge===old.challenge){
       if(!validEdit(old.path,old.before,cmd.rows))deny();
       if(old.row)await draft(old.row);
+      let rows=cmd.rows;
+      if(Object.hasOwn(cmd,"additions")&&!readSnapshot)deny();
+      if(readSnapshot){
+        const snapshot=await readSnapshot(old.baseSha);
+        if(snapshot?.sha!==old.baseSha||await readHead()!==old.baseSha)deny();
+        try{
+          rows=inclusions.build({path:old.path,previous:old.before,rows,
+            additions:Object.hasOwn(cmd,"additions")?cmd.additions:[],snapshot});
+          await inclusions.checkDrafts({path:old.path,base:baseline(old.path),rows,id:old.row?.id,
+            sha:old.baseSha,lifecycle,drafts,bearer});
+        }catch(err){
+          const known=["STALE_DRAFT","DUPLICATE","TRANSFER_REQUIRED","INVALID_DATE","INVALID_YEAR","INVALID_YEAR_TYPE",
+            "HTTPS_REQUIRED","LATTES_HTTPS_16_REQUIRED","HTTPS_LATTES_REQUIRED","PHOTO_NOT_APPROVED","IMAGE_NOT_APPROVED"];
+          pending={...old,challenge:randomUUID()};
+          return {status:"invalid",reason:known.includes(err.message)?err.message:"INVALID_FIELDS",challenge:pending.challenge};
+        }
+      }
       const result=await drafts.save({bearer,id:old.row?.id||randomUUID(),expectedVersion:old.row?.version||0,
-        path:old.path,baseSha:old.baseSha,content:JSON.stringify(cmd.rows)});
+        path:old.path,baseSha:old.baseSha,content:JSON.stringify(rows)});
       if(result.status!=="saved"||result.stale)deny();
       return {status:"saved",version:result.version};
     }
@@ -87,6 +106,7 @@ function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,
           if(p.status==="ready")pending={kind:"decide",grant,row,challenge:randomUUID(),hash:p.evidenceHash};
         }
       }
+      model.caption=inclusions.caption(row.path,baseline(row.path),model.rows);
       return {...model,challenge:pending?.challenge};
     }
     if(!old||cmd.confirm!==true||old.row!==row||cmd.challenge!==old.challenge||old.kind!==cmd.action)deny();
