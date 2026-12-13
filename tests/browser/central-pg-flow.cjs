@@ -134,6 +134,12 @@ module.exports=async function centralPg(browser,verifyOriginal){
     console.log("INCLUSION_RECOVERY_OK: eleven additions, eight submissions, IC student without domain");
     console.log("CATALOGS_RECOVERED: all eight decisions after application restart, reviewer-only scope");
     console.log("CENTRAL_PG_RETURN_OK: event returned, corrected draft v2, preserved prior decision");
+    const verifyAdmission=await require("./admission-central-flow.cjs")(a,await open("reviewer",390),act);
+    await stop();await boot();
+    await verifyAdmission(await open("author",360));
+    const executor=await open("executor");
+    assert.equal(await executor.locator("#migrations").count(),0);
+    assert.equal(await executor.locator("#cards strong").first().textContent(),"0");
     assert.deepEqual(errors,[]);
     console.log("CENTRAL_PG_OK: shared editor, three languages, version 2, four restarts, decision, independent grant, simulation");
   }finally{try{await stop();}finally{fs.rmSync(dir,{recursive:true,force:true});}}
