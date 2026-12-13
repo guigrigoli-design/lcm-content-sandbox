@@ -10,6 +10,7 @@ function setup(t,type="news") {
   const f=harness(dir,async(sql,args)=>{
     assert.ok(sql.startsWith("select ") && !sql.includes(";"));
     assert.deepEqual(args,[author.userId,author.sessionId,reviewer.userId,reviewer.sessionId,id]);
+    f.onRead?.();
     return {rows:[structuredClone({q,history,decision})]};
   });
   const {author,reviewer}=f.actors,id=randomUUID(),draftId=randomUUID(),baseSha=f.head;
@@ -63,4 +64,40 @@ test("stale approval discovered after preview cannot reserve",async t=>{
   f.permission=plan;f.history.archived=true;
   await assert.rejects(f.sim.simulate({...input,bearer:"executor"}),/PROVIDER_UNAVAILABLE/);
   assert.deepEqual(f.sim.history(plan.digest),[]);
+});
+test("loss of reviewer assignment during simulation requires independent reconciliation",async t=>{
+  const f=setup(t),plan=await f.preview(),input={id:f.id,digest:plan.digest};
+  await f.appoint(f.sim,plan.path);
+  await f.sim.governance.confirmApproval({...input,bearer:"reviewer"});
+  f.permission=plan;
+  let reads=0;
+  f.onRead=()=>{if(++reads===5)f.decision.status="not_found";};
+  await assert.rejects(f.sim.simulate({...input,bearer:"executor"}),/RECONCILIATION_REQUIRED/);
+  const report=f.sim.inspect(plan.digest);
+  assert.equal(report.status,"failed");
+  assert.equal(report.lastEffect,"after_tree");
+  const review={digest:plan.digest,snapshot:report.snapshot,reason:"FAILURE_CONFIRMED"};
+  await assert.rejects(f.sim.reconcile({...review,bearer:"executor"}),/FORBIDDEN/);
+  assert.equal((await f.sim.reconcile({...review,bearer:"reconciler"})).status,"reviewed");
+  f.decision.status="decided";
+  await assert.rejects(f.sim.simulate({...input,bearer:"executor"}),/DUPLICATE_OR_PENDING/);
+});
+test("changed lifecycle with newly computed evidence cannot reuse old confirmation",async t=>{
+  const f=setup(t),first=await f.preview(),input={id:f.id,digest:first.digest};
+  await f.appoint(f.sim,first.path);
+  await f.sim.governance.confirmApproval({...input,bearer:"reviewer"});
+  const q=f.q;
+  f.history.lifecycleRevision=q.lifecycleRevision=6;
+  f.decision.evidenceHash=hash(["lcm-review-decision-v1",q.id,q.kind,q.draftId,q.version,
+    q.lifecycleRevision,q.baseSha,q.contentDigest,q.reviewerId].join("|"));
+  f.permission=await f.preview();
+  assert.equal(f.permission.digest,first.digest);
+  await assert.rejects(f.sim.simulate({...input,bearer:"executor"}),/FORBIDDEN/);
+  assert.deepEqual(f.sim.history(first.digest),[]);
+});
+test("no database diagnostics or author content disclosed to executor",async t=>{
+  const f=setup(t);
+  await assert.rejects(f.sim.preview({id:f.id,bearer:"executor"}),/FORBIDDEN/);
+  f.onRead=()=>{throw Error("private fixture");};
+  await assert.rejects(f.preview(),/^Error: REVIEW_UNAVAILABLE$/);
 });
