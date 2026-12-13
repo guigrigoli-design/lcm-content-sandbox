@@ -106,17 +106,96 @@
       }
     }
   }
+  function inclusionPanel(forms){
+    const entries=[],detail=$("detail");
+    if(!forms?.length)return ()=>[];
+    const toolbar=add(detail,"div","");toolbar.className="catalogs";
+    const area=add(detail,"div","");area.id="inclusions";
+    let seq=0;
+    for(const form of forms)button(toolbar,"Incluir "+form.name,()=>{
+      if(entries.length>=20){$("message").textContent="Inclua até 20 alterações por proposta.";return "message";}
+      const group=add(area,"fieldset","");group.dataset.new=form.section;
+      const legend=add(group,"legend","Nova inclusão · "+form.name);legend.tabIndex=-1;legend.id="entry"+(++seq);
+      const entry={section:form.section,group,controls:[]};entries.push(entry);
+      if(form.section==="ic.students")add(group,"p","O aluno será cadastrado sem domínio.");
+      for(const spec of form.fields){
+        const {key,type,choices}=spec;
+        for(const lang of type==="languages"?["pt","en","es"]:[null]){
+          const label=add(group,"label",(fields[key]||key)+(lang?" · "+lang.toUpperCase():""));
+          const select=type==="select"||type==="domain";
+          const input=add(label,select?"select":["bio","desc"].includes(key)?"textarea":"input","");
+          input.dataset.field=key;input.dataset.language=lang||"";
+          if(lang)input.lang=lang;
+          if(select){
+            input.add(new Option("Selecione",""));
+            if(type==="domain")domains.forEach((s,i)=>input.add(new Option((i+1)+" · "+s,String(i+1))));
+            else for(const s of choices)input.add(new Option(s,s));
+          }else if(type!=="languages")input.type=type;
+          if(key==="year"){
+            if(type==="number"){input.min="1900";input.max="2100";}
+            else input.pattern="[0-9]{4}";
+          }
+          if(key==="lattes")input.placeholder="https://lattes.cnpq.br/0000000000000000";
+          if(key==="day"){input.pattern="0?[1-9]|[12][0-9]|3[01]";input.inputMode="numeric";}
+          if(key==="time")input.placeholder="14:00";
+          if(key==="date"||key==="join_date"){input.min="1900-01-01";input.max="2100-12-31";}
+          if(type!=="checkbox")input.required=true;
+          entry.controls.push({key,type,lang,input});
+        }
+      }
+      button(group,"Descartar esta inclusão",()=>{
+        entries.splice(entries.indexOf(entry),1);group.remove();
+        $("message").textContent="Inclusão removida do formulário. O rascunho continua sem alterações gravadas.";
+      });
+      $("message").textContent="Preencha os campos e salve o rascunho. A inclusão será submetida à revisão com o catálogo.";
+      return legend.id;
+    });
+    return ()=>{
+      const result=[];
+      for(const entry of entries){
+        const record={};
+        for(const {key,type,lang,input} of entry.controls){
+          if(!input.checkValidity()||(type!=="checkbox"&&!input.value.trim())){
+            input.id="missingField";
+            $("message").textContent="Confira o campo "+(fields[key]||key)+(lang?" · "+lang.toUpperCase():"")+".";
+            return null;
+          }
+          if(lang)(record[key]??={})[lang]=input.value.trim();
+          else record[key]=type==="checkbox"?input.checked:["domain","number"].includes(type)?Number(input.value):input.value.trim();
+        }
+        result.push({section:entry.section,input:record});
+      }
+      return result;
+    };
+  }
+  const issues={
+    DUPLICATE:"Registro duplicado. Confira o currículo, título, data ou referência no catálogo.",
+    TRANSFER_REQUIRED:"Vínculo já existente. Confira o fluxo de migração do aluno para pesquisador.",
+    INVALID_DATE:"Confira a data informada.",INVALID_YEAR:"Confira o ano informado.",INVALID_YEAR_TYPE:"Confira o ano informado.",
+    HTTPS_REQUIRED:"Informe uma referência HTTPS válida.",LATTES_HTTPS_16_REQUIRED:"Informe o endereço HTTPS do Lattes com 16 dígitos.",
+    HTTPS_LATTES_REQUIRED:"Confira o endereço HTTPS do Lattes.",PHOTO_NOT_APPROVED:"Selecione uma fotografia autorizada.",
+    IMAGE_NOT_APPROVED:"Selecione uma imagem autorizada."
+  };
   async function edit(cmd){
     const m=await call(cmd);clear();$("title").textContent=m.category+" · Editor trilíngue";
     $("message").textContent="Salvar cria uma versão privada. O envio para revisão exige conferência separada.";
+    const collect=inclusionPanel(m.forms);
     rowsView(m.rows,true,m.path);
-    button($("detail"),"Salvar rascunho",async()=>{
+    const save=button($("detail"),"Salvar rascunho",async()=>{
+      $("missingField")?.removeAttribute("id");
+      const additions=collect();
+      if(!additions)return "missingField";
       try{
-        const saved=await call({action:"save",rows:m.rows,challenge:m.challenge});
+        const saved=await call({action:"save",rows:m.rows,challenge:m.challenge,...(additions.length?{additions}:{})});
+        if(saved.status==="invalid"){
+          m.challenge=saved.challenge;
+          $("message").textContent=issues[saved.reason]||"Confira os campos obrigatórios e o formato dos dados. Nada foi gravado.";
+          return "message";
+        }
         return await show(page,"Rascunho salvo · versão "+saved.version);
       }catch{
         $("message").textContent="Gravação não confirmada. Preserve o texto e consulte a versão atual antes de editar novamente.";
-        $("detail").querySelector("button").disabled=true;return "message";
+        save.disabled=true;return "message";
       }
     });
     button($("detail"),"Voltar sem salvar",()=>show(page));

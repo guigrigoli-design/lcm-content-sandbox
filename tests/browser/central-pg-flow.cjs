@@ -117,9 +117,17 @@ module.exports=async function centralPg(browser,verifyOriginal){
       await manager.selectOption("#role",role);
       assert.equal(await manager.locator("#path option").count(),3);
     }
+    await require("./inclusions-pg-flow.cjs")(a,await open("reviewer",1280));
+    await stop();await boot();
+    a=await open("author");await a.click("#section");
+    await a.locator("#items article").filter({hasText:"Iniciação científica · v1"}).filter({hasText:"Aprovada"}).first().getByText("Conferir").click();
+    await a.locator("#detail").filter({hasText:"Aluno Delta"}).waitFor();
+    const student=a.locator('#detail fieldset[data-section="students"]').filter({hasText:"Aluno Delta"});
+    assert(!(await student.textContent()).includes("Domínio"));
+    console.log("INCLUSION_RECOVERY_OK: eleven additions, eight submissions, IC student without domain");
     console.log("CATALOGS_RECOVERED: all eight decisions after application restart, reviewer-only scope");
     console.log("CENTRAL_PG_RETURN_OK: event returned, corrected draft v2, preserved prior decision");
     assert.deepEqual(errors,[]);
-    console.log("CENTRAL_PG_OK: shared editor, three languages, version 2, three restarts, decision, independent grant, simulation");
+    console.log("CENTRAL_PG_OK: shared editor, three languages, version 2, four restarts, decision, independent grant, simulation");
   }finally{try{await stop();}finally{fs.rmSync(dir,{recursive:true,force:true});}}
 };

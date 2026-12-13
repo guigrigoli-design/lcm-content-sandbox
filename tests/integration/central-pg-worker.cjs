@@ -50,7 +50,7 @@ async function start({dir,identities,first}){
     profiles[role]=createSession({mode,actor:()=>actors[role],role,handler});
   }
   for(const bearer of ["author","reviewer"])
-    register(bearer,createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,readHead,assignment}));
+    register(bearer,createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,readHead,assignment,readSnapshot:config.readSnapshot}));
   register("manager",require("../../tools/admin-center/governance-console-local.cjs").createConsole({
     mode,api:sim.governance,bearer:"manager",manager:actors.manager,
     people:["reviewer","executor","reconciler"].map((k,i)=>({userId:actors[k].userId,label:"Perfil de teste "+(i+1)}))}));
