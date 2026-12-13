@@ -6,7 +6,10 @@
     failed:"Falha registrada",reviewed:"Reconciliação registrada",active:"Vigente",scheduled:"Agendada",
     revoked:"Revogada",expired:"Encerrada"};
   const roles={approve:"Revisor",simulate:"Executor",reconcile:"Reconciliador"};
-  const categories={"data_news.json":"Notícias","data_events.json":"Eventos"};
+  const more={"data_intro.json":"Apresentação institucional","data_domains.json":"Domínios de pesquisa",
+    "data_researchers.json":"Pesquisadores","data_coordinators.json":"Coordenadores","data_emeriti.json":"Pesquisadores eméritos",
+    "data_publications.json":"Publicações científicas","data_theses.json":"Teses e dissertações","data_ic.json":"Iniciação científica"};
+  const categories={"data_news.json":"Notícias","data_events.json":"Eventos",...more};
   const reasons={FAILURE_CONFIRMED:"Falha confirmada",INTERRUPTION_CONFIRMED:"Interrupção confirmada"};
   const stages={reserved:"Operação reservada",before_tree:"Conferência da árvore",after_tree:"Árvore simulada",
     before_commit:"Conferência da versão",after_commit:"Versão simulada",before_ref:"Conferência da branch",
@@ -56,27 +59,48 @@
       if(id===generation)$(focus).focus();
     }
   }
-  const fields={title:"Título",desc:"Descrição",image:"Imagem",id:"Código",active:"Ativo",day:"Dia",month:"Mês",type:"Tipo",time:"Horário",material_link:"Material"};
-  function rowsView(rows,editing){
+  const fields={title:"Título",desc:"Descrição",image:"Imagem",id:"Código",active:"Ativo",day:"Dia",month:"Mês",type:"Tipo",time:"Horário",material_link:"Material",
+    intro:"Apresentação",description:"Descrição",domain_id:"Domínio",name:"Nome",role:"Função",lattes:"Currículo Lattes",photo:"Fotografia",bio:"Biografia",order:"Ordem",
+    authors:"Autores",journal:"Periódico",year:"Ano",link:"Link",downloads:"Downloads",researcher:"Pesquisador",file_link:"Arquivo",date:"Data",join_date:"Data de ingresso"};
+  const domains=["Ciência, Tecnologia e Inovação","Preparo e Emprego","Ambiente Estratégico"];
+  const sections={coords:"Orientadores",docs:"Documentos",students:"Alunos"};
+  function rowsView(rows,editing,path,section){
     const d=$("detail");
-    for(const [i,row] of rows.entries()){
-      const group=add(d,"fieldset","");add(group,"legend","Registro "+(i+1));
+    if(path==="data_ic.json"&&!section){
+      add(d,"p","Os alunos permanecem sem domínio até a migração para pesquisadores.");
+      for(const [key,title] of Object.entries(sections)){
+        add(d,"h3",title);rowsView(rows[key],editing,path,key);
+      }
+      return;
+    }
+    const intro=path==="data_intro.json";
+    const entries=intro?[{intro:rows}]:rows;
+    for(const [i,row] of entries.entries()){
+      const group=add(d,"fieldset","");group.dataset.section=section||path;
+      add(group,"legend",intro?"Texto institucional":row.name||row.title?.pt||"Registro "+(i+1));
       for(const [key,value] of Object.entries(row)){
         const langs=value&&typeof value==="object"?["pt","en","es"]:[null];
         for(const lang of langs){
           const v=lang?value[lang]:value,title=(fields[key]||key)+(lang?" · "+lang.toUpperCase():"");
-          if(!editing||key==="id"){
-            add(group,"b",title);add(group,"p",typeof v==="boolean"?(v?"Sim":"Não"):String(v));continue;
+          const shown=intro?v.replace(/<br\s*\/?>/gi,"\n"):v;
+          if(!editing||["id","order","downloads"].includes(key)||(key==="title"&&path==="data_domains.json")){
+            add(group,"b",title);
+            add(group,"p",key==="domain_id"?domains[v-1]:typeof v==="boolean"?(v?"Sim":"Não"):String(shown));continue;
           }
           const label=add(group,"label",title);
-          const input=add(label,key==="desc"?"textarea":"input","");
+          const tag=key==="domain_id"?"select":["desc","description","bio","intro"].includes(key)?"textarea":"input";
+          const input=add(label,tag,"");
+          if(tag==="select")domains.forEach((name,j)=>input.add(new Option((j+1)+" · "+name,String(j+1))));
           input.dataset.field=key;input.dataset.language=lang||"";
           if(lang)input.lang=lang;
           if(typeof v==="boolean"){input.type="checkbox";input.checked=v;}
-          else input.value=v;
+          else{
+            if(typeof v==="number"&&tag==="input")input.type="number";
+            input.value=shown;
+          }
           input.oninput=()=>{
-            const next=typeof v==="boolean"?input.checked:input.value;
-            if(lang)value[lang]=next;else row[key]=next;
+            const next=typeof v==="boolean"?input.checked:typeof v==="number"?Number(input.value):input.value;
+            if(lang)value[lang]=intro?next.replace(/\n/g,"<br>"):next;else row[key]=next;
           };
         }
       }
@@ -85,7 +109,7 @@
   async function edit(cmd){
     const m=await call(cmd);clear();$("title").textContent=m.category+" · Editor trilíngue";
     $("message").textContent="Salvar cria uma versão privada. O envio para revisão exige conferência separada.";
-    rowsView(m.rows,true);
+    rowsView(m.rows,true,m.path);
     button($("detail"),"Salvar rascunho",async()=>{
       try{
         const saved=await call({action:"save",rows:m.rows,challenge:m.challenge});
@@ -115,6 +139,8 @@
       return;
     }
     if(m.editor){
+      const chooser=add($("items"),"div","");chooser.className="catalogs";
+      for(const [path,title] of Object.entries(more))button(chooser,title,()=>edit({action:"edit",path}));
       button($("items"),"Novo rascunho de notícias",()=>edit({action:"edit",path:"data_news.json"}));
       button($("items"),"Novo rascunho de eventos",()=>edit({action:"edit",path:"data_events.json"}));
     }
@@ -137,7 +163,7 @@
       }else button(a,"Conferir",()=>inspect({action:"inspect",ticket:item.ticket}));
     }
     if(page==="management"){
-      $("assign").hidden=false;$("person").add(new Option("Selecione",""));
+      $("role").onchange();$("assign").hidden=false;$("person").add(new Option("Selecione",""));
       for(const p of m.people)$("person").add(new Option(p.label,p.ticket));
     }
   }
@@ -146,7 +172,7 @@
     if(m.conflict)return show(page,"Conflito de vigência. Confira a função e o período na categoria.");
     clear();const d=$("detail");$("title").textContent=label(m);
     if(m.role)add(d,"p",period(m));
-    if(m.rows)rowsView(m.rows,false);
+    if(m.rows)rowsView(m.rows,false,m.path);
     if(m.content){
       for(const lang of ["pt","en","es"]){
         add(d,"h3",lang.toUpperCase()+" · "+m.content.title[lang]);add(d,"p",m.content.desc[lang]);
@@ -193,6 +219,14 @@
     }
     button(d,"Voltar",()=>show(page));
   }
+  $("role").onchange=()=>{
+    const select=$("path"),old=select.value;
+    select.replaceChildren(new Option("Selecione",""));
+    for(const [path,title] of Object.entries(categories)){
+      if(!Object.hasOwn(more,path)||$("role").value==="approve")select.add(new Option(title,path));
+    }
+    select.value=old;
+  };
   $("assign").onsubmit=e=>{
     e.preventDefault();
     const when=id=>$(id).value?Date.parse($(id).value+"Z"):null;

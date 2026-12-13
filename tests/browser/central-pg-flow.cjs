@@ -102,6 +102,7 @@ module.exports=async function centralPg(browser,verifyOriginal){
     await a.click("#history");
     await a.locator("article").filter({hasText:"Devolvida para ajustes"}).filter({hasText:"2027"}).waitFor();
     await e.click("#home");await count.filter({hasText:/^0$/}).waitFor();
+    await require("./catalogs-pg-flow.cjs")(a,reviewer,e);
     console.log("CENTRAL_PG_RETURN_OK: event returned, corrected draft v2, preserved prior decision");
     assert.deepEqual(errors,[]);
     console.log("CENTRAL_PG_OK: shared editor, three languages, version 2, two restarts, decision, independent grant, simulation");

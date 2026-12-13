@@ -10,6 +10,8 @@ const {harness}=require("../fixtures/editorial-simulation.cjs");
 const {serveCentral}=require("../../tools/admin-center/serve-executor-local.cjs");
 const {createSession}=require("../../tools/admin-center/central-console-local.cjs");
 const {createEditorial}=require("../../tools/admin-center/central-editorial-local.cjs");
+const {catalogs}=require("../../tools/content-review/editorial-catalogs.cjs");
+const {PATHS}=require("../../tools/content-review/expanded-gate.cjs");
 const fixture=require("../../tools/admin-center/fixtures.js");
 const plan=require("../../tools/content-review/institutional-read-plan.json");
 const pools=createLocalPools({Pool:require("pg").Pool,host:"127.0.0.1",port:5432,database:"lcm_local_ci",
@@ -22,6 +24,13 @@ async function start({dir,identities,first}){
   for(const role of ["executor","manager","reconciler"])actors[role].userId=identities[role];
   sim=f.open();
   if(first)for(const path of ["data_news.json","data_events.json"])await f.appoint(sim,path);
+  if(first){
+    const starts=Date.now();
+    for(const [path,[bucket]] of Object.entries(catalogs)){
+      if(PATHS[path]!==bucket)throw Error("INVALID_BASELINE");
+      await sim.governance.appoint({bearer:"manager",subjectId:actors.reviewer.userId,role:"approve",path,starts,ends:starts+300000});
+    }
+  }
   const mode="local-test",readHead=async()=>f.head;
   const config={mode,verifySession:async key=>actors[key],readHead,query:pools.writerQuery,
     readSnapshot:async()=>({kind:"institutional-local-migrated-snapshot-v1",repository:plan.repository,
@@ -30,7 +39,7 @@ async function start({dir,identities,first}){
   const lifecycle=require("../../tools/content-review/draft-lifecycle.cjs").createDraftLifecycle({...config,kind:"editorial"});
   const queue=require("../../tools/content-review/review-queue.cjs").createReviewQueue(config);
   const decisions=require("../../tools/content-review/review-decisions.cjs").createReviewDecisions(config);
-  const baseline=file=>file==="data_news.json"?fixture.data.news:fixture.data.events;
+  const baseline=file=>fixture.data[PATHS[file]];
   const assignment=async path=>{
     const rows=await sim.governance.audit({bearer:"manager"},actors.manager),now=Date.now();
     const subject=createHash("sha256").update(JSON.stringify(actors.reviewer.userId)).digest("hex");

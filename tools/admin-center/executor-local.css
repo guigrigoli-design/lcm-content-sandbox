@@ -59,3 +59,7 @@ ol{padding-left:24px}
 #central legend{font-weight:700}
 #central fieldset input:not([type=checkbox]),#central textarea{display:block;width:100%;max-width:100%;font:inherit;line-height:1.45;padding:10px;margin-top:4px;border:1px solid #728577;border-radius:6px}
 #central textarea{min-height:6em;resize:vertical}
+#central .catalogs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:6px;margin-bottom:12px}
+#central fieldset select{display:block;width:100%;max-width:100%;font:inherit;padding:9px;border:1px solid #728577;background:white;border-radius:6px;color:inherit}
+#central fieldset legend{max-width:95%;white-space:normal}
+#central textarea[data-field=intro]{min-height:10em}

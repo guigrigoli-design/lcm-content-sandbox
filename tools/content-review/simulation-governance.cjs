@@ -3,6 +3,7 @@ const {createHash,randomUUID}=require("node:crypto");
 const hash=x=>createHash("sha256").update(JSON.stringify(x)).digest("hex");
 const uuid=x=>typeof x==="string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(x);
 const validDigest=x=>typeof x==="string" && /^[a-f0-9]{64}$/.test(x);
+const {allowed}=require("./editorial-catalogs.cjs");
 const paths=["data_news.json","data_events.json"];
 const roles=["approve","simulate","reconcile"];
 const fail=code=>{throw Error(code);};
@@ -88,7 +89,7 @@ function createGovernance(db,{verifySession,authorizeGovernance,readProposal,clo
     return actor.userId;
   }
   async function appoint({bearer,subjectId,role,path,starts,ends},expected) {
-    if (!uuid(subjectId) || !roles.includes(role) || !paths.includes(path) ||
+    if (!uuid(subjectId) || !roles.includes(role) || !allowed(path,role) ||
         !Number.isSafeInteger(starts) || !Number.isSafeInteger(ends) || starts<0 || starts>=ends)
       fail("INVALID_REQUEST");
     const issuer=await permit(bearer,{action:"appoint",subjectId,role,path,starts,ends},expected);
