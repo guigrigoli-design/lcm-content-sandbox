@@ -62,12 +62,19 @@ function createAdmissionSimulation(config,directory){
     if(!same(initial,reviewer)||!same(initial,await session(bearer)))fail("FORBIDDEN");
     return plan;
   }
-  async function access({id,bearer,digest},action){
+  async function access({id,bearer,digest},action,commit=false){
     const actor=await session(bearer),{plan,candidate,author,reviewer}=await read(id);
     if(digest!==plan.digest||[author,reviewer].some(x=>x.userId===actor.userId||x.sessionId===actor.sessionId))fail("FORBIDDEN");
     const request={action,...actor,id,digest,decisionId:plan.decisionId,baseSha:plan.baseSha,paths:files};
     if(await authorize(Object.freeze(request))!==true||!same(actor,await session(bearer))||
        await readHead()!==plan.baseSha||!same(plan.grants,await appointments()))fail("FORBIDDEN");
+    if(commit){
+      // Re-read after the authorization round trip before entering the local transaction.
+      const fresh=await read(id);
+      if(!same(plan,fresh.plan)||!same(author,fresh.author)||!same(reviewer,fresh.reviewer)||
+        await authorize(request)!==true||!same(actor,await session(bearer))||
+        await readHead()!==plan.baseSha)fail("CHANGED_CONTEXT");
+    }
     const result=journal.inspect(plan);
     if(action==="reconcileAdmission"&&(!result.outcome||result.executor===hash(actor.userId)))fail("FORBIDDEN");
     if(action==="simulateAdmission"&&result.executor&&result.executor!==hash(actor.userId))fail("FORBIDDEN");
@@ -82,13 +89,13 @@ function createAdmissionSimulation(config,directory){
       ...(review?{reason}:{student,admittedResearcher,counts:candidate.counts})};
   }
   async function simulate(input,proof){
-    const {actor,plan,candidate,result,proof:current}=await access(input,"simulateAdmission");
+    const {actor,plan,candidate,result,proof:current}=await access(input,"simulateAdmission",true);
     if(current!==proof||result.status!=="missing")fail("STALE_OR_REPLAYED");
     const done=journal.apply(plan,actor.userId,candidate.proposedFiles);
     return {kind:"simulation-only",status:done.status,files:done.files,published:false};
   }
   async function reconcile(input,proof,reason){
-    const {actor,plan,result,proof:current}=await access(input,"reconcileAdmission");
+    const {actor,plan,result,proof:current}=await access(input,"reconcileAdmission",true);
     if(current!==proof||result.reason!==reason)fail("REVIEW_BLOCKED");
     const done=journal.reconcile(plan,actor.userId,result.snapshot,reason);
     return {status:done.status,files:done.files,published:false};

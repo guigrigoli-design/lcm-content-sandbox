@@ -15,6 +15,9 @@ function openJournal(directory){
   const existing=lstatSync(file,{throwIfNoEntry:false});
   if(!dir.isDirectory()||(process.platform!=="win32"&&(dir.uid!==process.getuid()||(dir.mode&0o077)))||
     (existing&&(!existing.isFile()||existing.nlink!==1)))fail("LOCAL_ONLY");
+  const activity=join(directory,"admission-activity.sqlite");
+  const marker=lstatSync(activity,{throwIfNoEntry:false});
+  if(marker&&(!marker.isFile()||marker.nlink!==1))fail("LOCAL_ONLY");
   const db=new DatabaseSync(file);
   try{
     db.exec(`
@@ -58,12 +61,25 @@ function openJournal(directory){
     if(row.base!==baseSha||rows.length!==(complete?2:0)||
        rows.some((x,i)=>x.path!==files[i]||x.fingerprint!==prints[i])||
        (row.state==="reserved")!==(row.finished===null))fail("INCONSISTENT_PAIR");
+    // Do not classify a live reservation as interrupted between the two commits.
+    // A separate connection cannot acquire this lock while the owner is active.
+    if(row.state==="reserved"&&!review){
+      const probe=new DatabaseSync(activity);
+      try{probe.exec("BEGIN IMMEDIATE");}catch{fail("BUSY");}finally{probe.close();}
+    }
     const outcome=row.state==="reserved"?"interrupted":row.state;
     const snapshot=hash([row,rows]),reason=reasons[outcome];
     if(review&&(review.snapshot!==snapshot||review.reason!==reason||review.actor===row.executor))fail("INVALID_CHECK");
     return {status:review?"reviewed":outcome,outcome,snapshot,reason,files:rows.length,executor:row.executor};
   }
   function apply(plan,userId,proposed){
+    const lock=new DatabaseSync(activity);
+    try{
+      lock.exec("PRAGMA busy_timeout=3000; BEGIN IMMEDIATE");
+      return applyLocked(plan,userId,proposed);
+    }finally{lock.close();}
+  }
+  function applyLocked(plan,userId,proposed){
     const {digest,baseSha,prints}=plan;
     // A reservation consumes this entire base, including after failure or process exit.
     transaction(()=>{
