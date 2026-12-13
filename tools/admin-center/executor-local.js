@@ -10,12 +10,20 @@
  function summarize(){
    const items=Array.from($("queue").children);
    const count=(...states)=>items.filter(b=>states.includes(b.dataset.status)).length;
-   $("summary").textContent=items.length?items.length+" na fila · "+count("completed")+" concluída(s) · "+
-     count("failed","interrupted")+" para reconciliar · "+count("reviewed")+" reconciliada(s) · "+count("blocked")+" indisponível(is)":"";
+   const groups=[["missing","aguardando conferência"],["active","em andamento"],
+     ["completed","concluída","concluídas"],["failed","com falha"],["interrupted","interrompida","interrompidas"],
+     ["reviewed","reconciliada","reconciliadas"],["blocked","indisponível","indisponíveis"]];
+   const parts=groups.map(([state,singular,plural])=>{
+     const n=count(state);
+     return n?n+" "+(n===1?singular:plural||singular):"";
+   }).filter(Boolean);
+   const unknown=items.length-count(...groups.map(g=>g[0]));
+   if(unknown)parts.push(unknown+" para conferência manual");
+   $("summary").textContent=items.length?[items.length+" na fila",...parts].join(" · "):"";
  }
  function update(b,m,n){
    b.dataset.status=m.status;
-   b.querySelector("small").textContent=(names[m.status]||"Indisponível")+(n?" · "+n+" etapa(s)":"")+
+   b.querySelector("small").textContent=(names[m.status]||"Indisponível")+(n?" · "+n+(n===1?" etapa":" etapas"):"")+
      (reasons[m.reason]?" · "+reasons[m.reason]:"");
  }
  let expiry,token="",busy=false,selected=null,epoch=0;
