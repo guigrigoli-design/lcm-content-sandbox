@@ -99,6 +99,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/draft-storage.sql
           psql -v ON_ERROR_STOP=1 -f tools/content-review/admission-draft-storage-candidate.sql
           psql -v ON_ERROR_STOP=1 -f tests/admission-draft-storage.sql
+          psql -v ON_ERROR_STOP=1 -f tests/draft-lifecycle.sql
       - name: Verify concurrent revocation and reservation
         run: bash tests/transactional-revocation-race.sh
       - name: Repeat concurrent reservation tests

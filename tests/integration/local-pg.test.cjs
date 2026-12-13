@@ -67,6 +67,24 @@ test("real PostgreSQL driver: privileges, durable journal, timeout and integrate
   const recovered=await invokeAdmission("load",{id:aid});assert.equal(recovered.version,2);assert.equal(recovered.admissionEffective,false);assert.equal(recovered.proposal.proposedFiles["data_ic.json"].students.length,fixture.data.ic.students.length-1);assert.equal(recovered.proposal.proposedFiles["data_researchers.json"].length,fixture.data.researchers.length+1);assert.equal((await invokeAdmission("list",{})).drafts[0].version,2);
   assert.equal((await ah(req("/api/admin/admission/submit",{},input.bearer))).status,404);assert.equal((await ah(req("/api/admin/admission/drafts/list",{},token("aal1")))).status,403);
   await assert.rejects(pools.readerQuery("select lcm_admission_drafts.list($1::uuid,$2::uuid)",[user,session]),/UNCONFIRMED/);
+  const {createDraftLifecycle}=require("../../tools/content-review/draft-lifecycle.cjs"),{createLifecycleHandler}=require("../../tools/content-review/draft-lifecycle-http-local.cjs");
+  for(const [kind,svc,id,latest,ordinary] of [["editorial",drafts,draftId,3,invokeDraft],["admission",adm,aid,2,invokeAdmission]]){
+   const lifecycle=createDraftLifecycle({mode:"local-test",kind,verifySession:async t=>t===input.bearer?auth({userId:user,sessionId:session}):null,readHead:async()=>baseSha,query:pools.writerQuery});
+   const h=createLifecycleHandler({kind,origin,drafts:svc,lifecycle}),prefix=kind==="admission"?"/api/admin/admission/drafts/":"/api/admin/drafts/";
+   const call=async(op,body)=>{const r=await h(req(prefix+op,body,input.bearer));assert.equal(r.status,200);return (await r.json()).data;};
+   const archive=(archived,expectedRevision,expectedVersion=latest)=>call("archive",{raw:JSON.stringify({id,archived,expectedRevision,expectedVersion})});
+   const initial=await call("catalog",{});assert.equal(initial.drafts[0].archived,false);assert.equal(initial.drafts[0].lifecycleRevision,0);
+   const history=await call("history",{id});assert.equal(history.versions.length,latest);assert.deepEqual(history.events,[]);assert(history.versions.every(x=>!Object.hasOwn(x,"content")));
+   const historical=await call("inspect",{raw:JSON.stringify({id,version:1})});assert.equal(historical.version,1);assert.equal(historical.readOnly,true);if(kind==="admission")assert.equal(historical.proposal.history.admittedResearcher.domain_id,2);else assert.equal(historical.content,input.content);
+   assert.equal((await archive(true,0,latest-1)).status,"conflict");
+   const race=await Promise.all([archive(true,0),archive(true,0)]);assert.deepEqual(race.map(x=>x.status).sort(),["changed","conflict"]);
+   assert.equal((await ordinary("list",{})).drafts.length,0);assert.equal((await ordinary("load",{id})).status,"not_found");
+   const blocked=kind==="admission"?await svc.save({...admissionInput,bearer:input.bearer,expectedVersion:latest}):await svc.save({...input,expectedVersion:latest});assert.equal(blocked.status,"archived");
+   assert.equal((await call("catalog",{})).drafts[0].archived,true);assert.equal((await call("inspect",{raw:JSON.stringify({id,version:1})})).status,"found");
+   assert.equal((await archive(false,1)).status,"changed");assert.equal((await archive(true,0)).status,"conflict");assert.equal((await archive(false,2)).status,"unchanged");
+   const final=await call("history",{id});assert.equal(final.versions.length,latest);assert.equal(final.lifecycleRevision,2);assert.deepEqual(final.events.map(x=>x.archived),[false,true]);assert.equal((await ordinary("load",{id})).version,latest);
+   assert.equal((await h(req(prefix+"catalog",{},token("aal1")))).status,403);assert.equal((await h(req(prefix+"delete",{id},input.bearer))).status,404);assert.equal((await h(req(prefix+"archive",{raw:JSON.stringify({id,archived:true,expectedRevision:2,expectedVersion:latest,actorId:user})},input.bearer))).status,400);
+  }
   let calls=0;
   runtime=await createLocalRuntime({database:db,origin,clock,httpLimits:{bodyTimeoutMs:1000,maxConcurrent:2},
    authFixture:async()=>new Response(JSON.stringify({id:user,is_anonymous:false})),
