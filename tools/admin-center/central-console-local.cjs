@@ -8,8 +8,9 @@ const modules=new Map([
   ["manager",["management","Gestão de responsáveis","Gestor",["appoint","revoke","confirm"]]]
 ]);
 const deny=()=>{throw Error("CENTRAL_BLOCKED");};
-function createSession({mode,role,actor,handler}){
+function createSession({mode,role,actor,handler,admission}){
   if(mode!=="local-test"||!modules.has(role)||typeof handler!=="function")deny();
+  if(admission&&!["author","reviewer"].includes(role))deny();
   const initial=verifyActor(actor()),[section,title,profile,actions]=modules.get(role);
   function check(){
     const current=verifyActor(actor());
@@ -21,11 +22,18 @@ function createSession({mode,role,actor,handler}){
     busy=true;
     try{
       if(cmd.action==="logout"&&Object.keys(cmd).length===1){
-        closed=true;await handler({action:"logout"});return {closed:true};
+        closed=true;admission?.clear();await handler({action:"logout"});return {closed:true};
       }
       check();
       const {page,...body}=cmd;
       const overview=page==="home",history=page==="history";
+      const meta={section,title,profile,...(admission?{admission:true}:{})};
+      if(page==="admission"&&admission){
+        if(body.action!=="list"&&!actions.includes(body.action))deny();
+        const data=await admission.handle(body);
+        check();return {...meta,...data};
+      }
+      admission?.clear();
       if(!overview&&!history&&page!==section)deny();
       if(body.action==="list"&&Object.keys(body).length===1){
         const {items,people,editor}=await handler(body);
@@ -36,7 +44,13 @@ function createSession({mode,role,actor,handler}){
           ["interrupted","failed"].includes(x.status);
         const work=visible.filter(pending);
         const past=visible.filter(x=>role==="manager"||!["draft","pending","missing"].includes(x.status));
-        const result={section,title,profile,total:visible.length,work:work.length,history:past.length};
+        if(admission&&(overview||history)){
+          const {items}=await admission.handle({action:"list"});
+          admission.clear();check();
+          past.push(...items.filter(x=>!["draft","pending"].includes(x.status)));
+          meta.migrations=items.filter(pending).length;
+        }
+        const result={...meta,total:visible.length,work:work.length,history:past.length};
         if(overview)return result;
         if(history)return {...result,items:past.map(({ticket,...item})=>item)};
         return {...result,editor:role==="author"&&editor===true,items:["author","manager"].includes(role)?visible:work,...(people?{people}:{})};

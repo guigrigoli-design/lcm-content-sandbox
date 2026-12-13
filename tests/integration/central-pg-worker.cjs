@@ -46,11 +46,16 @@ async function start({dir,identities,first}){
     return rows.find(a=>a.path===path&&a.role==="approve"&&a.subject===subject&&a.starts<=now&&now<a.ends&&a.revoked===null)?.id;
   };
   const profiles={};
-  function register(role,handler){
-    profiles[role]=createSession({mode,actor:()=>actors[role],role,handler});
+  function register(role,handler,admission){
+    profiles[role]=createSession({mode,actor:()=>actors[role],role,handler,admission});
   }
-  for(const bearer of ["author","reviewer"])
-    register(bearer,createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,readHead,assignment,readSnapshot:config.readSnapshot}));
+  const admissions=require("../../tools/content-review/admission-draft-service.cjs").createAdmissionDraftService(config);
+  const admissionLife=require("../../tools/content-review/draft-lifecycle.cjs").createDraftLifecycle({...config,kind:"admission"});
+  for(const bearer of ["author","reviewer"]){
+    const common={mode,bearer,queue,decisions,readHead,assignment,readSnapshot:config.readSnapshot};
+    register(bearer,createEditorial({...common,drafts,lifecycle,baseline}),
+      require("../../tools/admin-center/central-admission-local.cjs").createAdmission({...common,drafts:admissions,lifecycle:admissionLife}));
+  }
   register("manager",require("../../tools/admin-center/governance-console-local.cjs").createConsole({
     mode,api:sim.governance,bearer:"manager",manager:actors.manager,
     people:["reviewer","executor","reconciler"].map((k,i)=>({userId:actors[k].userId,label:"Perfil de teste "+(i+1)}))}));

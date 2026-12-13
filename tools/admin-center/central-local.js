@@ -64,8 +64,7 @@
     authors:"Autores",journal:"Periódico",year:"Ano",link:"Link",downloads:"Downloads",researcher:"Pesquisador",file_link:"Arquivo",date:"Data",join_date:"Data de ingresso"};
   const domains=["Ciência, Tecnologia e Inovação","Preparo e Emprego","Ambiente Estratégico"];
   const sections={coords:"Orientadores",docs:"Documentos",students:"Alunos"};
-  function rowsView(rows,editing,path,section){
-    const d=$("detail");
+  function rowsView(rows,editing,path,section,d=$("detail")){
     if(path==="data_ic.json"&&!section){
       add(d,"p","Os alunos permanecem sem domínio até a migração para pesquisadores.");
       for(const [key,title] of Object.entries(sections)){
@@ -201,6 +200,64 @@
     });
     button($("detail"),"Voltar sem salvar",()=>show(page));
   }
+  async function admissionForm(ticket){
+    const m=await call({action:"edit",ticket});
+    clear();$("title").textContent="Migração de aluno para pesquisador";
+    $("message").textContent="A ficha de aluno permanece sem domínio. Escolha o domínio e a função do futuro pesquisador.";
+    const d=$("detail");
+    const group=add(d,"fieldset","");add(group,"legend","Novo vínculo de "+m.student.name);
+    add(group,"p","Currículo Lattes · "+m.student.lattes);
+    function field(title,id,options,value){
+      const label=add(group,"label",title);
+      const el=add(label,options?"select":"input","");el.id=id;el.required=true;
+      if(options){
+        el.add(new Option("Selecione",""));
+        for(const [key,text] of options)el.add(new Option(text,key));
+      }else el.maxLength=300;
+      el.value=value||"";return el;
+    }
+    const domain=field("Domínio","domain",domains.map((s,i)=>[String(i+1),(i+1)+" · "+s]),m.domain_id);
+    const roles=["pt","en","es"].map(lang=>{
+      const el=field("Função · "+lang.toUpperCase(),"role-"+lang,null,m.role?.[lang]);el.lang=lang;return el;
+    });
+    const photo=field("Fotografia autorizada","portrait",m.photos.map(s=>[s,s]),m.photo);
+    const save=button(d,"Salvar proposta de migração",async()=>{
+      for(const el of [domain,...roles,photo]){
+        if(!el.value.trim()){
+          $("message").textContent="Preencha o campo "+el.parentElement.firstChild.textContent+".";
+          return el.id;
+        }
+      }
+      const role=Object.fromEntries(roles.map(el=>[el.lang,el.value.trim()]));
+      try{
+        const v=await call({action:"save",ticket,challenge:m.challenge,role,photo:photo.value,domain_id:Number(domain.value)});
+        if(v.status==="invalid"){
+          m.challenge=v.challenge;
+          $("message").textContent=v.reason==="DUPLICATE_IDENTITY"?"Nome ou Lattes duplicado. Confira os dois cadastros.":"Confira a função e a fotografia.";
+          return "message";
+        }
+        return await show(page,"Rascunho de migração salvo · versão "+v.version);
+      }catch{
+        save.disabled=true;$("message").textContent="Gravação não confirmada. Atualize as propostas antes de tentar novamente.";
+        return "message";
+      }
+    });
+    button(d,"Voltar sem salvar",()=>show(page));
+    add(d,"h3","Ficha original de iniciação científica");
+    rowsView([m.student],false,"data_ic.json","students");
+    return "domain";
+  }
+  function migrationView(m){
+    const d=$("detail"),c=m.counts;
+    add(d,"p","Proposta única para os dois catálogos. A aprovação não altera o site.");
+    const columns=add(d,"div","");columns.className="pair";
+    const before=add(columns,"div",""),after=add(columns,"div","");
+    add(before,"h3","Saída da iniciação científica · de "+c.studentsBefore+" para "+c.studentsAfter);
+    add(before,"p","A ficha original fica preservada no histórico da proposta.");
+    rowsView([m.student],false,"data_ic.json","students",before);
+    add(after,"h3","Entrada em pesquisadores · de "+c.researchersBefore+" para "+c.researchersAfter);
+    rowsView([m.admittedResearcher],false,"data_researchers.json",null,after);
+  }
   async function show(target,note){
     clear();page=target;
     const m=await call({action:"list"});
@@ -212,11 +269,25 @@
     }
     $("message").textContent=note||"Dados desta sessão de teste. Atualize para consultar alterações de outros perfis.";
     $("title").textContent=page==="home"?"Painel geral":page==="history"?"Histórico administrativo":m.title;
+    const migrationTitle=section==="mine"?"Migração de alunos":"Revisar migrações";
     if(page==="home"){
       for(const [text,n,dest] of [[section==="management"?"Designações vigentes ou agendadas":section==="mine"?"Rascunhos e ajustes":m.title,m.work,section],["Registros no histórico",m.history,"history"]]){
         const b=button($("cards"),text,()=>show(dest));add(b,"strong",String(n));
       }
+      if(m.admission){
+        const b=button($("cards"),migrationTitle,()=>show("admission"));b.id="migrations";
+        add(b,"strong",String(m.migrations));
+      }
       return;
+    }
+    if(m.admission&&page===section)button($("items"),migrationTitle,()=>show("admission"));
+    if(page==="admission"){
+      $("title").textContent=migrationTitle;
+      if(section==="mine"){
+        add($("items"),"p","Selecione um aluno sem proposta ativa ou confira as versões abaixo.");
+        for(const x of m.candidates)button($("items"),"Migrar "+x.name,()=>admissionForm(x.ticket));
+      }else m.items=m.items.filter(x=>x.status==="pending");
+      if(!m.items.length)add($("items"),"p","Nenhuma proposta disponível.");
     }
     if(m.editor){
       const chooser=add($("items"),"div","");chooser.className="catalogs";
@@ -224,7 +295,7 @@
       button($("items"),"Novo rascunho de notícias",()=>edit({action:"edit",path:"data_news.json"}));
       button($("items"),"Novo rascunho de eventos",()=>edit({action:"edit",path:"data_events.json"}));
     }
-    if(!m.items.length)add($("items"),"p","Nenhum registro disponível.");
+    if(page!=="admission"&&!m.items.length)add($("items"),"p","Nenhum registro disponível.");
     for(const item of m.items){
       const a=add($("items"),"article","");
       add(a,"h3",label(item));add(a,"p",names[item.status]||"Indisponível");
@@ -237,7 +308,7 @@
       if(item.steps)add(a,"p","Etapas registradas · "+item.steps);
       if(item.reason)add(a,"p",reasons[item.reason]);
       if(page==="history")continue;
-      if(item.editable)button(a,"Editar versão",()=>edit({action:"edit",ticket:item.ticket}));
+      if(item.editable)button(a,"Editar versão",()=>page==="admission"?admissionForm(item.ticket):edit({action:"edit",ticket:item.ticket}));
       if(item.role){
         if(["active","scheduled"].includes(item.status))button(a,"Conferir revogação",()=>inspect({action:"revoke",ticket:item.ticket}));
       }else button(a,"Conferir",()=>inspect({action:"inspect",ticket:item.ticket}));
@@ -253,6 +324,7 @@
     clear();const d=$("detail");$("title").textContent=label(m);
     if(m.role)add(d,"p",period(m));
     if(m.caption)add(d,"p",m.caption);
+    if(m.admittedResearcher)migrationView(m);
     if(m.rows)rowsView(m.rows,false,m.path);
     if(m.content){
       for(const lang of ["pt","en","es"]){
@@ -285,8 +357,8 @@
         });b.disabled=true;choices.push(b);
       }
       const base={ticket:m.ticket,confirm:true};
-      if(page==="mine")option("Enviar para revisão",{...base,action:"submit"});
-      if(page==="review"){
+      if(page==="mine"||(page==="admission"&&section==="mine"))option("Enviar para revisão",{...base,action:"submit"});
+      if(page==="review"||(page==="admission"&&section==="review")){
         option("Aprovar conteúdo conferido",{...base,action:"decide",reason:"verified_content"});
         option("Devolver para ajustes",{...base,action:"decide",reason:"changes_required"});
       }
