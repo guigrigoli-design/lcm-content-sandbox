@@ -31,7 +31,7 @@ async function serveExecutor(config) {
       if(closed || Date.now()>=expires)return send(403,{});
       const result=await dispatch(cmd);
       if(result.closed)closed=true;
-      send(200,result);
+      send(200,{...result,expiresIn:Math.max(0,expires-Date.now())});
     } catch {send(409,{blocked:true});}
   });
   server.requestTimeout=10000;

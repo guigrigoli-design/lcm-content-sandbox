@@ -6,7 +6,7 @@
  const steps={reserved:"Operação reservada",before_tree:"Conferência da árvore",after_tree:"Árvore simulada",
    before_commit:"Conferência da versão",after_commit:"Versão simulada",before_ref:"Conferência da branch",after_ref:"Branch simulada",
    before_pr:"Conferência da proposta de alteração",after_pr:"Proposta de alteração simulada",completed:"Simulação concluída"};
- let token="",busy=false,selected=null,epoch=0;
+ let expiry,token="",busy=false,selected=null,epoch=0;
  function clear(){
    selected=null;$("actions").hidden=true;$("agree").checked=false;$("simulate").disabled=true;
    $("historyTitle").hidden=true;$("title").textContent="Selecione uma proposta";
@@ -14,7 +14,7 @@
    for(const b of $("queue").children)b.removeAttribute("aria-current");
  }
  function reset(){
-   epoch++;token="";clear();$("queue").replaceChildren();$("key").value="";
+   clearTimeout(expiry);epoch++;token="";clear();$("queue").replaceChildren();$("key").value="";
    $("workspace").hidden=$("logout").hidden=true;$("access").hidden=false;$("message").textContent="Sessão encerrada.";
  }
  async function call(command){
@@ -24,6 +24,7 @@
      body:JSON.stringify(command),signal:AbortSignal.timeout(15000)});
    const result=await response.json();
    if(id!==epoch||!response.ok)throw Error("BLOCKED");
+   clearTimeout(expiry);expiry=setTimeout(reset,result.expiresIn);
    return result;
  }
  async function run(fn){

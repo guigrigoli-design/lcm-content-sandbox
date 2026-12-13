@@ -47,9 +47,12 @@ module.exports=async function executorFlow(browser,config,expected,permission) {
     assert(await $("actions").isHidden());
     permission(true);
     await $("refresh").click();await item.click();
-    await $("agree").focus();await $("agree").press("Space");
+    await $("agree").waitFor();
+    await $("agree").focus();await page.keyboard.press("Space");
+    await page.locator("#simulate:enabled").waitFor();
+    await $("simulate").focus();
     page.once("dialog",d=>d.accept());
-    await $("simulate").press("Enter");
+    await page.keyboard.press("Enter");
     await page.getByText(/Repetição bloqueada/).waitFor();
     assert.equal(await page.locator("#history li").count(),10);
     assert(await $("simulate").isHidden());
