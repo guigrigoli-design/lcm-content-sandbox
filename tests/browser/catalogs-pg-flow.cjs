@@ -61,4 +61,5 @@ module.exports=async function catalogs(a,r,e){
   for(const [name] of categories)await a.locator("#items article").filter({hasText:name+" · v"}).filter({hasText:"Aprovada"}).first().waitFor();
   await e.click("#refresh");await e.locator("#cards strong").first().filter({hasText:/^0$/}).waitFor();
   console.log("CATALOGS_PG_OK: eight new catalog types, three domains, independent IC, no execution");
+  return categories.map(([name])=>name);
 };

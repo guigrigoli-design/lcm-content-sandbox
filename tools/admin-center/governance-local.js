@@ -2,7 +2,10 @@
 (()=>{
   const $=id=>document.getElementById(id);
   const roles={approve:"Revisor",simulate:"Executor",reconcile:"Reconciliador"};
-  const categories={"data_news.json":"Notícias","data_events.json":"Eventos"};
+  const more={"data_intro.json":"Apresentação institucional","data_domains.json":"Domínios de pesquisa",
+    "data_researchers.json":"Pesquisadores","data_coordinators.json":"Coordenadores","data_emeriti.json":"Pesquisadores eméritos",
+    "data_publications.json":"Publicações científicas","data_theses.json":"Teses e dissertações","data_ic.json":"Iniciação científica"};
+  const categories={"data_news.json":"Notícias","data_events.json":"Eventos",...more};
   const states={active:"Vigente",revoked:"Revogada",expired:"Encerrada",scheduled:"Agendada"};
   const date=t=>new Date(t).toISOString().slice(0,19).replace("T"," ")+" UTC";
   const period=m=>(m.starts===null?"Na confirmação":date(m.starts))+" até "+date(m.ends);
@@ -48,7 +51,7 @@
     const n=document.createElement(tag);n.textContent=text;parent.append(n);return n;
   }
   function render({items,people,now},message){
-    purge();$("access").hidden=true;$("workspace").hidden=$("logout").hidden=false;
+    purge();$("role").onchange();$("access").hidden=true;$("workspace").hidden=$("logout").hidden=false;
     $("person").add(new Option("Selecione",""));
     for(const p of people)$("person").add(new Option(p.label,p.ticket));
     $("summary").textContent="Consulta em "+date(now)+" · Total de registros — "+items.length;
@@ -80,6 +83,14 @@
   $("refresh").onclick=()=>run(list);
   $("assign").oninput=clear;
   const timestamp=id=>$(id).value?Date.parse($(id).value+"Z"):null;
+  $("role").onchange=()=>{
+    const select=$("path"),old=select.value;
+    select.replaceChildren(new Option("Selecione",""));
+    for(const [path,title] of Object.entries(categories)){
+      if(!Object.hasOwn(more,path)||$("role").value==="approve")select.add(new Option(title,path));
+    }
+    select.value=old;
+  };
   $("assign").onsubmit=e=>{
     e.preventDefault();
     const starts=timestamp("starts"),ends=timestamp("ends"),now=Date.now();

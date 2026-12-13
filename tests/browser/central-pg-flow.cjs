@@ -102,9 +102,24 @@ module.exports=async function centralPg(browser,verifyOriginal){
     await a.click("#history");
     await a.locator("article").filter({hasText:"Devolvida para ajustes"}).filter({hasText:"2027"}).waitFor();
     await e.click("#home");await count.filter({hasText:/^0$/}).waitFor();
-    await require("./catalogs-pg-flow.cjs")(a,reviewer,e);
+    const names=await require("./catalogs-pg-flow.cjs")(a,reviewer,e);
+    await stop();await boot();
+    a=await open("author",390);
+    await a.click("#history");
+    for(const name of names){
+      await a.locator("article").filter({hasText:name+" · v"}).filter({hasText:"Aprovada"}).first().waitFor();
+    }
+    const manager=await open("manager",1280);
+    await manager.click("#section");
+    await manager.selectOption("#role","approve");
+    assert.equal(await manager.locator("#path option").count(),11);
+    for(const role of ["simulate","reconcile"]){
+      await manager.selectOption("#role",role);
+      assert.equal(await manager.locator("#path option").count(),3);
+    }
+    console.log("CATALOGS_RECOVERED: all eight decisions after application restart, reviewer-only scope");
     console.log("CENTRAL_PG_RETURN_OK: event returned, corrected draft v2, preserved prior decision");
     assert.deepEqual(errors,[]);
-    console.log("CENTRAL_PG_OK: shared editor, three languages, version 2, two restarts, decision, independent grant, simulation");
+    console.log("CENTRAL_PG_OK: shared editor, three languages, version 2, three restarts, decision, independent grant, simulation");
   }finally{try{await stop();}finally{fs.rmSync(dir,{recursive:true,force:true});}}
 };
