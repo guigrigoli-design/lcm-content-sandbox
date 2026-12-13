@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fila do executor · LCM</title>
+<link rel="stylesheet" href="/executor.css">
+<script defer src="/executor.js"></script>
+</head>
+<body>
+<header><div class="bar"><strong>LCM <span>/</span> Central administrativa</strong><button id="logout" hidden>Encerrar sessão</button></div></header>
+<main>
+<p class="tag">AMBIENTE LOCAL · SIMULAÇÃO</p>
+<h1>Fila do executor</h1>
+<p>Confira as alterações aprovadas. A simulação não publica conteúdo nem altera o site.</p>
+<form id="access"><label for="key">Código da sessão de teste</label>
+<input type="password" id="key" autocomplete="off" required maxlength="128"><button>Entrar</button></form>
+<p id="message" role="status" tabindex="-1"></p>
+<div id="workspace" hidden>
+<aside><div class="bar"><h2>Propostas</h2><button id="refresh">Atualizar</button></div>
+<div id="queue"></div></aside>
+<section id="detail" aria-label="Proposta selecionada">
+<h2 id="title" tabindex="-1">Selecione uma proposta</h2>
+<dl id="meta"></dl><div id="changes"></div>
+<div id="actions" hidden><label><input type="checkbox" id="agree"> Conferi esta versão e quero simular as alterações.</label>
+<button id="simulate" disabled>Simular alterações</button></div>
+<h3 id="historyTitle" hidden>Histórico da simulação</h3><ol id="history"></ol>
+</section>
+</div>
+</main></body></html>

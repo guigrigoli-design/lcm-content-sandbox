@@ -22,10 +22,10 @@ function createGovernedSimulator(providers,directory) {
 
 function buildSimulator({readProposal, verifySession, readHead, authorize, authorizeReconciliation}, local) {
 
-  async function simulate({id, bearer, digest}) {
+  async function simulate({id, bearer, digest},expectedGrant) {
     if (!uuid(id) || typeof digest !== "string" || !/^[0-9a-f]{64}$/.test(digest) ||
         typeof bearer !== "string" || !bearer || bearer.length > 16384) deny("INVALID_REQUEST");
-    let binding, plan, currentGrant;
+    let binding=expectedGrant && hash(expectedGrant), plan, currentGrant;
     const verify = async () => {
       const actor = await readTrusted(verifySession, bearer);
       if (!uuid(actor?.userId) || !uuid(actor.sessionId) || actor.role !== "administrator" ||
@@ -85,7 +85,7 @@ function buildSimulator({readProposal, verifySession, readHead, authorize, autho
   }
   {
     const {reviewService}=require("./simulation-reconciliation.cjs");
-    return Object.freeze({simulate, history:local.history, close:local.close,
+    return Object.freeze({simulate, eligible:grant=>local.eligible(grant,false), history:local.history, close:local.close,
       inspect:local.inspect, pending:local.pending, governance:local.governance,
       reconcile:reviewService(local,{verifySession,authorize:authorizeReconciliation})});
   }
