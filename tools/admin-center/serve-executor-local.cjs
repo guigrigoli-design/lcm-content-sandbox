@@ -3,8 +3,15 @@ const http=require("node:http"),fs=require("node:fs"),path=require("node:path");
 const {randomBytes}=require("node:crypto");
 const {createExecutorConsole}=require("./executor-console-local.cjs");
 // Loopback only. The short-lived secret is returned to the local test harness, never logged.
-async function serveLocal(dispatch,prefix) {
+async function serveLocal(dispatch,prefix,profiles) {
   const key=randomBytes(32).toString("hex"),expires=Date.now()+300000;
+  const sessions=new Map(),keys={};
+  if(profiles){
+    for(const [role,handler] of Object.entries(profiles)){
+      const secret=randomBytes(32).toString("hex");
+      keys[role]=secret;sessions.set("Bearer "+secret,handler);
+    }
+  }else sessions.set("Bearer "+key,dispatch);
   let origin,closed=false;
   const assets=new Map([["/",["html","text/html"]],["/executor.css",["css","text/css"]],
     ["/executor.js",["js","application/javascript"]]]);
@@ -23,22 +30,25 @@ async function serveLocal(dispatch,prefix) {
       }
       if(req.method!=="POST" || req.url!=="/console")return send(404,{});
       if(closed || Date.now()>=expires || req.headers.origin!==origin || req.headers.cookie ||
-        req.headers.authorization!=="Bearer "+key || req.headers["content-type"]!=="application/json")return send(403,{});
+        !sessions.has(req.headers.authorization) || req.headers["content-type"]!=="application/json")return send(403,{});
       const parts=[];let size=0;
       for await(const part of req){size+=part.length;if(size>1024)return send(413,{});parts.push(part);}
       const cmd=JSON.parse(Buffer.concat(parts).toString());
       if(closed || Date.now()>=expires)return send(403,{});
-      const result=await dispatch(cmd);
-      if(result.closed)closed=true;
+      const handler=sessions.get(req.headers.authorization);
+      if(!handler)return send(403,{});
+      const result=await handler(cmd);
+      if(result.closed)sessions.delete(req.headers.authorization);
       send(200,{...result,expiresIn:Math.max(0,expires-Date.now())});
     } catch {send(409,{blocked:true});}
   });
   server.requestTimeout=10000;
   await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",resolve);});
   origin="http://127.0.0.1:"+server.address().port;
-  return {origin,key,close:()=>new Promise(resolve=>{closed=true;server.close(resolve);})};
+  return {origin,...(profiles?{keys}:{key}),close:()=>new Promise(resolve=>{closed=true;server.close(resolve);})};
 }
 const serveExecutor=config=>serveLocal(createExecutorConsole(config),"executor-local");
 const serveReconciliation=config=>serveLocal(require("./reconciliation-console-local.cjs").createConsole(config),"reconciliation-local");
 const serveGovernance=config=>serveLocal(require("./governance-console-local.cjs").createConsole(config),"governance-local");
-module.exports={serveExecutor,serveReconciliation,serveGovernance};
+const serveCentral=profiles=>serveLocal(null,"central-local",profiles);
+module.exports={serveExecutor,serveReconciliation,serveGovernance,serveCentral};

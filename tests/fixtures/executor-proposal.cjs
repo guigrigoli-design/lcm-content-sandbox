@@ -35,14 +35,14 @@ function setup(t,type="news",demo=false) {
   const preview=()=>sim.preview({id,bearer:"reviewer"});
   return Object.assign(f,{dir,q,history,decision,sim,preview,id});
 }
-async function pair(t,demo=false){
+async function pair(t,demo=false,pendingNews=false){
   const f=setup(t,"news",demo);
   f.other=setup(t,"events");
   const plans=[];
   for(const {id} of [f,f.other]){
     const plan=await f.sim.preview({id,bearer:"reviewer"});
     await f.appoint(f.sim,plan.path);
-    await f.sim.governance.confirmApproval({id,digest:plan.digest,bearer:"reviewer"});
+    if(!pendingNews||id!==f.id)await f.sim.governance.confirmApproval({id,digest:plan.digest,bearer:"reviewer"});
     f.permissions.set(id,plan);
     plans.push(plan);
   }
