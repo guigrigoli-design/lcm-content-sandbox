@@ -33,3 +33,12 @@ dt{color:#496052;font-size:14px}dd{margin:0;font-weight:600}
 #agree{width:20px;height:20px;vertical-align:middle}
 ol{padding-left:24px}
 @media(max-width:760px){#workspace,.pair{grid-template-columns:minmax(0,1fr)}header .bar{padding:16px 0}#simulate{width:100%}}
+#assign{padding:0;margin:0;border:none}
+#assign label{display:block;margin-top:14px}
+#assign select,#assign input{font:inherit;color:inherit;width:100%;min-width:0;min-height:44px;padding:5px;border:1px solid #728577;border-radius:6px;background:white}
+#assign button,#confirm{margin:12px 0;background:#1e3a2c;color:white}
+#records article{border-top:1px solid #d8dfd8;padding:14px 0}
+#records small{margin-bottom:10px}
+#records h3{margin-top:0}
+#workspace:has(#assign){grid-template-columns:minmax(290px,34%) minmax(0,1fr)}
+@media(max-width:760px){#workspace:has(#assign){grid-template-columns:minmax(0,1fr)}}

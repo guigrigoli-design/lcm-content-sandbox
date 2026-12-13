@@ -79,33 +79,34 @@ function createGovernance(db,{verifySession,authorizeGovernance,readProposal,clo
         a.aal!=="aal2" || a.active!==true || a.sessionValid!==true) fail("FORBIDDEN");
     return {userId:a.userId,sessionId:a.sessionId};
   }
-  async function permit(bearer,grant) {
+  async function permit(bearer,grant,expected) {
     const actor=await session(bearer);
+    if (expected && (actor.userId!==expected.userId || actor.sessionId!==expected.sessionId)) fail("FORBIDDEN");
     if (await trusted(authorizeGovernance,Object.freeze({...grant,...actor}))!==true) fail("FORBIDDEN");
     const again=await session(bearer);
     if (actor.userId!==again.userId || actor.sessionId!==again.sessionId) fail("FORBIDDEN");
     return actor.userId;
   }
-  async function appoint({bearer,subjectId,role,path,starts,ends}) {
+  async function appoint({bearer,subjectId,role,path,starts,ends},expected) {
     if (!uuid(subjectId) || !roles.includes(role) || !paths.includes(path) ||
         !Number.isSafeInteger(starts) || !Number.isSafeInteger(ends) || starts<0 || starts>=ends)
       fail("INVALID_REQUEST");
-    const issuer=await permit(bearer,{action:"appoint",subjectId,role,path,starts,ends});
+    const issuer=await permit(bearer,{action:"appoint",subjectId,role,path,starts,ends},expected);
     if (issuer===subjectId) fail("FORBIDDEN");
     return transaction(t=>{
       if (ends<=t) fail("CONFLICT");
       const subject=hash(subjectId),id=randomUUID();
       if (db.prepare(`SELECT 1 FROM appointments a LEFT JOIN revocations r USING(id)
-          WHERE r.id IS NULL AND subject=? AND role=? AND path=? AND starts<? AND ends>?`)
-          .get(subject,role,path,ends,starts)) fail("CONFLICT");
+          WHERE r.id IS NULL AND subject=? AND (?=1 OR role=?) AND path=? AND starts<? AND ends>?`)
+          .get(subject,expected?1:0,role,path,ends,starts)) fail("CONFLICT");
       db.prepare("INSERT INTO appointments VALUES (?,?,?,?,?,?,?,?)")
         .run(id,subject,role,path,starts,ends,hash(issuer),t);
       return id;
     });
   }
-  async function revoke({bearer,id}) {
+  async function revoke({bearer,id},expected) {
     if (!uuid(id)) fail("INVALID_REQUEST");
-    const issuer=await permit(bearer,{action:"revoke",id});
+    const issuer=await permit(bearer,{action:"revoke",id},expected);
     return transaction(t=>{
       const result=db.prepare(`INSERT INTO revocations SELECT id,?,? FROM appointments
         WHERE id=? AND NOT EXISTS (SELECT 1 FROM revocations WHERE id=?)`).run(hash(issuer),t,id,id);
@@ -113,8 +114,8 @@ function createGovernance(db,{verifySession,authorizeGovernance,readProposal,clo
       return true;
     });
   }
-  async function audit({bearer}) {
-    await permit(bearer,{action:"audit"});
+  async function audit({bearer},expected) {
+    await permit(bearer,{action:"audit"},expected);
     return transaction(()=>db.prepare(`SELECT a.*,r.issuer AS revoked_by,r.revoked FROM appointments a
       LEFT JOIN revocations r USING(id) ORDER BY a.issued,a.rowid`).all());
   }
