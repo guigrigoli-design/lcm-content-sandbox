@@ -31,7 +31,7 @@ function createSession({mode,role,actor,handler}){
         const {items,people,editor}=await handler(body);
         check();
         const visible=items.filter(x=>x.status!=="blocked");
-        const pending=x=>role==="author"?x.status==="draft":role==="reviewer"?x.status==="pending":
+        const pending=x=>role==="author"?(x.status==="draft"||x.editable===true):role==="reviewer"?x.status==="pending":
           role==="executor"?x.available:role==="manager"?["active","scheduled"].includes(x.status):
           ["interrupted","failed"].includes(x.status);
         const work=visible.filter(pending);

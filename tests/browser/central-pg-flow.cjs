@@ -81,6 +81,28 @@ module.exports=async function centralPg(browser,verifyOriginal){
     await e.locator("#detail").filter({hasText:titles.en}).waitFor();
     await act(e,"Simular alterações","Simulação concluída");
     await e.click("#history");await e.locator("#items").filter({hasText:"Etapas registradas · 10"}).waitFor();
+    await a.click("#section");await click(a,"Novo rascunho de eventos");
+    for(const [lang,title] of Object.entries(titles))await field(a,lang).fill(title+" 2027");
+    await a.locator('[data-field="time"]').first().fill("11:30");
+    await click(a,"Salvar rascunho");await wait(a,"versão 1");
+    await a.locator("article").filter({hasText:"Eventos"}).filter({hasText:"Rascunho"}).first().getByText("Conferir").click();
+    await act(a,"Enviar para revisão","Em revisão");
+    const reviewer=await open("reviewer",430);
+    await reviewer.click("#section");await click(reviewer,"Conferir");
+    await reviewer.locator("#detail").filter({hasText:"11:30"}).waitFor();
+    await act(reviewer,"Devolver para ajustes","Devolvida para ajustes");
+    await a.click("#refresh");
+    const returned=a.locator("article").filter({hasText:"Devolvida para ajustes"}).filter({hasText:"2027"});
+    await returned.getByText("Editar versão").click();
+    assert.equal(await field(a,"es").inputValue(),titles.es+" 2027");
+    await a.locator('[data-field="time"]').first().fill("12:00");
+    await click(a,"Salvar rascunho");await wait(a,"versão 2");
+    assert.equal(await returned.count(),1);
+    assert.equal(await returned.locator("button").count(),1);
+    await a.click("#history");
+    await a.locator("article").filter({hasText:"Devolvida para ajustes"}).filter({hasText:"2027"}).waitFor();
+    await e.click("#home");await count.filter({hasText:/^0$/}).waitFor();
+    console.log("CENTRAL_PG_RETURN_OK: event returned, corrected draft v2, preserved prior decision");
     assert.deepEqual(errors,[]);
     console.log("CENTRAL_PG_OK: shared editor, three languages, version 2, two restarts, decision, independent grant, simulation");
   }finally{try{await stop();}finally{fs.rmSync(dir,{recursive:true,force:true});}}

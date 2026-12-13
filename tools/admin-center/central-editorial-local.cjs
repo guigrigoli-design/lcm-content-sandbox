@@ -14,6 +14,7 @@ function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,
       tickets.set(ticket,row);
       items.push({ticket,version:row.version,category:paths.get(row.path),...meta});
     };
+    const all=author?(await lifecycle.catalog({bearer})).drafts:[];
     const {submissions}=await queue.list({bearer});
     for(const q of submissions){
       if(q.relationship!==bearer||q.kind!=="editorial"||q.stale)continue;
@@ -25,10 +26,11 @@ function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,
       const status=d.status==="pending"?"pending":({approve:"approved",return:"returned",reject:"rejected"})[d.decision];
       const rows=JSON.parse(v.inspection.content);
       seen.add(q.draftId+"-"+q.version);
-      push({...q,path,status},{status,caption:rows[0]?.title?.pt,saved:d.decidedAt||q.submittedAt});
+      const correction=author&&status==="returned"&&all.find(d=>d.id===q.draftId&&d.version===q.version&&
+        d.path===path&&!d.archived&&!d.stale&&d.contentDigest===q.contentDigest&&d.lifecycleRevision===q.lifecycleRevision);
+      push({...q,path,status,correction},{status,editable:!!correction,caption:rows[0]?.title?.pt,saved:d.decidedAt||q.submittedAt});
     }
     if(author){
-      const {drafts:all}=await lifecycle.catalog({bearer});
       for(const d of all){
         if(d.archived||d.stale||!paths.has(d.path)||seen.has(d.id+"-"+d.version))continue;
         push({...d,status:"draft"},{status:"draft",editable:true,saved:d.savedAt});
@@ -50,11 +52,12 @@ function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,
     if(cmd.action==="list"&&exact("action"))return catalog();
     const row=tickets.get(cmd.ticket);
     if(author&&cmd.action==="edit"&&(exact("action","path")||exact("action","ticket"))){
-      if(!row&&!paths.has(cmd.path)||row&&row.status!=="draft")deny();
-      const path=row?.path||cmd.path;
-      const rows=row?await draft(row):structuredClone(baseline(path));
+      const source=row?.correction||row;
+      if((!source&&!paths.has(cmd.path))||(row&&row.status!=="draft"&&!row.correction))deny();
+      const path=source?.path||cmd.path;
+      const rows=source?await draft(source):structuredClone(baseline(path));
       const challenge=randomUUID();
-      pending={kind:"save",challenge,path,baseSha:row?.baseSha||await readHead(),row};
+      pending={kind:"save",challenge,path,baseSha:source?.baseSha||await readHead(),row:source};
       return {challenge,rows,path,category:paths.get(path)};
     }
     if(author&&cmd.action==="save"&&exact("action","challenge","rows")&&old?.kind==="save"&&cmd.challenge===old.challenge){

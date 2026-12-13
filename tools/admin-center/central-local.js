@@ -109,7 +109,7 @@
     $("message").textContent=note||"Dados desta sessão de teste. Atualize para consultar alterações de outros perfis.";
     $("title").textContent=page==="home"?"Painel geral":page==="history"?"Histórico administrativo":m.title;
     if(page==="home"){
-      for(const [text,n,dest] of [[section==="management"?"Designações vigentes ou agendadas":section==="mine"?"Rascunhos para envio":m.title,m.work,section],["Registros no histórico",m.history,"history"]]){
+      for(const [text,n,dest] of [[section==="management"?"Designações vigentes ou agendadas":section==="mine"?"Rascunhos e ajustes":m.title,m.work,section],["Registros no histórico",m.history,"history"]]){
         const b=button($("cards"),text,()=>show(dest));add(b,"strong",String(n));
       }
       return;
