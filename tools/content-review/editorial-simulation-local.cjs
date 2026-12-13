@@ -82,8 +82,8 @@ function createEditorialSimulation(config,directory) {
     if(await config.authorize(grant)!==true) fail("FORBIDDEN");
     const again=verifyActor(await config.verifySession(bearer));
     if(again.userId!==actor.userId || again.sessionId!==actor.sessionId || !sim.eligible(grant)) fail("FORBIDDEN");
-    const status=sim.inspect(grant.digest).status;
-    return {grant,rows:JSON.parse(p.content),status,stages:sim.history(grant.digest)};
+    const {status,reason}=sim.inspect(grant.digest);
+    return {grant,rows:JSON.parse(p.content),status,reason,stages:sim.history(grant.digest)};
   }
   const {eligible,...publicApi}=sim;
   return Object.freeze({...publicApi,preview,executorView});

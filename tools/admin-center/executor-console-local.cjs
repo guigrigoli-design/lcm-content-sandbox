@@ -30,14 +30,14 @@ function createExecutorConsole({mode,sim,bearer,assigned,baseline,labels}) {
   async function view(ticket) {
     const id=tickets.get(ticket);
     if(!id || closed)fail("UNAVAILABLE");
-    const {grant:g,status,stages,rows}=await sim.executorView({id,bearer});
+    const {grant:g,status,stages,rows,reason}=await sim.executorView({id,bearer});
     const original=await baseline(g.path,g.baseSha);
     if(!Array.isArray(original)) fail("STALE_BASE");
     const diff=changes(original,rows);
     const proof=createHash("sha256").update(JSON.stringify([g,original])).digest("hex");
     return {proof,grant:g,model:{ticket,category:g.path==="data_news.json"?"Notícias":"Eventos",
       version:g.review.version,revision:g.review.lifecycleRevision,author:labels(g.authorId),
-      reviewer:labels(g.reviewerId),base:g.baseSha.slice(0,12),status,stages,diff,
+      reviewer:labels(g.reviewerId),base:g.baseSha.slice(0,12),status,stages,diff,reason,
       available:status==="missing" && diff.length>0}};
   }
   return async function dispatch(command) {
@@ -53,7 +53,7 @@ function createExecutorConsole({mode,sim,bearer,assigned,baseline,labels}) {
         for(const key of tickets.keys()) {
           try {
             const {model:m}=await view(key);
-            items.push({ticket:key,category:m.category,version:m.version,status:m.status,available:m.available});
+            items.push({ticket:key,category:m.category,version:m.version,status:m.status,available:m.available,steps:m.stages.length,reason:m.reason});
           } catch {items.push({ticket:key,status:"blocked",available:false});}
         }
         return {items};

@@ -8,6 +8,11 @@ function setup(t,type="news",demo=false) {
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
   const f=harness(dir,async(sql,args)=>{
     assert.ok(sql.startsWith("select ") && !sql.includes(";"));
+    if(f.other && args[4]===f.other.id){
+      const {q,history,decision}=f.other;
+      assert.deepEqual(args,[author.userId,author.sessionId,reviewer.userId,reviewer.sessionId,q.id]);
+      return {rows:[structuredClone({q,history,decision})]};
+    }
     assert.deepEqual(args,[author.userId,author.sessionId,reviewer.userId,reviewer.sessionId,id]);
     f.onRead?.();
     return {rows:[structuredClone({q,history,decision})]};
@@ -28,6 +33,26 @@ function setup(t,type="news",demo=false) {
     decision:"approve",reasonCode:"verified_content",evidenceHash};
   const sim=f.open();t.after(()=>sim.close());
   const preview=()=>sim.preview({id,bearer:"reviewer"});
-  return Object.assign(f,{q,history,decision,sim,preview,id});
+  return Object.assign(f,{dir,q,history,decision,sim,preview,id});
 }
-module.exports={setup};
+async function pair(t,demo=false){
+  const f=setup(t,"news",demo);
+  f.other=setup(t,"events");
+  const plans=[];
+  for(const {id} of [f,f.other]){
+    const plan=await f.sim.preview({id,bearer:"reviewer"});
+    await f.appoint(f.sim,plan.path);
+    await f.sim.governance.confirmApproval({id,digest:plan.digest,bearer:"reviewer"});
+    f.permissions.set(id,plan);
+    plans.push(plan);
+  }
+  const news=JSON.parse(f.q.payload.content),events=JSON.parse(f.other.q.payload.content);
+  news[0].title={pt:"Seminário de pesquisa",en:"Research seminar",es:"Seminario de investigación"};
+  news[0].desc.pt="Inscrições até 12 de maio. Atividade fictícia para teste da central.";
+  events[0].time="11:00";events[0].active=false;
+  const config={mode:"local-test",sim:f.sim,bearer:"executor",assigned:[f.id,f.other.id],
+    baseline:(file,sha)=>sha===f.head?({"data_news.json":news,"data_events.json":events})[file]:null,
+    labels:id=>id===f.actors.author.userId?"Autor de teste":id===f.actors.reviewer.userId?"Revisor de teste":"Identidade restrita"};
+  return {f,plans,config};
+}
+module.exports={setup,pair};

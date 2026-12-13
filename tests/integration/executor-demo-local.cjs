@@ -1,22 +1,13 @@
 "use strict";
 // Interactive local demonstration with synthetic records only. No connection to PostgreSQL.
-const {setup}=require("../fixtures/executor-proposal.cjs");
+const {pair}=require("../fixtures/executor-proposal.cjs");
 const {serveExecutor}=require("../../tools/admin-center/serve-executor-local.cjs");
 async function demo() {
   const cleanup=[];
   const close=async()=>{while(cleanup.length)await cleanup.pop()();};
   try {
-    const f=setup({after:fn=>cleanup.push(fn)},"news",true);
-    const plan=await f.preview();
-    await f.appoint(f.sim,plan.path);
-    await f.sim.governance.confirmApproval({id:f.id,bearer:"reviewer",digest:plan.digest});
-    f.permission=plan;
-    const before=JSON.parse(f.q.payload.content);
-    before[0].title={pt:"Seminário de pesquisa",en:"Research seminar",es:"Seminario de investigación"};
-    before[0].desc.pt="Inscrições até 12 de maio. Atividade fictícia para teste da central.";
-    const server=await serveExecutor({mode:"local-test",sim:f.sim,bearer:"executor",assigned:[f.id],
-      baseline:(file,sha)=>file===plan.path && sha===f.head?before:null,
-      labels:id=>id===f.actors.author.userId?"Autor de teste":id===f.actors.reviewer.userId?"Revisor de teste":"Identidade restrita"});
+    const {config}=await pair({after:fn=>cleanup.push(fn)},true);
+    const server=await serveExecutor(config);
     cleanup.push(server.close);
     return {origin:server.origin,key:server.key,close};
   } catch(e) {await close();throw e;}

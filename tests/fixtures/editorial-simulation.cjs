@@ -7,14 +7,18 @@ function harness(dir,query) {
   Object.assign(author,{userId:"11111111-1111-4111-8111-111111111111",sessionId:"22222222-2222-4222-8222-222222222222"});
   Object.assign(reviewer,{userId:"44444444-4444-4444-8444-444444444444",sessionId:"55555555-5555-4555-8555-555555555555"});
   const actors={author,reviewer,manager,executor,reconciler};
-  const state={actors,head:"b".repeat(40),permission:null};
+  const state={actors,head:"b".repeat(40),permission:null,permissions:new Map()};
+  const allowed=g=>{
+    const plan=state.permissions.get(g.id)??state.permission;
+    return g.id===plan?.id && g.digest===plan.digest && g.decisionId===plan.decisionId &&
+      g.review.evidenceHash===plan.review.evidenceHash;
+  };
   const open=()=>createEditorialSimulation({mode:"local-test",query,
     participants:()=>({author,reviewer}),verifySession:key=>actors[key],readHead:()=>state.head,
     authorizeGovernance:g=>g.action==="appoint"?g.userId===manager.userId:
       g.action==="confirmApproval" && g.userId===reviewer.userId,
     authorize:g=>g.action==="simulate" && g.userId===executor.userId && g.sessionId===executor.sessionId &&
-      g.id===state.permission?.id && g.digest===state.permission.digest &&
-      g.decisionId===state.permission.decisionId && g.review.evidenceHash===state.permission.review.evidenceHash,
+      allowed(g),
     authorizeReconciliation:g=>g.action==="reconcile" && g.userId===reconciler.userId
   },dir);
   async function appoint(sim,path) {
