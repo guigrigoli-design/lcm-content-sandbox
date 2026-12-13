@@ -78,3 +78,24 @@ test("changed manager session and downgraded authentication block confirmation",
   await assert.rejects(send(confirm(m)));
   config.manager.aal="aal1";await assert.rejects(client(config));
 });
+test("reviewer revocation invalidates execution even when executor remains active",async t=>{
+  const {config,f}=await panel(t),{send,items}=await client(config);
+  const {ticket}=items.find(m=>m.role==="approve");
+  const m=await send(confirm(await send({action:"revoke",ticket})));
+  assert.equal(m.items.find(r=>r.role==="simulate").status,"active");
+  await assert.rejects(f.sim.executorView({id:f.id,bearer:"executor"}),/FORBIDDEN/);
+});
+test("reconciliation loses only the revoked category",async t=>{
+  const {f,review}=await require("./fixtures/reconciliation-cases.cjs").cases(t);
+  const {manager,reconciler}=f.actors;
+  const {send,items}=await client({mode:"local-test",api:f.sim.governance,bearer:"manager",manager,
+    people:[{userId:reconciler.userId,label:"Perfil de teste"}]});
+  const {ticket}=items.find(m=>m.role==="reconcile"&&m.path==="data_news.json");
+  const view=i=>f.sim.reviewView({digest:review.assigned[i],bearer:"reconciler"});
+  const before=await view(0);
+  await send(confirm(await send({action:"revoke",ticket})));
+  await assert.rejects(view(0),/REVIEW_BLOCKED/);
+  await assert.rejects(f.sim.reconcile({bearer:"reconciler",digest:review.assigned[0],
+    snapshot:before.snapshot,reason:"INTERRUPTION_CONFIRMED"},before.binding),/REVIEW_BLOCKED/);
+  assert.equal((await view(1)).status,"failed");
+});
