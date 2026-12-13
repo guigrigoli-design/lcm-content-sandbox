@@ -175,6 +175,15 @@ jobs:
         env:
           NODE_PATH: ${{ github.workspace }}/tools/runtime-deps/node_modules
         run: node --test tests/integration/local-pg.test.cjs
+      - name: Install browser for disposable database integration
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1 alpinejs@3.13.3
+          npx --no-install playwright install chromium
+      - name: Verify browser recovery after server restart using disposable PostgreSQL
+        env:
+          NODE_PATH: ${{ github.workspace }}/tools/runtime-deps/node_modules
+          LCM_DISPOSABLE_BROWSER_DB: 'yes'
+        run: node tests/browser/admission-drafts.browser.cjs --pg-ci
 
   sandbox-workerd:
     runs-on: ubuntu-24.04
