@@ -1,0 +1,41 @@
+"use strict";
+const {chromium}=require("playwright"),assert=require("node:assert/strict"),{spawn}=require("node:child_process");
+(async()=>{
+ const origin="http://127.0.0.1:4191",server=spawn(process.execPath,["tools/admin-center/serve-institutional-local.cjs","--polished-ui"],{stdio:"inherit"});let browser;
+ try{
+  let ready=false;for(let i=0;i<50;i++){try{if((await fetch(origin)).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,100));}assert(ready);
+  browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:1440,height:900}}),calls=[],external=[],errors=[];
+  await context.route("**/*",async r=>{const q=r.request();if(!q.url().startsWith(origin+"/")){external.push(q.url());return r.abort();}if(q.method()==="POST")calls.push({path:new URL(q.url()).pathname,body:q.postDataJSON()});return r.continue();});
+  const page=await context.newPage();page.on("pageerror",e=>errors.push(e.message));await page.goto(origin);
+  const $=id=>page.locator("#"+id),nav=s=>page.locator('[data-section="'+s+'"]').click(),field=(k,l)=>page.locator('[data-field="'+k+'"]'+(l?'[data-language="'+l+'"]':''));
+  const apply=async()=>{await page.locator('#editor button[type="submit"]').click();assert.match(await $("lcm-admin-status").textContent(),/aplicada/);};
+  const reset=async()=>{page.once("dialog",d=>d.accept());await $("reset-all").click();};
+  const prepare=async path=>{await $("connected-prepare").click();await page.waitForFunction(p=>document.getElementById("connected-result").textContent.includes(p),path);assert.match(await $("connected-status").textContent(),/Nenhuma submissão/);};
+  await $("fixture-admin").click();await $("fixture-mfa").click();await $("connected-load").click();await field("intro","pt").waitFor();
+  await nav("researchers");assert.match(await $("fields").textContent(),/não criam contas/);assert.equal(await field("domain_id").locator("option").count(),3);
+  await $("query").fill("alfa");assert.equal(await $("records").locator("button").count(),1);await $("query").fill("");
+  await field("domain_id").selectOption("3");await apply();assert.match(await $("inventory").locator("li").nth(2).textContent(),/1 pesquisadores/);
+  assert.match(await $("changes").textContent(),/Domínio/);await prepare("data_researchers.json");await reset();
+  await nav("coordinators");assert.match(await $("fields").textContent(),/Ordem: 3/);assert.equal(await field("order").count(),0);assert.equal(await page.locator("#fields fieldset").count(),3);
+  const en=await field("role","en").inputValue();await field("role","pt").fill("Coordenação sintética revisada");await apply();assert.equal(await field("role","en").inputValue(),en);await prepare("data_coordinators.json");await reset();
+  await nav("emeriti");await field("bio","pt").fill("Biografia sintética revisada.");await apply();await prepare("data_emeriti.json");await reset();
+  await nav("domains_info");assert.equal(await $("new").isVisible(),false);assert.equal(await field("id").count(),0);assert.equal(await field("title").count(),0);
+  await field("description","pt").fill("Descrição sintética revisada.");await apply();await prepare("data_domains.json");await reset();
+  await nav("publications");await $("year-filter").fill("2025");assert.equal(await $("records").locator("button").count(),1);await $("year-filter").fill("");
+  assert.match(await $("fields").textContent(),/Downloads históricos: 7/);assert.equal(await field("downloads").count(),0);
+  await field("domain_id").selectOption("3");await apply();assert.match(await $("inventory").locator("li").nth(2).textContent(),/1 publicações/);await prepare("data_publications.json");await reset();
+  await nav("theses");assert.equal(await field("domain_id").count(),0);assert.match(await $("fields").textContent(),/Downloads históricos: 3/);await field("title").fill("Tese sintética revisada");await apply();await prepare("data_theses.json");await reset();
+  await nav("ic.coords");await field("role","pt").fill("Orientação sintética revisada");await apply();
+  await nav("ic.docs");await field("date").fill("2025-02-30");await page.locator('#editor button[type="submit"]').click();assert.match(await $("lcm-admin-status").textContent(),/inválido/);await field("date").fill("2025-03-01");await apply();
+  await nav("ic.students");assert.equal(await field("domain_id").count(),0);assert.equal(await $("domain-filter-wrap").isVisible(),false);assert.match(await $("fields").textContent(),/sem domínio/);
+  await field("name").fill("Aluno sintético revisado");await apply();assert.doesNotMatch(await $("revision").textContent(),/mais de um conjunto/);await prepare("data_ic.json");await reset();
+  await nav("ic.students");assert.match(await field("name").inputValue(),/Álfa/);
+  const before=await $("total").textContent();
+  await $("admission-domain").selectOption("2");for(const [l,v] of [["pt","Pesquisador"],["en","Researcher"],["es","Investigador"]])await $("admission-"+l).fill(v);
+  await $("admission-photo").selectOption({index:1});await page.locator('#admission-form button[type="submit"]').click();await page.waitForFunction(()=>document.getElementById("admission-result").textContent.includes("Nenhum cadastro alterado"));assert.equal(await $("total").textContent(),before);
+  await $("fixture-logout").click();await $("institutional-admin").waitFor({state:"hidden"});assert.equal(await $("fields").textContent(),"");assert.equal(await $("admission-result").textContent(),"");
+  assert.deepEqual(calls.map(c=>c.path),["/api/admin/snapshot",...Array(7).fill("/api/admin/prepare"),"/api/admin/admission/prepare"]);
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
+  console.log("ACADEMIC_BROWSER: eight modules, seven editorial proposals, IC admission preparation, preserved metadata and logout passed");
+ }finally{if(browser)await browser.close();server.kill();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
