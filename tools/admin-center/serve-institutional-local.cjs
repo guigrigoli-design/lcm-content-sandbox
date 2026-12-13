@@ -6,16 +6,20 @@ const fixture=require("./fixtures.js"),plan=require("../content-review/instituti
 const origin="http://127.0.0.1:4191",sha="a".repeat(40),actor={userId:"11111111-1111-4111-8111-111111111111",sessionId:"22222222-2222-4222-8222-222222222222",role:"administrator",aal:"aal2",active:true,sessionValid:true};
 const config={mode:"local-test",origin,verifySession:async t=>t==="synthetic.fixture.token"?actor:null,readHead:async()=>sha,readSnapshot:async()=>({kind:"institutional-local-migrated-snapshot-v1",repository:plan.repository,repositoryId:plan.repositoryId,stage:"local-rehearsal",schema:"three-domains-v1",sha,...structuredClone(fixture)})};
 const api=createInstitutionalLocalHttp(config);
-const polished=process.argv.includes("--polished-ui"),polish=require("./polish-interface.cjs"),draftMode=process.argv.includes("--draft-ui"),draftUI=require("./draft-ui-local.cjs");
+const polished=process.argv.includes("--polished-ui"),polish=require("./polish-interface.cjs"),draftMode=process.argv.includes("--draft-ui"),draftUI=require("./admission-ui-local.cjs");
 if(draftMode&&!polished)throw Error("LOCAL_DRAFT_UI_REQUIRES_POLISH");
-const draftApi=draftMode?require("./draft-fixture-store.cjs").create(config):null;
+const pgMode=process.argv.includes("--draft-pg-ci");
+if(pgMode&&(!draftMode||process.env.GITHUB_REPOSITORY!=="guigrigoli-design/lcm-content-sandbox"||process.env.GITHUB_REPOSITORY_ID!=="1489289295"||process.env.PGHOST!=="127.0.0.1"||process.env.PGDATABASE!=="lcm_local_ci"||process.env.LCM_DISPOSABLE_BROWSER_DB!=="yes"))throw Error("DISPOSABLE_CI_ONLY");
+const pools=pgMode?require("../content-review/local-pools.cjs").createLocalPools({Pool:require("pg").Pool,host:"127.0.0.1",port:5432,database:"lcm_local_ci",credentials:Object.fromEntries(["authorizer","writer","reader","decider"].map(k=>[k,{user:"lcm_login_"+k,password:"synthetic-password-"+k}])),limits:{max:2,connectionTimeoutMillis:1000,idleTimeoutMillis:10000,statementTimeoutMs:1000,lockTimeoutMs:500,queryTimeoutMs:3000}}):null;
+const draftApi=draftMode?require("./draft-fixture-store.cjs").create(config,{queryOverride:pools?.writerQuery}):null;
+const admissionDraftApi=draftMode?require("./draft-fixture-store.cjs").create(config,{admission:true,queryOverride:pools?.writerQuery}):null;
 const scripts=new Set(["institutional-session.js","institutional-mount.js","institutional-auth-controller.js","institutional-fixture.js","connected-transport.js","connected-client.js","institutional-local-client.js"]);
 const shared=new Set(["/safety.js","/academic-model.js","/members-model.js","/structure-model.js","/ic-model.js","/intro-model.js","/admin-model.js","/admin-editor.js","/transfer-preview.js"]);
 const server=http.createServer(async(req,res)=>{
  if(req.headers.host!=="127.0.0.1:4191"){res.writeHead(403);return res.end();}
  try{
   if(req.url.startsWith("/api/admin/")){
-   const handler=draftApi&&req.url.startsWith("/api/admin/drafts/")?draftApi:api;
+   const handler=admissionDraftApi&&req.url.startsWith("/api/admin/admission/drafts/")?admissionDraftApi:draftApi&&req.url.startsWith("/api/admin/drafts/")?draftApi:api;
    const r=await handler(new Request(origin+req.url,{method:req.method,headers:req.headers,...(["GET","HEAD"].includes(req.method)?{}:{body:Readable.toWeb(req),duplex:"half"})}));
    res.writeHead(r.status,Object.fromEntries(r.headers));return res.end(Buffer.from(await r.arrayBuffer()));
   }
@@ -37,4 +41,4 @@ const server=http.createServer(async(req,res)=>{
   res.writeHead(404);res.end();
  }catch{res.writeHead(503);res.end();}
 });
-if(require.main===module)server.listen(4191,"127.0.0.1");
+if(require.main===module){server.listen(4191,"127.0.0.1");if(pools)process.on("SIGTERM",()=>server.close(()=>pools.close().then(()=>process.exit(0),()=>process.exit(1))));}

@@ -1,0 +1,3 @@
+# 03G.4D.1 — integrated admission controls and durable browser candidate
+
+Local-only controls within IC students. Save validated selection, list metadata and restore revalidated proposal without changing the baseline. Browser fixture remains synthetic. Additional CI-only mode binds the same HTTP services to the existing disposable PostgreSQL pools, tests restart recovery of editorial and admission drafts, and denies hosted configuration. Existing integration tests use the same disposable database; the browser test uses a separate synthetic source revision and newly generated draft IDs. No hosted migration or execution. Historical version selection, retention/archival, independent privilege review, and hosted integration remain pending.
