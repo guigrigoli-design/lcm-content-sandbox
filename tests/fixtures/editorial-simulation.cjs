@@ -15,7 +15,7 @@ function harness(dir,query) {
   };
   const open=()=>createEditorialSimulation({mode:"local-test",query,
     participants:()=>({author,reviewer}),verifySession:key=>actors[key],readHead:()=>state.head,
-    authorizeGovernance:g=>g.action==="appoint"?g.userId===manager.userId:
+    authorizeGovernance:g=>["appoint","audit","revoke"].includes(g.action)?g.userId===manager.userId:
       g.action==="confirmApproval" && g.userId===reviewer.userId,
     authorize:g=>g.action==="simulate" && g.userId===executor.userId && g.sessionId===executor.sessionId &&
       allowed(g),

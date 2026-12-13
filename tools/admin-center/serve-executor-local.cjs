@@ -40,4 +40,5 @@ async function serveLocal(dispatch,prefix) {
 }
 const serveExecutor=config=>serveLocal(createExecutorConsole(config),"executor-local");
 const serveReconciliation=config=>serveLocal(require("./reconciliation-console-local.cjs").createConsole(config),"reconciliation-local");
-module.exports={serveExecutor,serveReconciliation};
+const serveGovernance=config=>serveLocal(require("./governance-console-local.cjs").createConsole(config),"governance-local");
+module.exports={serveExecutor,serveReconciliation,serveGovernance};

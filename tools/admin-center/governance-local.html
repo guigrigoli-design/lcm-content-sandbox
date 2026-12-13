@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestão de designações · LCM</title>
+<link rel="stylesheet" href="/executor.css">
+<script defer src="/executor.js"></script>
+</head>
+<body>
+<header><div class="bar"><strong>LCM <span>/</span> Central administrativa</strong><button id="logout" hidden>Encerrar sessão</button></div></header>
+<main>
+<p class="tag">AMBIENTE LOCAL · SIMULAÇÃO</p>
+<h1>Gestão de designações</h1>
+<p>Defina a função, a categoria e o período de atuação. Todos os horários estão em UTC.</p>
+<form id="access"><label for="key">Código da sessão de teste</label>
+<input type="password" id="key" autocomplete="off" required maxlength="128"><button>Entrar</button></form>
+<p id="message" role="status" tabindex="-1"></p>
+<div id="workspace" hidden>
+<aside>
+<h2>Nova designação</h2>
+<form id="assign">
+<label for="person">Responsável</label><select id="person" required></select>
+<label for="role">Função</label><select id="role" required>
+<option value="">Selecione</option><option value="approve">Revisor</option><option value="simulate">Executor</option><option value="reconcile">Reconciliador</option>
+</select>
+<label for="path">Categoria</label><select id="path" required>
+<option value="">Selecione</option><option value="data_news.json">Notícias</option><option value="data_events.json">Eventos</option>
+</select>
+<label for="starts">Início em UTC</label>
+<input type="datetime-local" id="starts" aria-describedby="hint">
+<small id="hint">Em branco para iniciar na confirmação.</small>
+<label for="ends">Término em UTC</label><input type="datetime-local" id="ends" required>
+<button>Conferir designação</button>
+</form>
+</aside>
+<section aria-label="Gestão">
+<div id="actions" hidden>
+<h2 id="heading" tabindex="-1"></h2><p id="preview"></p>
+<button id="confirm">Confirmar</button> <button id="cancel">Cancelar</button>
+</div>
+<div class="bar"><h2>Histórico</h2><button id="refresh">Atualizar</button></div>
+<p id="summary"></p><div id="records"></div>
+</section>
+</div>
+</main></body></html>
