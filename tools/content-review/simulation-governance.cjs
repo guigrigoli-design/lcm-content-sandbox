@@ -166,12 +166,17 @@ function createGovernance(db,{verifySession,authorizeGovernance,readProposal,clo
     return !!a && a.approval===current(a.reviewer,"approve",a.path,t) &&
       a.execution===current(a.executor,"simulate",a.path,t);
   }
-  function reconcile(digest,userId) {
+  function reviewAccess(digest,userId) {
     if (!evidenceValid(digest)) return false;
     const a=db.prepare("SELECT * FROM assignments WHERE digest=?").get(digest),subject=hash(userId);
     if (!a || [a.author,a.reviewer,a.executor].includes(subject)) return false;
     const appointment=current(subject,"reconcile",a.path,now());
-    if (!appointment) return false;
+    return appointment && {appointment,path:a.path};
+  }
+  function reconcile(digest,userId) {
+    const access=reviewAccess(digest,userId);
+    if (!access) return false;
+    const {appointment}=access;
     db.prepare("INSERT INTO reconciliation_assignments VALUES (?,?)").run(digest,appointment);
     return true;
   }
@@ -183,6 +188,6 @@ function createGovernance(db,{verifySession,authorizeGovernance,readProposal,clo
     if (current.userId!==actor || initial.userId!==actor || initial.sessionId!==current.sessionId || !db.isOpen) fail("FORBIDDEN");
     return require("./simulation-retention.cjs").retentionReport(file,policy,now());
   }
-  return {api:Object.freeze({appoint,revoke,audit,confirmApproval,retention}),eligible,bind,ongoing,reconcile,transaction};
+  return {api:Object.freeze({appoint,revoke,audit,confirmApproval,retention}),eligible,bind,ongoing,reviewAccess,reconcile,transaction};
 }
 module.exports={createGovernance,evidenceReader};

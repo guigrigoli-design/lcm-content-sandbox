@@ -50,6 +50,7 @@ function openLocalJournal(directory,providers) {
       eligible:(g,owned)=>safe(()=>!policy || (!!policy.eligible(g) && (!owned || policy.ongoing(g.digest)))),
       reserve:(digest,userId,g)=>safe(()=>control.reserve(reserve,digest,userId,g)),
       release:digest=>safe(()=>control.release(digest)),
+      reviewView:(digest,userId)=>safe(()=>control.reviewView(digest,userId)),
       inspect:digest=>safe(()=>control.inspect(digest)),
       pending:()=>safe(()=>control.pending()),
       decide:(...args)=>safe(()=>control.decide(...args)),

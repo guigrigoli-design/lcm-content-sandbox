@@ -19,7 +19,7 @@ function harness(dir,query) {
       g.action==="confirmApproval" && g.userId===reviewer.userId,
     authorize:g=>g.action==="simulate" && g.userId===executor.userId && g.sessionId===executor.sessionId &&
       allowed(g),
-    authorizeReconciliation:g=>g.action==="reconcile" && g.userId===reconciler.userId
+    authorizeReconciliation:g=>["reconcile","inspectReconciliation"].includes(g.action) && g.userId===reconciler.userId
   },dir);
   async function appoint(sim,path) {
     const starts=Date.now();

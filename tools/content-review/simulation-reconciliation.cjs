@@ -79,7 +79,7 @@ function createControl(db,directory,policy) {
       return "inactive";
     } catch {return "unknown";} finally {probe?.close();}
   }
-  function inspect(digest) {
+  function inspect(digest,detail=false) {
     if (!digestOk(digest)) fail("INVALID_REQUEST");
     const rows=db.prepare("SELECT seq,stage,recorded_at FROM simulation_events_v1 WHERE digest=? ORDER BY seq").all(digest);
     const owner=db.prepare("SELECT run,executor FROM simulation_owners_v1 WHERE digest=?").get(digest);
@@ -91,7 +91,7 @@ function createControl(db,directory,policy) {
     }
     const snapshot=hash([digest,rows,owner,status]);
     if (review) status=review.snapshot===snapshot && ["failed","interrupted"].includes(status)?"reviewed":"invalid";
-    return {digest,status,snapshot,lastStage:status==="invalid"?null:rows.at(-1)?.stage??null,
+    return {...(detail?{stages:rows.map(r=>r.stage)}:{}),digest,status,snapshot,lastStage:status==="invalid"?null:rows.at(-1)?.stage??null,
       lastEffect:status==="invalid"?null:rows.findLast(r=>r.stage.startsWith("after_"))?.stage??null,
       reason:review?.reason??null,reviewedAt:review?.recorded_at??null,replayAllowed:false};
   }
@@ -108,17 +108,26 @@ function createControl(db,directory,policy) {
       return true;
     });
   }
-  return {reserve,release,inspect:digest=>transaction(()=>inspect(digest)),decide,
+  function reviewView(digest,userId) {
+    return transaction(()=>{
+      const access=policy?.reviewAccess(digest,userId);
+      if(!access)return null;
+      const report=inspect(digest,true);
+      if(!["failed","interrupted","reviewed"].includes(report.status))return null;
+      return {...report,...access};
+    });
+  }
+  return {reserve,release,reviewView,inspect:digest=>transaction(()=>inspect(digest)),decide,
     pending:()=>db.prepare(`SELECT digest FROM simulation_events_v1
       EXCEPT SELECT digest FROM simulation_events_v1 WHERE stage='completed'
       EXCEPT SELECT digest FROM simulation_reviews_v1 ORDER BY digest`).all().map(r=>r.digest),
     busy:()=>locks.size>0};
 }
 
-function reviewService(local,{verifySession,authorize}) {
-  return async function reconcile({digest,snapshot,reason,bearer}) {
+function reviewService(local,{verifySession,authorize},reading=false) {
+  return async function reconcile({digest,snapshot,reason,bearer},expected) {
     if (!digestOk(digest) || !digestOk(snapshot) || typeof bearer!=="string" || !bearer ||
-        bearer.length>16384 || !["INTERRUPTION_CONFIRMED","FAILURE_CONFIRMED"].includes(reason))
+        bearer.length>16384 || (!reading && !["INTERRUPTION_CONFIRMED","FAILURE_CONFIRMED"].includes(reason)))
       fail("INVALID_REQUEST");
     async function session() {
       let actor;
@@ -129,12 +138,19 @@ function reviewService(local,{verifySession,authorize}) {
     }
     if (typeof authorize!=="function") fail("FORBIDDEN");
     const actor=await session();
-    const grant=Object.freeze({action:"reconcile",digest,snapshot,reason,userId:actor.userId,sessionId:actor.sessionId});
+    const grant=Object.freeze({action:reading?"inspectReconciliation":"reconcile",digest,snapshot,reason,userId:actor.userId,sessionId:actor.sessionId});
     let allowed;
     try {allowed=await authorize(grant);} catch {fail("PROVIDER_UNAVAILABLE");}
     if (allowed!==true) fail("FORBIDDEN");
     const now=await session();
     if (now.userId!==actor.userId || now.sessionId!==actor.sessionId) fail("FORBIDDEN");
+    if(reading || expected!==undefined){
+      const view=local.reviewView(digest,now.userId);
+      if(!view || view.snapshot!==snapshot)fail("REVIEW_BLOCKED");
+      const binding=hash([digest,snapshot,now.userId,now.sessionId,view.appointment,view.status]);
+      if(reading)return {...view,binding};
+      if(expected!==binding)fail("REVIEW_BLOCKED");
+    }
     if (!local.decide(digest,snapshot,now.userId,reason)) fail("REVIEW_BLOCKED");
     return local.inspect(digest);
   };

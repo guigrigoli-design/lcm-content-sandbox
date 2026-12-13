@@ -3,8 +3,7 @@ const http=require("node:http"),fs=require("node:fs"),path=require("node:path");
 const {randomBytes}=require("node:crypto");
 const {createExecutorConsole}=require("./executor-console-local.cjs");
 // Loopback only. The short-lived secret is returned to the local test harness, never logged.
-async function serveExecutor(config) {
-  const dispatch=createExecutorConsole(config);
+async function serveLocal(dispatch,prefix) {
   const key=randomBytes(32).toString("hex"),expires=Date.now()+300000;
   let origin,closed=false;
   const assets=new Map([["/",["html","text/html"]],["/executor.css",["css","text/css"]],
@@ -19,7 +18,7 @@ async function serveExecutor(config) {
       if(!origin || req.headers.host!==origin.slice(7))return send(403,{});
       if(req.method==="GET" && assets.has(req.url)){
         const [ext,type]=assets.get(req.url);
-        const bytes=fs.readFileSync(path.join(__dirname,"executor-local."+ext));
+        const bytes=fs.readFileSync(path.join(__dirname,(ext==="css"?"executor-local":prefix)+"."+ext));
         res.writeHead(200,{"Content-Type":type+"; charset=utf-8"});return res.end(bytes);
       }
       if(req.method!=="POST" || req.url!=="/console")return send(404,{});
@@ -39,4 +38,6 @@ async function serveExecutor(config) {
   origin="http://127.0.0.1:"+server.address().port;
   return {origin,key,close:()=>new Promise(resolve=>{closed=true;server.close(resolve);})};
 }
-module.exports={serveExecutor};
+const serveExecutor=config=>serveLocal(createExecutorConsole(config),"executor-local");
+const serveReconciliation=config=>serveLocal(require("./reconciliation-console-local.cjs").createConsole(config),"reconciliation-local");
+module.exports={serveExecutor,serveReconciliation};

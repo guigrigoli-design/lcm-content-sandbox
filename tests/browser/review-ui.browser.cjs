@@ -44,6 +44,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),{spa
   await logout();
   await login("admin");await $("queue-list").click();await wait("queue-status","proposta(s)");for(const [id,result] of [[editorial,"Aprovada"],[event,"Aprovada"],[admission,"Devolvida"]]){await $("queue-choice").selectOption(id);await $("queue-inspect").click();await wait("queue-status","Proposta inspecionada");assert.match(await $("queue-detail").textContent(),new RegExp(result));assert(await $("queue-decision").isDisabled());}
   assert.equal(await $("total").textContent(),total);await logout();assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.equal(calls.filter(x=>x==="/api/admin/review-decisions/record").length,3);assert(!calls.some(x=>/\/execute$|\/admission\/submit$|\/api\/admin\/submit$/.test(x)));
+  await require("./reconciliation-flow.cjs")(browser);
   console.log("REVIEW_UI_POSTGRES: author submit, distinct reviewer approve/return, author consultation, unchanged catalogs, logout");
  }finally{if(browser)await browser.close();if(server.exitCode===null&&server.signalCode===null){const done=once(server,"exit");server.kill();await done;}}
 })().catch(e=>{console.error(e);process.exitCode=1;});

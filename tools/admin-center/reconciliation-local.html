@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reconciliação de simulações · LCM</title>
+<link rel="stylesheet" href="/executor.css">
+<script defer src="/executor.js"></script>
+</head>
+<body>
+<header><div class="bar"><strong>LCM <span>/</span> Central administrativa</strong><button id="logout" hidden>Encerrar sessão</button></div></header>
+<main>
+<p class="tag">AMBIENTE LOCAL · SIMULAÇÃO</p>
+<h1>Reconciliação de simulações</h1>
+<p>Confira as etapas registradas antes de confirmar uma falha ou interrupção. A decisão não repete a operação nem publica conteúdo.</p>
+<form id="access"><label for="key">Código da sessão de teste</label>
+<input type="password" id="key" autocomplete="off" required maxlength="128"><button>Entrar</button></form>
+<p id="message" role="status" tabindex="-1"></p>
+<div id="workspace" hidden>
+<aside><div class="bar"><h2>Operações</h2><button id="refresh">Atualizar</button></div>
+<p id="summary" role="status"></p>
+<div id="queue"></div></aside>
+<section id="detail" aria-label="Operação selecionada">
+<h2 id="title" tabindex="-1">Selecione uma operação</h2>
+<p id="effect"></p>
+<ol id="history"></ol>
+<p id="result"></p>
+<div id="actions" hidden>
+<fieldset><legend>Motivo da decisão</legend>
+<label><input type="radio" name="reason" value="INTERRUPTION_CONFIRMED"> Interrupção confirmada</label>
+<label><input type="radio" name="reason" value="FAILURE_CONFIRMED"> Falha confirmada</label>
+</fieldset>
+<label><input type="checkbox" id="agree"> Conferi o histórico desta operação.</label>
+<button id="record" disabled>Registrar decisão</button>
+</div>
+</section>
+</div>
+</main></body></html>
