@@ -31,7 +31,7 @@ function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,
       seen.add(q.draftId+"-"+q.version);
       const correction=author&&status==="returned"&&all.find(d=>d.id===q.draftId&&d.version===q.version&&
         d.path===path&&!d.archived&&!d.stale&&d.contentDigest===q.contentDigest&&d.lifecycleRevision===q.lifecycleRevision);
-      push({...q,path,status,correction},{status,editable:!!correction,caption:typeof rows[0]?.title==="string"?rows[0].title:rows[0]?.title?.pt||rows[0]?.name,saved:d.decidedAt||q.submittedAt});
+      push({...q,path,status,correction},{status,editable:!!correction,caption:inclusions.caption(path,baseline(path),rows)||(typeof rows[0]?.title==="string"?rows[0].title:rows[0]?.title?.pt||rows[0]?.name),saved:d.decidedAt||q.submittedAt});
     }
     if(author){
       for(const d of all){
@@ -75,8 +75,10 @@ function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,
         try{
           rows=inclusions.build({path:old.path,previous:old.before,rows,
             additions:Object.hasOwn(cmd,"additions")?cmd.additions:[],snapshot});
+          await inclusions.checkDrafts({path:old.path,base:baseline(old.path),rows,id:old.row?.id,
+            sha:old.baseSha,lifecycle,drafts,bearer});
         }catch(err){
-          const known=["DUPLICATE","TRANSFER_REQUIRED","INVALID_DATE","INVALID_YEAR","INVALID_YEAR_TYPE",
+          const known=["STALE_DRAFT","DUPLICATE","TRANSFER_REQUIRED","INVALID_DATE","INVALID_YEAR","INVALID_YEAR_TYPE",
             "HTTPS_REQUIRED","LATTES_HTTPS_16_REQUIRED","HTTPS_LATTES_REQUIRED","PHOTO_NOT_APPROVED","IMAGE_NOT_APPROVED"];
           pending={...old,challenge:randomUUID()};
           return {status:"invalid",reason:known.includes(err.message)?err.message:"INVALID_FIELDS",challenge:pending.challenge};
@@ -104,6 +106,7 @@ function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,
           if(p.status==="ready")pending={kind:"decide",grant,row,challenge:randomUUID(),hash:p.evidenceHash};
         }
       }
+      model.caption=inclusions.caption(row.path,baseline(row.path),model.rows);
       return {...model,challenge:pending?.challenge};
     }
     if(!old||cmd.confirm!==true||old.row!==row||cmd.challenge!==old.challenge||old.kind!==cmd.action)deny();

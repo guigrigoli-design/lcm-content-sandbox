@@ -48,7 +48,7 @@ test("validate references, Lattes, dates, domains and IC separation",()=>{
 test("pre-write duplicate refusal permits correction but never challenge reuse",async()=>{
   let saves=0;
   const send=createEditorial({mode:"local-test",bearer:"author",readHead:()=>snapshot.sha,
-    baseline:()=>snapshot.data.news,readSnapshot:()=>snapshot,
+    baseline:()=>snapshot.data.news,readSnapshot:()=>snapshot,lifecycle:{catalog:async()=>({drafts:[]})},
     drafts:{save:async r=>{saves++;assert.deepEqual(JSON.parse(r.content),apply(cases[0]));return {status:"saved",version:1};}}});
   const {challenge,rows}=await send({action:"edit",path:"data_news.json"});
   const cmd={action:"save",challenge,rows,additions:[{section:"news",input:structuredClone(cases[0][3])}]};
@@ -58,4 +58,14 @@ test("pre-write duplicate refusal permits correction but never challenge reuse",
   cmd.additions[0].input=cases[0][3];cmd.challenge=rejected.challenge;
   assert.equal((await send(cmd)).status,"saved");
   await assert.rejects(send(cmd));assert.equal(saves,1);
+});
+test("another active draft blocks repeated additions without blocking its own next version",async()=>{
+  const {checkDrafts,caption}=require("../tools/admin-center/central-inclusions-local.cjs");
+  const path="data_news.json",rows=apply(cases[0]),base=snapshot.data.news;
+  const d={id:"a",version:1,contentDigest:"x",baseSha:snapshot.sha,path};
+  const opts={path,rows,base,sha:snapshot.sha,bearer:"author",
+    lifecycle:{catalog:async()=>({drafts:[d]})},drafts:{load:async()=>({...d,status:"found",content:JSON.stringify(rows)})}};
+  assert.match(caption(path,base,rows),/Oficina de pesquisa/);
+  await assert.rejects(checkDrafts(opts),/DUPLICATE/);
+  await checkDrafts({...opts,id:d.id});d.archived=true;await checkDrafts(opts);
 });

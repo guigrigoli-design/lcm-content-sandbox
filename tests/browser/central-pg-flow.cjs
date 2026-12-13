@@ -124,6 +124,13 @@ module.exports=async function centralPg(browser,verifyOriginal){
     await a.locator("#detail").filter({hasText:"Aluno Delta"}).waitFor();
     const student=a.locator('#detail fieldset[data-section="students"]').filter({hasText:"Aluno Delta"});
     assert(!(await student.textContent()).includes("Domínio"));
+    await a.click("#history");
+    await a.locator("#title").filter({hasText:"Histórico administrativo"}).waitFor();
+    for(const [,,section,input] of require("../fixtures/catalog-inclusions.cjs")){
+      const name=input.name||input.title?.pt||input.title;
+      const approved=a.locator("#items article").filter({hasText:"Aprovada"}).filter({hasText:name});
+      assert.equal(await approved.count(),1,section);
+    }
     console.log("INCLUSION_RECOVERY_OK: eleven additions, eight submissions, IC student without domain");
     console.log("CATALOGS_RECOVERED: all eight decisions after application restart, reviewer-only scope");
     console.log("CENTRAL_PG_RETURN_OK: event returned, corrected draft v2, preserved prior decision");

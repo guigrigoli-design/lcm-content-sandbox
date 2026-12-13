@@ -169,7 +169,8 @@
     };
   }
   const issues={
-    DUPLICATE:"Registro duplicado. Confira o currículo, título, data ou referência no catálogo.",
+    STALE_DRAFT:"Outro rascunho foi alterado. Confira as versões antes de prosseguir.",
+    DUPLICATE:"Registro duplicado. Confira o catálogo e os seus rascunhos ativos.",
     TRANSFER_REQUIRED:"Vínculo já existente. Confira o fluxo de migração do aluno para pesquisador.",
     INVALID_DATE:"Confira a data informada.",INVALID_YEAR:"Confira o ano informado.",INVALID_YEAR_TYPE:"Confira o ano informado.",
     HTTPS_REQUIRED:"Informe uma referência HTTPS válida.",LATTES_HTTPS_16_REQUIRED:"Informe o endereço HTTPS do Lattes com 16 dígitos.",
@@ -251,6 +252,7 @@
     if(m.conflict)return show(page,"Conflito de vigência. Confira a função e o período na categoria.");
     clear();const d=$("detail");$("title").textContent=label(m);
     if(m.role)add(d,"p",period(m));
+    if(m.caption)add(d,"p",m.caption);
     if(m.rows)rowsView(m.rows,false,m.path);
     if(m.content){
       for(const lang of ["pt","en","es"]){

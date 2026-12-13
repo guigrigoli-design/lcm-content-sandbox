@@ -42,6 +42,11 @@ module.exports=async function run(a,r){
       await title.fill(label(batch[0][3]));
     }
     await click(a,"Salvar rascunho");await wait(a,"Rascunho salvo · versão 1");
+    if(!i){
+      await click(a,"Novo rascunho de notícias");await fill(a,batch[0]);
+      await click(a,"Salvar rascunho");await wait(a,"Registro duplicado");
+      await click(a,"Voltar sem salvar");
+    }
     const article=a.locator("#items article").filter({hasText:name+" · v1"}).filter({hasText:"Rascunho"}).first();
     await article.getByText("Conferir").click();
     for(const c of batch)await a.locator("#detail").filter({hasText:label(c[3])}).waitFor();

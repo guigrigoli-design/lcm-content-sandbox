@@ -75,4 +75,32 @@ function build({path,previous,rows,additions,snapshot}){
   }
   return value;
 }
-module.exports={forms,build,sections};
+function added(path,base,rows){
+  return sections(path).flatMap(section=>{
+    const at=x=>section.startsWith("ic.")?x[section.slice(3)]:x;
+    return at(rows).slice(at(base).length).map(row=>({section,row}));
+  });
+}
+function caption(path,base,rows){
+  const entries=added(path,base,rows);
+  if(!entries.length)return;
+  const labels=entries.map(({row})=>row.name||row.title?.pt||row.title);
+  return "Inclusões ("+labels.length+") · "+labels.join(" · ");
+}
+// Only read the same author's current, non-archived drafts. No cross-user lookup.
+async function checkDrafts({path,base,rows,id,sha,lifecycle,drafts,bearer}){
+  const entries=added(path,base,rows);
+  if(!entries.length)return;
+  const identities=(section,row)=>keys(section,row).map(k=>section+":"+k);
+  const proposed=new Set(entries.flatMap(({section,row})=>identities(section,row)));
+  const {drafts:all}=await lifecycle.catalog({bearer});
+  for(const d of all){
+    if(d.id===id||d.archived||d.stale||d.path!==path||d.baseSha!==sha)continue;
+    const current=await drafts.load({bearer,id:d.id});
+    if(current.status!=="found"||current.version!==d.version||current.contentDigest!==d.contentDigest)throw Error("STALE_DRAFT");
+    for(const {section,row} of added(path,base,JSON.parse(current.content))){
+      if(identities(section,row).some(key=>proposed.has(key)))throw Error("DUPLICATE");
+    }
+  }
+}
+module.exports={forms,build,sections,caption,checkDrafts};
