@@ -7,6 +7,15 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),{spa
   browser=await chromium.launch({headless:true});const ctx=await browser.newContext(),errors=[],calls=[];
   await ctx.route("**/*",r=>{assert(r.request().url().startsWith(origin+"/"));if(r.request().method()==="POST")calls.push(new URL(r.request().url()).pathname);return r.continue();});
   const page=await ctx.newPage();page.on("pageerror",e=>errors.push(e.message));await page.goto(origin);
+  // Log only bounded protocol outcomes, never tokens, proposal content or identities.
+  page.on("response",async response=>{
+    const route=new URL(response.url()).pathname;
+    if(!/^\/api\/admin\/review-(queue|decisions)\/(submit|list|inspect|preview|record|status)$/.test(route))return;
+    const body=await response.json().catch(()=>null);
+    const code=body?.data?.status??body?.error;
+    const known=["submitted","listed","found","recorded","duplicate","not_found","conflict","reviewer_required","FORBIDDEN","INVALID_REQUEST","INVALID_DRAFT","STALE_BASE","STALE_EVIDENCE","SERVICE_UNCONFIRMED","DECISION_UNCONFIRMED"];
+    console.log("REVIEW_PROTOCOL",route,response.status(),known.includes(code)?code:"other");
+  });
   const $=id=>page.locator("#"+id),wait=(id,s)=>page.waitForFunction(([id,s])=>document.getElementById(id).textContent.includes(s),[id,s]);
   const login=async who=>{await $("fixture-"+who).click();await $("fixture-mfa").click();await $("connected-load").click();await page.locator('[data-field="intro"][data-language="pt"]').waitFor();};
   const logout=async()=>{await $("fixture-logout").click();await $("institutional-admin").waitFor({state:"hidden"});assert.equal(await $("queue-content").textContent(),"");assert.equal(await $("queue-choice").locator("option").count(),1);};
