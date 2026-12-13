@@ -47,6 +47,9 @@ module.exports=async browser=>{
     await g.locator("#title").filter({hasText:"Histórico administrativo"}).waitFor();
     assert.equal(await g.locator("#items article").count(),7);
     await a.click("#logout");await a.waitForSelector("#key");assert.equal(await a.locator("#items").textContent(),"");
+    await a.fill("#key",server.keys.author);await a.press("#key","Enter");
+    await a.locator("#message").filter({hasText:"Não foi possível confirmar"}).waitFor();
+    assert(await a.isHidden("#central"));
     await e.click("#home");await e.locator("#cards button").first().waitFor();
     for(const p of [a,r,e,c,g])assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
     assert.deepEqual(errors,[]);

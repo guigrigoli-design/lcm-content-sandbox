@@ -35,7 +35,7 @@
     const id=generation;
     const r=await fetch("/console",{method:"POST",credentials:"omit",mode:"same-origin",redirect:"error",
       cache:"no-store",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
-      body:JSON.stringify({page,...body}),signal:AbortSignal.timeout(15000)});
+      body:JSON.stringify(body.action==="logout"?body:{page,...body}),signal:AbortSignal.timeout(15000)});
     const data=await r.json();
     if(generation!==id||!r.ok)throw Error("BLOCKED");
     clearTimeout(timer);timer=setTimeout(reset,data.expiresIn);return data;
@@ -154,6 +154,14 @@
   $("history").onclick=()=>run(()=>show("history"));
   $("section").onclick=()=>run(()=>show(section));
   $("refresh").onclick=()=>run(()=>show(page));
-  $("logout").onclick=()=>run(async()=>{try{await call({action:"logout"});}finally{reset();$("key").focus();}});
+  $("logout").onclick=()=>run(async()=>{
+    let closed=false;
+    try{closed=(await call({action:"logout"})).closed===true;}
+    finally{
+      reset();
+      if(!closed)$("message").textContent="Dados locais limpos. O servidor não confirmou o encerramento. Encerre o processo de teste.";
+      $("key").focus();
+    }
+  });
   window.addEventListener("pagehide",reset);
 })();
