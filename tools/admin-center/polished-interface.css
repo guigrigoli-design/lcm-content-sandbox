@@ -1,0 +1,53 @@
+/* 03G.1: presentation only, applied on the new private DEV stage. */
+body.lcm-admin-page:has(#institutional-admin:not([hidden])) > main {
+ box-sizing:border-box; max-width:1440px; width:100%; margin:1rem auto .5rem; padding:0 clamp(.75rem,2vw,1.5rem);
+}
+body.lcm-admin-page:has(#institutional-admin:not([hidden])) > main > section {
+ padding:1rem clamp(1rem,2vw,1.5rem);
+}
+body.lcm-admin-page:has(#institutional-admin:not([hidden])) > main #auth-language {max-width:18rem}
+#institutional-admin{box-sizing:border-box;max-width:1440px;margin:0 auto 2rem;padding:0 clamp(.75rem,2vw,1.5rem);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#24332c}
+#institutional-admin .admin-heading{background:#1e3a2c;color:#fff;border-bottom:4px solid #c5a059;padding:1rem 1.25rem;border-radius:8px 8px 0 0;margin-bottom:1rem}
+#institutional-admin .admin-heading h2{margin:.2rem 0;font-size:clamp(1.35rem,2vw,1.85rem)}
+#institutional-admin .admin-heading p{margin:.25rem 0}
+#institutional-admin .admin-kicker{color:#f1d99f;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;font-weight:650}
+#institutional-admin #connected-panel{padding:.8rem 1rem}
+#institutional-admin #connected-panel p:empty,#institutional-admin #connected-result:empty{display:none}
+#institutional-admin #connected-revision{font: .8rem ui-monospace,monospace;overflow-wrap:anywhere;color:#43574b}
+#institutional-admin #main-content,#institutional-admin .work{min-width:0}
+#institutional-admin .shell{grid-template-columns:minmax(190px,230px) minmax(0,1fr);align-items:start}
+#institutional-admin .sidebar h2{color:#43574b;margin:1.1rem 0 .45rem;font-size:.82rem;letter-spacing:.02em}
+#institutional-admin .sidebar h2:first-child{margin-top:0}
+#institutional-admin .sidebar button{font-size:.9rem;line-height:1.35}
+#institutional-admin .review-link{display:block;min-height:44px;margin:.3rem 0;padding:.6rem .75rem;color:#1e3a2c}
+#institutional-admin .inventory-card summary{font-weight:700;font-size:1.05rem;cursor:pointer;min-height:44px;align-content:center}
+#institutional-admin #inventory{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem;list-style:none;margin:.5rem 0;padding:0}
+#institutional-admin #inventory li{background:#edf2ee;border-left:3px solid #8b6824;padding:.75rem;border-radius:4px;font-size:.92rem}
+#institutional-admin .counts{font-size:.88rem;line-height:1.7;color:#43574b}
+#institutional-admin .work>section{margin-bottom:0}
+#institutional-admin .work{margin-bottom:1rem;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+#institutional-admin .work:has(#records-wrap[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+#institutional-admin .work:has(#records-wrap[hidden]) #preview-wrap{grid-column:auto}
+#institutional-admin .work:has(#editor-wrap[hidden]) #preview-wrap{grid-column:auto}
+#institutional-admin :is(h2,h3){line-height:1.25}
+#institutional-admin #fields fieldset{padding:.65rem;border-radius:6px}
+#institutional-admin :is(input,select,textarea){min-height:44px}
+#institutional-admin textarea{min-height:9rem}
+#institutional-admin [data-field="intro"]{min-height:12rem}
+#institutional-admin #editor button[type=submit]{width:100%;margin:.5rem 0}
+#institutional-admin .preview{font-family:Georgia,serif;line-height:1.7}
+#institutional-admin #records{max-height:32rem}
+#institutional-admin #connected-result{overflow-wrap:anywhere;background:#edf2ee;padding:.7rem;border-radius:4px}
+#institutional-admin .review{scroll-margin-top:1rem}
+#institutional-admin .skip{z-index:2}
+@media(min-width:1100px){#institutional-admin .sidebar{position:sticky;top:1rem;max-height:calc(100vh - 2rem);overflow:auto}}
+@media(max-width:1050px){#institutional-admin #inventory{grid-template-columns:1fr}}
+@media(max-width:850px){
+ #institutional-admin .shell,#institutional-admin .work,#institutional-admin .work:has(#records-wrap[hidden]){grid-template-columns:minmax(0,1fr)}
+ #institutional-admin .sidebar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem .5rem}
+ #institutional-admin .sidebar h2{grid-column:1/-1;margin:.5rem 0 0}
+ #institutional-admin .sidebar button{margin:0}
+}
+@media(max-width:400px){#institutional-admin .sidebar{grid-template-columns:minmax(0,1fr)}}
+
+#institutional-admin button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
