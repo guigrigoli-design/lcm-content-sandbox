@@ -85,7 +85,9 @@ function buildSimulator({readProposal, verifySession, readHead, authorize, autho
   }
   {
     const {reviewService}=require("./simulation-reconciliation.cjs");
-    return Object.freeze({simulate, eligible:grant=>local.eligible(grant,false), history:local.history, close:local.close,
+    const read=reviewService(local,{verifySession,authorize:authorizeReconciliation},true);
+    const reviewView=({digest,bearer})=>read({digest,bearer,snapshot:local.inspect(digest).snapshot});
+    return Object.freeze({simulate, reviewView, eligible:grant=>local.eligible(grant,false), history:local.history, close:local.close,
       inspect:local.inspect, pending:local.pending, governance:local.governance,
       reconcile:reviewService(local,{verifySession,authorize:authorizeReconciliation})});
   }
