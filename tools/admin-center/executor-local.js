@@ -6,6 +6,18 @@
  const steps={reserved:"Operação reservada",before_tree:"Conferência da árvore",after_tree:"Árvore simulada",
    before_commit:"Conferência da versão",after_commit:"Versão simulada",before_ref:"Conferência da branch",after_ref:"Branch simulada",
    before_pr:"Conferência da proposta de alteração",after_pr:"Proposta de alteração simulada",completed:"Simulação concluída"};
+ const reasons={INTERRUPTION_CONFIRMED:"Interrupção confirmada",FAILURE_CONFIRMED:"Falha confirmada"};
+ function summarize(){
+   const items=Array.from($("queue").children);
+   const count=(...states)=>items.filter(b=>states.includes(b.dataset.status)).length;
+   $("summary").textContent=items.length?items.length+" na fila · "+count("completed")+" concluída(s) · "+
+     count("failed","interrupted")+" para reconciliar · "+count("reviewed")+" reconciliada(s) · "+count("blocked")+" indisponível(is)":"";
+ }
+ function update(b,m,n){
+   b.dataset.status=m.status;
+   b.querySelector("small").textContent=(names[m.status]||"Indisponível")+(n?" · "+n+" etapa(s)":"")+
+     (reasons[m.reason]?" · "+reasons[m.reason]:"");
+ }
  let expiry,token="",busy=false,selected=null,epoch=0;
  function clear(){
    selected=null;$("actions").hidden=true;$("agree").checked=false;$("simulate").disabled=true;
@@ -14,7 +26,7 @@
    for(const b of $("queue").children)b.removeAttribute("aria-current");
  }
  function reset(){
-   clearTimeout(expiry);epoch++;token="";clear();$("queue").replaceChildren();$("key").value="";
+   clearTimeout(expiry);epoch++;token="";clear();$("queue").replaceChildren();summarize();$("key").value="";
    $("workspace").hidden=$("logout").hidden=true;$("access").hidden=false;$("message").textContent="Sessão encerrada.";
  }
  async function call(command){
@@ -53,21 +65,23 @@
    for(const stage of m.stages)$("history").append(el("li",steps[stage]||"Conferência manual necessária"));
    $("actions").hidden=!(m.available&&m.challenge);
    $("message").textContent=m.status==="completed"?"Simulação concluída. Nada foi publicado. Repetição bloqueada.":
+     reasons[m.reason]?reasons[m.reason]+". Repetição bloqueada.":
      m.available?"Confira a proposta antes de simular.":!m.diff.length?"Sem alterações para simular.":"Simulação bloqueada. Consulte o histórico.";
    for(const b of $("queue").children)if(b.dataset.ticket===m.ticket){
-     b.setAttribute("aria-current","true");b.querySelector("small").textContent=names[m.status]||"Indisponível";
+     b.setAttribute("aria-current","true");update(b,m,m.stages.length);summarize();
    }
  }
  async function list(){
-   clear();$("queue").replaceChildren();
+   clear();$("queue").replaceChildren();summarize();
    const {items}=await call({action:"list"});
    $("workspace").hidden=$("logout").hidden=false;$("access").hidden=true;
    for(const [i,item] of items.entries()){
      const b=el("button",item.category?item.category+" · v"+item.version+" · "+(i+1):"Proposta indisponível");
-     b.dataset.ticket=item.ticket;b.append(el("small",names[item.status]||"Indisponível"));b.disabled=item.status==="blocked";
+     b.dataset.ticket=item.ticket;b.append(el("small"));update(b,item,item.steps);b.disabled=item.status==="blocked";
      b.onclick=()=>run(async()=>{clear();render(await call({action:"inspect",ticket:item.ticket}));return "title";});
      $("queue").append(b);
    }
+   summarize();
    $("message").textContent=items.length?"Selecione uma proposta para conferir as alterações e o histórico.":"Nenhuma proposta atribuída.";
  }
  $("access").onsubmit=e=>{e.preventDefault();run(async()=>{token=$("key").value;$("key").value="";await list();});};
