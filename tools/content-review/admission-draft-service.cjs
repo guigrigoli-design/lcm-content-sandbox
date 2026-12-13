@@ -42,7 +42,7 @@ function createAdmissionDraftService(config){
   await recheck(bearer,a);if(await readHead()!==baseSha)fail("STALE_BASE");
   const r=await db("select lcm_admission_drafts.save($1::uuid,$2::uuid,$3::uuid,$4::integer,$5,$6,$7,$8) as result",[a.userId,a.sessionId,id,expectedVersion,baseSha,chosen.studentDigest,canonical,digest]);
   await recheck(bearer,a);
-  if(["conflict","limit"].includes(r.status))return {...flags,status:r.status};
+  if(["conflict","limit","archived"].includes(r.status))return {...flags,status:r.status};
   if(r.status!=="saved")fail("DRAFT_STORE_UNCONFIRMED");
   const m=metadata(r);if(m.id!==id||m.version!==expectedVersion+1||m.studentDigest!==chosen.studentDigest||m.baseSha!==baseSha||m.contentDigest!==digest)fail("DRAFT_STORE_UNCONFIRMED");
   return {...flags,status:"saved",...m,stale:await readHead()!==baseSha};
@@ -53,12 +53,12 @@ function createAdmissionDraftService(config){
   const head=await readHead();if(!valid(head,SHA))fail("STALE_BASE");const drafts=r.drafts.map(x=>{if(!exact(x,metaKeys))fail("DRAFT_STORE_UNCONFIRMED");const m=metadata(x);return {...m,stale:m.baseSha!==head};});
   await recheck(bearer,a);return {...flags,status:"listed",drafts};
  }
- async function load({bearer,id}={}){
-  const a=await auth(bearer);if(!valid(id,UUID))fail("INVALID_DRAFT");
-  const r=await db("select lcm_admission_drafts.load($1::uuid,$2::uuid,$3::uuid) as result",[a.userId,a.sessionId,id]);
+ async function readDraft({bearer,id}={},version=null){
+  const a=await auth(bearer);if(!valid(id,UUID)||version!==null&&(!Number.isInteger(version)||version<1||version>100))fail("INVALID_DRAFT");
+  const r=version===null?await db("select lcm_admission_drafts.load($1::uuid,$2::uuid,$3::uuid) as result",[a.userId,a.sessionId,id]):await db("select lcm_admission_drafts.load_version($1::uuid,$2::uuid,$3::uuid,$4::integer) as result",[a.userId,a.sessionId,id,version]);
   await recheck(bearer,a);if(r.status==="not_found")return {...flags,status:"not_found"};
   if(r.status!=="found")fail("DRAFT_STORE_UNCONFIRMED");
-  const m=metadata(r);if(m.id!==id||typeof r.content!=="string"||Buffer.byteLength(r.content)>65536||hash(r.content)!==m.contentDigest)fail("DRAFT_STORE_UNCONFIRMED");
+  const m=metadata(r);if(m.id!==id||version!==null&&m.version!==version||typeof r.content!=="string"||Buffer.byteLength(r.content)>65536||hash(r.content)!==m.contentDigest)fail("DRAFT_STORE_UNCONFIRMED");
   if(await readHead()!==m.baseSha)return {...flags,status:"stale",...m};
   let saved;try{saved=JSON.parse(r.content);}catch{fail("DRAFT_STORE_UNCONFIRMED");}
   if(!exact(saved,["input","evidence"]))fail("DRAFT_STORE_UNCONFIRMED");
@@ -68,6 +68,8 @@ function createAdmissionDraftService(config){
   await recheck(bearer,a);if(await readHead()!==m.baseSha)return {...flags,status:"stale",...m};
   return {...flags,status:"found",...m,input:chosen,proposal:p,requiresHumanReview:true};
  }
- return Object.freeze({save,list,load});
+ async function load(input){return readDraft(input);}
+ async function inspectVersion({bearer,id,version}={}){if(!Number.isInteger(version)||version<1||version>100)fail("INVALID_DRAFT");return {...await readDraft({bearer,id},version),historical:true,readOnly:true};}
+ return Object.freeze({save,list,load,inspectVersion});
 }
 module.exports={createAdmissionDraftService};
