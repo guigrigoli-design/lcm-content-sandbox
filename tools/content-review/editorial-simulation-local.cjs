@@ -73,6 +73,19 @@ function createEditorialSimulation(config,directory) {
     return {id,path:p.path,baseSha:p.baseSha,review:p.review,digest:p.approvedDigest,
       decisionId:p.decisionId,simulationOnly:true,published:false};
   }
-  return Object.freeze({...sim,preview});
+  async function executorView({id,bearer}) {
+    const actor=verifyActor(await config.verifySession(bearer));
+    const p=await readProposal(id);
+    const grant=Object.freeze({action:"simulate",id,digest:p.approvedDigest,baseSha:p.baseSha,
+      path:p.path,decisionId:p.decisionId,review:Object.freeze(p.review),authorId:p.authorId,
+      reviewerId:p.reviewerId,userId:actor.userId,sessionId:actor.sessionId});
+    if(await config.authorize(grant)!==true) fail("FORBIDDEN");
+    const again=verifyActor(await config.verifySession(bearer));
+    if(again.userId!==actor.userId || again.sessionId!==actor.sessionId || !sim.eligible(grant)) fail("FORBIDDEN");
+    const status=sim.inspect(grant.digest).status;
+    return {grant,rows:JSON.parse(p.content),status,stages:sim.history(grant.digest)};
+  }
+  const {eligible,...publicApi}=sim;
+  return Object.freeze({...publicApi,preview,executorView});
 }
 module.exports={createEditorialSimulation};

@@ -1,0 +1,42 @@
+"use strict";
+const http=require("node:http"),fs=require("node:fs"),path=require("node:path");
+const {randomBytes}=require("node:crypto");
+const {createExecutorConsole}=require("./executor-console-local.cjs");
+// Loopback only. The short-lived secret is returned to the local test harness, never logged.
+async function serveExecutor(config) {
+  const dispatch=createExecutorConsole(config);
+  const key=randomBytes(32).toString("hex"),expires=Date.now()+300000;
+  let origin,closed=false;
+  const assets=new Map([["/",["html","text/html"]],["/executor.css",["css","text/css"]],
+    ["/executor.js",["js","application/javascript"]]]);
+  const server=http.createServer(async(req,res)=>{
+    const send=(code,value)=>{res.writeHead(code,{"Content-Type":"application/json"});res.end(JSON.stringify(value));};
+    res.setHeader("Cache-Control","no-store");
+    res.setHeader("X-Content-Type-Options","nosniff");
+    res.setHeader("Referrer-Policy","no-referrer");
+    res.setHeader("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+    try {
+      if(!origin || req.headers.host!==origin.slice(7))return send(403,{});
+      if(req.method==="GET" && assets.has(req.url)){
+        const [ext,type]=assets.get(req.url);
+        const bytes=fs.readFileSync(path.join(__dirname,"executor-local."+ext));
+        res.writeHead(200,{"Content-Type":type+"; charset=utf-8"});return res.end(bytes);
+      }
+      if(req.method!=="POST" || req.url!=="/console")return send(404,{});
+      if(closed || Date.now()>=expires || req.headers.origin!==origin || req.headers.cookie ||
+        req.headers.authorization!=="Bearer "+key || req.headers["content-type"]!=="application/json")return send(403,{});
+      const parts=[];let size=0;
+      for await(const part of req){size+=part.length;if(size>1024)return send(413,{});parts.push(part);}
+      const cmd=JSON.parse(Buffer.concat(parts).toString());
+      if(closed || Date.now()>=expires)return send(403,{});
+      const result=await dispatch(cmd);
+      if(result.closed)closed=true;
+      send(200,result);
+    } catch {send(409,{blocked:true});}
+  });
+  server.requestTimeout=10000;
+  await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",resolve);});
+  origin="http://127.0.0.1:"+server.address().port;
+  return {origin,key,close:()=>new Promise(resolve=>{closed=true;server.close(resolve);})};
+}
+module.exports={serveExecutor};

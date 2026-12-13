@@ -1,0 +1,85 @@
+"use strict";
+(()=>{
+ const $=id=>document.getElementById(id),el=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
+ const names={missing:"Aguardando conferência",completed:"Simulação concluída",active:"Em andamento",
+   reviewed:"Reconciliação registrada",failed:"Exige reconciliação",interrupted:"Execução interrompida",blocked:"Acesso ou versão indisponível"};
+ const steps={reserved:"Operação reservada",before_tree:"Conferência da árvore",after_tree:"Árvore simulada",
+   before_commit:"Conferência da versão",after_commit:"Versão simulada",before_ref:"Conferência da branch",after_ref:"Branch simulada",
+   before_pr:"Conferência da proposta de alteração",after_pr:"Proposta de alteração simulada",completed:"Simulação concluída"};
+ let token="",busy=false,selected=null,epoch=0;
+ function clear(){
+   selected=null;$("actions").hidden=true;$("agree").checked=false;$("simulate").disabled=true;
+   $("historyTitle").hidden=true;$("title").textContent="Selecione uma proposta";
+   for(const id of ["meta","history","changes"])$(id).replaceChildren();
+   for(const b of $("queue").children)b.removeAttribute("aria-current");
+ }
+ function reset(){
+   epoch++;token="";clear();$("queue").replaceChildren();$("key").value="";
+   $("workspace").hidden=$("logout").hidden=true;$("access").hidden=false;$("message").textContent="Sessão encerrada.";
+ }
+ async function call(command){
+   const id=epoch;
+   const response=await fetch("/console",{method:"POST",mode:"same-origin",credentials:"omit",cache:"no-store",
+     redirect:"error",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
+     body:JSON.stringify(command),signal:AbortSignal.timeout(15000)});
+   const result=await response.json();
+   if(id!==epoch||!response.ok)throw Error("BLOCKED");
+   return result;
+ }
+ async function run(fn){
+   if(busy)return;
+   busy=true;const start=epoch;
+   $("workspace").inert=$("access").inert=true;$("logout").disabled=true;
+   let focus="message";
+   try {focus=await fn()||focus;}
+   catch {if(start===epoch){clear();$("message").textContent="Não foi possível confirmar a operação. Confira o acesso e atualize a fila antes de tentar novamente.";}}
+   finally {busy=false;$("workspace").inert=$("access").inert=false;$("logout").disabled=false;if(start===epoch)$(focus).focus();}
+ }
+ function render(m) {
+   clear();selected=m;
+   $("title").textContent=m.category+" · versão "+m.version;
+   for(const [name,value] of [["Autoria",m.author],["Revisão",m.reviewer],["Base",m.base],["Revisão do ciclo",String(m.revision)]]) {
+     const box=el("div");box.append(el("dt",name),el("dd",value));$("meta").append(box);
+   }
+   for(const row of m.diff){
+     const pair=el("div");pair.className="pair";
+     for(const [label,value] of [["Atual",row.before],["Proposto",row.after]]) {
+       const box=el("div");box.append(el("b",label),document.createTextNode(value));pair.append(box);
+     }
+     $("changes").append(el("h3",row.field),pair);
+   }
+   $("historyTitle").hidden=!m.stages.length;
+   for(const stage of m.stages)$("history").append(el("li",steps[stage]||"Conferência manual necessária"));
+   $("actions").hidden=!(m.available&&m.challenge);
+   $("message").textContent=m.status==="completed"?"Simulação concluída. Nada foi publicado. Repetição bloqueada.":
+     m.available?"Confira a proposta antes de simular.":!m.diff.length?"Sem alterações para simular.":"Simulação bloqueada. Consulte o histórico.";
+   for(const b of $("queue").children)if(b.dataset.ticket===m.ticket){
+     b.setAttribute("aria-current","true");b.querySelector("small").textContent=names[m.status]||"Indisponível";
+   }
+ }
+ async function list(){
+   clear();$("queue").replaceChildren();
+   const {items}=await call({action:"list"});
+   $("workspace").hidden=$("logout").hidden=false;$("access").hidden=true;
+   for(const [i,item] of items.entries()){
+     const b=el("button",item.category?item.category+" · v"+item.version+" · "+(i+1):"Proposta indisponível");
+     b.dataset.ticket=item.ticket;b.append(el("small",names[item.status]||"Indisponível"));b.disabled=item.status==="blocked";
+     b.onclick=()=>run(async()=>{clear();render(await call({action:"inspect",ticket:item.ticket}));return "title";});
+     $("queue").append(b);
+   }
+   $("message").textContent=items.length?"Selecione uma proposta para conferir as alterações e o histórico.":"Nenhuma proposta atribuída.";
+ }
+ $("access").onsubmit=e=>{e.preventDefault();run(async()=>{token=$("key").value;$("key").value="";await list();});};
+ $("refresh").onclick=()=>run(list);
+ $("agree").onchange=()=>{$("simulate").disabled=!selected?.challenge||!$("agree").checked;};
+ $("simulate").onclick=()=>run(async()=>{
+   if(!selected?.challenge||!$("agree").checked)return;
+   const {ticket,challenge,version}=selected;
+   if(!window.confirm("Simular a versão "+version+"? Nenhum conteúdo será publicado.")){
+     $("agree").checked=false;$("simulate").disabled=true;return "agree";
+   }
+   clear();render(await call({action:"simulate",ticket,challenge,confirm:true}));
+ });
+ $("logout").onclick=()=>run(async()=>{try{await call({action:"logout"});}finally{reset();$("key").focus();}});
+ window.addEventListener("pagehide",reset);
+})();

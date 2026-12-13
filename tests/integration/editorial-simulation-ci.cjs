@@ -3,7 +3,7 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),os=require("nod
 const {harness}=require("../fixtures/editorial-simulation.cjs");
 const {createLocalPools}=require("../../tools/content-review/local-pools.cjs");
 
-module.exports=async function checkSimulation(editorial,admission) {
+module.exports=async function checkSimulation(editorial,admission,browser) {
   const env=process.env;
   if(env.GITHUB_REPOSITORY!=="guigrigoli-design/lcm-content-sandbox" || env.GITHUB_REPOSITORY_ID!=="1489289295" ||
     env.PGHOST!=="127.0.0.1" || env.PGDATABASE!=="lcm_local_ci" || env.LCM_DISPOSABLE_BROWSER_DB!=="yes")
@@ -30,11 +30,13 @@ module.exports=async function checkSimulation(editorial,admission) {
     const run=()=>sim.simulate({...input,bearer:"executor"});
     await assert.rejects(run(),/FORBIDDEN/);
     assert.deepEqual(sim.history(plan.digest),[]);
-    f.permission=plan;
-    const result=await run();
-    assert.equal(result.kind,"simulation-only");
-    assert.equal(result.published,false);
-    assert.deepEqual(result.stages,["reserved","before_tree","after_tree","before_commit","after_commit",
+    const {data}=require("../../tools/admin-center/fixtures.js");
+    await require("../browser/executor-flow.cjs")(browser,{
+      mode:"local-test",sim,bearer:"executor",assigned:[editorial],
+      baseline:(file,sha)=>sha===f.head && file==="data_news.json"?data.news:null,
+      labels:id=>id===f.actors.author.userId?"Autor de teste":id===f.actors.reviewer.userId?"Revisor de teste":"Identidade restrita"
+    },"Synthetic review UI news",allowed=>{f.permission=allowed?plan:null;});
+    assert.deepEqual(sim.history(plan.digest),["reserved","before_tree","after_tree","before_commit","after_commit",
       "before_ref","after_ref","before_pr","after_pr","completed"]);
     sim.close();sim=f.open();
     assert.equal(sim.inspect(plan.digest).status,"completed");
