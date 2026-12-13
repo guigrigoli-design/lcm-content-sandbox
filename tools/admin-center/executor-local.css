@@ -55,3 +55,7 @@ ol{padding-left:24px}
 #central #agree{height:20px;width:20px;vertical-align:middle}
 #central #detail p{white-space:pre-wrap}
 @media(max-width:600px){#central button{width:100%;margin-right:0}}
+#central fieldset{min-width:0;border:1px solid #ccd9cf;padding:14px;margin:12px 0}
+#central legend{font-weight:700}
+#central fieldset input:not([type=checkbox]),#central textarea{display:block;width:100%;max-width:100%;font:inherit;line-height:1.45;padding:10px;margin-top:4px;border:1px solid #728577;border-radius:6px}
+#central textarea{min-height:6em;resize:vertical}

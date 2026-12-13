@@ -1,7 +1,7 @@
 "use strict";
 const {verifyActor}=require("../content-review/gate.cjs");
 const modules=new Map([
-  ["author",["mine","Minhas propostas","Autor",["inspect","submit"]]],
+  ["author",["mine","Minhas propostas","Autor",["inspect","submit","edit","save"]]],
   ["reviewer",["review","Propostas para revisão","Revisor",["inspect","decide"]]],
   ["executor",["execution","Execuções autorizadas","Executor",["inspect","simulate"]]],
   ["reconciler",["reconciliation","Reconciliações","Reconciliador",["inspect","record"]]],
@@ -28,10 +28,10 @@ function createSession({mode,role,actor,handler}){
       const overview=page==="home",history=page==="history";
       if(!overview&&!history&&page!==section)deny();
       if(body.action==="list"&&Object.keys(body).length===1){
-        const {items,people}=await handler(body);
+        const {items,people,editor}=await handler(body);
         check();
         const visible=items.filter(x=>x.status!=="blocked");
-        const pending=x=>role==="author"?x.status==="draft":role==="reviewer"?x.status==="pending":
+        const pending=x=>role==="author"?(x.status==="draft"||x.editable===true):role==="reviewer"?x.status==="pending":
           role==="executor"?x.available:role==="manager"?["active","scheduled"].includes(x.status):
           ["interrupted","failed"].includes(x.status);
         const work=visible.filter(pending);
@@ -39,7 +39,7 @@ function createSession({mode,role,actor,handler}){
         const result={section,title,profile,total:visible.length,work:work.length,history:past.length};
         if(overview)return result;
         if(history)return {...result,items:past.map(({ticket,...item})=>item)};
-        return {...result,items:["author","manager"].includes(role)?visible:work,...(people?{people}:{})};
+        return {...result,editor:role==="author"&&editor===true,items:["author","manager"].includes(role)?visible:work,...(people?{people}:{})};
       }
       if(overview||history||!actions.includes(body.action))deny();
       const result=await handler(body);check();return result;

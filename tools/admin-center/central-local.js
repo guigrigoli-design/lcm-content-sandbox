@@ -1,7 +1,7 @@
 "use strict";
 (()=>{
   const $=id=>document.getElementById(id);
-  const names={draft:"Rascunho",pending:"Em revisão",approved:"Aprovada",returned:"Devolvida para ajustes",
+  const names={rejected:"Rejeitada",draft:"Rascunho",pending:"Em revisão",approved:"Aprovada",returned:"Devolvida para ajustes",
     missing:"Disponível para simulação",completed:"Simulação concluída",interrupted:"Execução interrompida",
     failed:"Falha registrada",reviewed:"Reconciliação registrada",active:"Vigente",scheduled:"Agendada",
     revoked:"Revogada",expired:"Encerrada"};
@@ -56,6 +56,47 @@
       if(id===generation)$(focus).focus();
     }
   }
+  const fields={title:"Título",desc:"Descrição",image:"Imagem",id:"Código",active:"Ativo",day:"Dia",month:"Mês",type:"Tipo",time:"Horário",material_link:"Material"};
+  function rowsView(rows,editing){
+    const d=$("detail");
+    for(const [i,row] of rows.entries()){
+      const group=add(d,"fieldset","");add(group,"legend","Registro "+(i+1));
+      for(const [key,value] of Object.entries(row)){
+        const langs=value&&typeof value==="object"?["pt","en","es"]:[null];
+        for(const lang of langs){
+          const v=lang?value[lang]:value,title=(fields[key]||key)+(lang?" · "+lang.toUpperCase():"");
+          if(!editing||key==="id"){
+            add(group,"b",title);add(group,"p",typeof v==="boolean"?(v?"Sim":"Não"):String(v));continue;
+          }
+          const label=add(group,"label",title);
+          const input=add(label,key==="desc"?"textarea":"input","");
+          input.dataset.field=key;input.dataset.language=lang||"";
+          if(lang)input.lang=lang;
+          if(typeof v==="boolean"){input.type="checkbox";input.checked=v;}
+          else input.value=v;
+          input.oninput=()=>{
+            const next=typeof v==="boolean"?input.checked:input.value;
+            if(lang)value[lang]=next;else row[key]=next;
+          };
+        }
+      }
+    }
+  }
+  async function edit(cmd){
+    const m=await call(cmd);clear();$("title").textContent=m.category+" · Editor trilíngue";
+    $("message").textContent="Salvar cria uma versão privada. O envio para revisão exige conferência separada.";
+    rowsView(m.rows,true);
+    button($("detail"),"Salvar rascunho",async()=>{
+      try{
+        const saved=await call({action:"save",rows:m.rows,challenge:m.challenge});
+        return await show(page,"Rascunho salvo · versão "+saved.version);
+      }catch{
+        $("message").textContent="Gravação não confirmada. Preserve o texto e consulte a versão atual antes de editar novamente.";
+        $("detail").querySelector("button").disabled=true;return "message";
+      }
+    });
+    button($("detail"),"Voltar sem salvar",()=>show(page));
+  }
   async function show(target,note){
     clear();page=target;
     const m=await call({action:"list"});
@@ -68,15 +109,21 @@
     $("message").textContent=note||"Dados desta sessão de teste. Atualize para consultar alterações de outros perfis.";
     $("title").textContent=page==="home"?"Painel geral":page==="history"?"Histórico administrativo":m.title;
     if(page==="home"){
-      for(const [text,n,dest] of [[section==="management"?"Designações vigentes ou agendadas":section==="mine"?"Rascunhos para envio":m.title,m.work,section],["Registros no histórico",m.history,"history"]]){
+      for(const [text,n,dest] of [[section==="management"?"Designações vigentes ou agendadas":section==="mine"?"Rascunhos e ajustes":m.title,m.work,section],["Registros no histórico",m.history,"history"]]){
         const b=button($("cards"),text,()=>show(dest));add(b,"strong",String(n));
       }
       return;
+    }
+    if(m.editor){
+      button($("items"),"Novo rascunho de notícias",()=>edit({action:"edit",path:"data_news.json"}));
+      button($("items"),"Novo rascunho de eventos",()=>edit({action:"edit",path:"data_events.json"}));
     }
     if(!m.items.length)add($("items"),"p","Nenhum registro disponível.");
     for(const item of m.items){
       const a=add($("items"),"article","");
       add(a,"h3",label(item));add(a,"p",names[item.status]||"Indisponível");
+      if(item.caption)add(a,"p",item.caption);
+      if(item.saved)add(a,"small",date(item.saved));
       if(item.role){
         add(a,"p",period(item));add(a,"small","Designação por "+item.issuer+" em "+date(item.issued));
         if(item.revoked!==null)add(a,"small","Revogação por "+item.revoker+" em "+date(item.revoked));
@@ -84,6 +131,7 @@
       if(item.steps)add(a,"p","Etapas registradas · "+item.steps);
       if(item.reason)add(a,"p",reasons[item.reason]);
       if(page==="history")continue;
+      if(item.editable)button(a,"Editar versão",()=>edit({action:"edit",ticket:item.ticket}));
       if(item.role){
         if(["active","scheduled"].includes(item.status))button(a,"Conferir revogação",()=>inspect({action:"revoke",ticket:item.ticket}));
       }else button(a,"Conferir",()=>inspect({action:"inspect",ticket:item.ticket}));
@@ -98,6 +146,7 @@
     if(m.conflict)return show(page,"Conflito de vigência. Confira a função e o período na categoria.");
     clear();const d=$("detail");$("title").textContent=label(m);
     if(m.role)add(d,"p",period(m));
+    if(m.rows)rowsView(m.rows,false);
     if(m.content){
       for(const lang of ["pt","en","es"]){
         add(d,"h3",lang.toUpperCase()+" · "+m.content.title[lang]);add(d,"p",m.content.desc[lang]);
