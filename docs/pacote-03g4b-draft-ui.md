@@ -1,0 +1,3 @@
+ # 03G.4B — local draft UI candidate
+
+Explicit `--polished-ui --draft-ui` mode on loopback only. Save one validated data file, list own saved metadata, recover into a new draft model based on the immutable source, save subsequent versions. The browser fixture retains content only in the synthetic server process; PostgreSQL persistence is separately tested in 03G.4A. No browser storage, no automatic save, no hosted staging change, no actual admission, no publication. Controls cleared on logout. Stale drafts and conflicts are not automatically merged. Real driver HTTP composition is exercised separately in the existing disposable PostgreSQL job. Full browser-to-real-database integration, retention and hosted authorization require later review.
