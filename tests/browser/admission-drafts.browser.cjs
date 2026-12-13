@@ -18,7 +18,20 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),{spa
   if(pg){await stop();await start();}
   await page.reload();await login();await $("draft-list").click();await wait("draft-status","rascunho(s)");const editorial=await $("draft-choice").locator("option").allTextContents();const e=editorial.findIndex(t=>t.includes("data_news.json")&&t.includes("versão 1"));assert(e>0);await $("draft-choice").selectOption({index:e});await $("draft-load").click();await wait("draft-status","recuperado");assert.equal(await field.inputValue(),"Synthetic restart draft");page.once("dialog",d=>d.accept());await $("reset-all").click();await nav("news");assert.equal(await field.inputValue(),original);
   await nav("ic.students");await $("adm-list").click();await wait("adm-status","proposta(s)");const opts=await $("adm-choice").locator("option").allTextContents();const a=opts.findIndex(t=>t.includes("versão 2")&&!t.includes("desatualizada"));assert(a>0);await $("adm-choice").selectOption({index:a});await $("adm-load").click();await wait("adm-status","recuperada — versão 2");assert.equal(await $("admission-domain").inputValue(),"3");assert.equal(await $("admission-pt").inputValue(),"Pesquisador");assert.equal(await $("total").textContent(),total);
-  await $("fixture-logout").click();await $("institutional-admin").waitFor({state:"hidden"});assert.equal(await $("adm-choice").locator("option").count(),1);assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
+  async function life(kind,match,version,content){
+   await $("life-kind").selectOption(kind);await $("life-list").click();await wait("life-status","registro(s)");
+   const labels=await $("life-choice").locator("option").allTextContents(),i=labels.findIndex(match);assert(i>0);const id=await $("life-choice").locator("option").nth(i).getAttribute("value");
+   await $("life-choice").selectOption(id);await $("life-history").click();await wait("life-status","preservada(s)");await $("life-version").selectOption(String(version));await $("life-inspect").click();await wait("life-status","somente leitura");assert.match(await $("life-content").textContent(),content);
+   page.once("dialog",d=>d.accept());await $("life-archive").click();await wait("life-status","Registro arquivado");assert.equal(await $("life-content").textContent(),"");
+   await $("life-list").click();await wait("life-status","registro(s)");await $("life-choice").selectOption(id);assert.match(await $("life-choice").locator("option:checked").textContent(),/arquivado/);
+   await $("life-history").click();await wait("life-status","preservada(s)");assert.match(await $("life-events").textContent(),/Arquivado/);
+   page.once("dialog",d=>d.accept());await $("life-archive").click();await wait("life-status","Registro reativado");
+   await $("life-list").click();await wait("life-status","registro(s)");await $("life-choice").selectOption(id);await $("life-history").click();await wait("life-status","preservada(s)");assert.match(await $("life-events").textContent(),/Reativado/);assert.match(await $("life-events").textContent(),/Arquivado/);
+  }
+  await life("editorial",t=>t.includes("data_news.json")&&t.includes("versão 1")&&!t.includes("desatualizado"),1,/Synthetic restart draft/);
+  await life("admission",t=>t.includes("versão 2")&&!t.includes("desatualizado"),1,/"domain_id": 2/);
+  assert.equal(await $("admission-domain").inputValue(),"3");assert.equal(await $("total").textContent(),total);
+  await $("fixture-logout").click();await $("institutional-admin").waitFor({state:"hidden"});assert.equal(await $("adm-choice").locator("option").count(),1);assert.equal(await $("life-choice").locator("option").count(),1);assert.equal(await $("life-version").locator("option").count(),1);assert.equal(await $("life-content").textContent(),"");assert.equal(await $("life-events").textContent(),"");assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
   console.log(pg?"DRAFTS_BROWSER_POSTGRES_RESTART_OK":"DRAFTS_BROWSER_FIXTURE_OK");
  }finally{if(browser)await browser.close();await stop();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
