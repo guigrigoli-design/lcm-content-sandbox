@@ -89,3 +89,54 @@ test("03G.6H exported exercise is standalone and ephemeral",()=>{
  assert.match(html,/default-src 'none'/);
  assert.match(html,/Reiniciar demonstração/);
 });
+
+test("03G.6I dashboard discards revoked, expired or removed mandate during classification",async()=>{
+ const {createReviewCenter}=await import("../tools/admin-center/reviewer/center.mjs");
+ const {fixture}=await import("./integration/reviewer-demo.mjs");
+ for(const change of ["revoked","expired","removed"]){
+  const state=fixture(),authorize=state.config.authorize;
+  let hook=null;
+  const send=createReviewCenter({...state.config,authorize:async()=>{
+   const session=await authorize();hook?.(session);return session;
+  }});
+  const {id,mandate}=state.items[0],ref={id,mandate,page:"received"};
+  const {view}=await send({...ref,action:"open"});
+  const save={...ref,action:"save",attempt:randomUUID()};
+  await send(save);
+  await send({...save,action:"write",binding:view.binding,decision:"approve",reasonCode:"verified_content"});
+  let calls=0;
+  hook=()=>{if(++calls===2){
+   if(change==="revoked")state.items[0].revoked=true;
+   if(change==="expired")state.items[0].expiresAt=0;
+   if(change==="removed")state.items.shift();
+  }};
+  assert.deepEqual(await send(home),{section:"received",profile:"Revisor",title:"Revisão editorial",work:2,history:0,checking:0},change);
+  assert.equal((await send(history)).items.length,0);
+  assert.equal(state.receipts.size,1);
+ }
+});
+test("03G.6I dashboard does not suppress active-mandate or session authorization failures",async()=>{
+ const {createReviewCenter}=await import("../tools/admin-center/reviewer/center.mjs");
+ const {fixture}=await import("./integration/reviewer-demo.mjs");
+ for(const change of ["transient","session","aal","role"]){
+  const state=fixture(),authorize=state.config.authorize;
+  let hook=null;
+  const send=createReviewCenter({...state.config,authorize:async()=>{
+   const session=await authorize();hook?.(session);return session;
+  }});
+  const {id,mandate}=state.items[0],ref={id,mandate,page:"received"};
+  const {view}=await send({...ref,action:"open"});
+  const save={...ref,action:"save",attempt:randomUUID()};
+  await send(save);
+  await send({...save,action:"write",binding:view.binding,decision:"approve",reasonCode:"verified_content"});
+  let calls=0;
+  hook=session=>{if(++calls===2){
+   if(change==="transient")throw Error("TRANSIENT_AUTH_FAILURE");
+   if(change==="session")session.sessionId=randomUUID();
+   if(change==="aal")session.aal="aal1";
+   if(change==="role")session.role="author";
+  }};
+  await assert.rejects(send(home),change==="transient"?/TRANSIENT_AUTH_FAILURE/:/BLOCKED/);
+  assert.equal(state.receipts.size,1);
+ }
+});
