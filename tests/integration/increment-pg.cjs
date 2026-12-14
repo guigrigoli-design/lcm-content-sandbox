@@ -191,17 +191,24 @@ test("03G.6D incremental rehearsal on the five pinned site migrations",async t=>
     assert.equal((await read()).version,1);
    }
   });
+  await t.test("03G.6E scoped review with a single administrator",async group=>{
+   await require("./mandate-pg.cjs")(group,{db,reader,transaction,author,reviewer,uuid,head,database,local,readFile});
+  });
+  const stopBoth=readFile("../../tools/content-review/review-mandate/suspend.sql")+"\n"+suspend;
   await t.test("interrupted suspension restores the original access",async()=>{
-   await assert.rejects(transaction(db,suspend+"\nselect 1/0;"),e=>e.code==="22012");
+   await assert.rejects(transaction(db,stopBoth+"\nselect 1/0;"),e=>e.code==="22012");
    assert.equal((await read()).version,1);
   });
   await t.test("suspend the reader and preserve decisions, evidence and original audit",async()=>{
-   const evidence="select jsonb_build_array((select to_jsonb(d) from lcm_review_queue.decisions d),(select to_jsonb(m) from lcm_review_queue.preview_permissions m),(select to_jsonb(v) from lcm_admin_drafts.versions v)) v";
+   const evidence="select jsonb_build_array((select jsonb_agg(to_jsonb(d) order by submission_id) from lcm_review_queue.decisions d),(select jsonb_agg(to_jsonb(m) order by submission_id) from lcm_review_queue.preview_permissions m),(select jsonb_agg(to_jsonb(v) order by draft_id,version) from lcm_admin_drafts.versions v),(select jsonb_agg(to_jsonb(g) order by id) from lcm_review_queue.mandates g)) v";
    const before=await scalar(evidence);
-   await transaction(db,suspend);
+   await transaction(db,stopBoth);
    await deny();
    assert.equal(await scalar("select has_any_column_privilege('lcm_preview_owner','public.lcm_profiles','SELECT') v"),false);
    assert.equal(await scalar("select has_schema_privilege('lcm_preview_reader','lcm_review_queue','USAGE') v"),false);
+   for(const user of ["lcm_assessment_login","lcm_nomination_login"]){
+    assert.equal((await db.query("select has_schema_privilege($1::name,'lcm_review_queue','USAGE') as ok",[user])).rows[0].ok,false);
+   }
    assert.deepEqual(await scalar(evidence),before);
    assert.deepEqual(await state(db),original);
    await assert.rejects(transaction(db,install),/schema conflict/);
