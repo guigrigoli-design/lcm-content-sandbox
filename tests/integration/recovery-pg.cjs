@@ -167,6 +167,36 @@ module.exports=async function exercise(t,ctx){
    assert.equal((await desk({action:"list"})).items[0].state,"revoked");
    await assert.rejects(desk({action:"read",...ref,attempt}));
   });
+  await t.test("03G.6H central retrieves PostgreSQL decision after reopening private references",async t=>{
+   const fs=require("node:fs"),key=require("node:crypto").randomBytes(32);
+   const {openStore}=require("../../tools/admin-center/reviewer/checkpoint-store.cjs");
+   const {createReviewCenter}=await import("../../tools/admin-center/reviewer/center.mjs");
+   const dir=fs.mkdtempSync(join(require("node:os").tmpdir(),"lcm-central-"));
+   let checkpoints=openStore(dir,key);
+   t.after(()=>{checkpoints.close();fs.rmSync(dir,{recursive:true,force:true});});
+   const r=await request(),ref={id:r.id,mandate:r.mandate};
+   const authorize=async()=>{
+    const {rows}=await db.query("select revoked_at,expires_at from lcm_review_queue.mandates where id=$1 and reviewer_id=$2",[r.mandate,reviewer.userId]);
+    return {...await server.verifySession(r.bearer),role:"reviewer",bearer:r.bearer,items:rows.map(x=>({...ref,version:1,kind:"news",
+     title:"Ensaio",expiresAt:x.expires_at.getTime(),revoked:!!x.revoked_at}))};
+   };
+   const start=()=>createReviewCenter({mode:"local-test",authorize,writer,reader:{recover},checkpoints});
+   const first=start(),page="received",attempt=randomUUID();
+   const {view}=await first({page,action:"open",...ref});
+   await first({page,action:"save",...ref,attempt});
+   const cmd={page,action:"write",...ref,attempt,decision:"approve",reasonCode:"verified_content",binding:view.binding};
+   const {result}=await first(cmd);
+   checkpoints.close();checkpoints=openStore(dir,key);
+   const next=start();
+   assert.equal((await next({page:"home",action:"list"})).history,1);
+   const {previous}=await next({page:"history",action:"open",...ref});
+   assert.equal(previous.attempt,attempt);
+   assert.equal((await next({page:"history",action:"read",...previous})).result.decisionId,result.decisionId);
+   await assert.rejects(next(cmd));
+   assert.equal(await receiptCount(r.id),1);
+   await withdraw(r);
+   assert.equal((await next({page:"home",action:"list"})).history,0);
+  });
   await t.test("issuer history keeps revoked and renewed mandates, with no identity or session values",async()=>{
    const r=await request();
    await withdraw(r);

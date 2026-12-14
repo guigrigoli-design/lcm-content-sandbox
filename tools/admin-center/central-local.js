@@ -24,12 +24,15 @@
     const b=add(parent,"button",text);b.type="button";b.onclick=()=>run(fn);return b;
   }
   let page="home",section="",token="",generation=0,busy=false,timer;
+  let panel;
   function clear(){
+    panel?.abort();panel=null;
     for(const id of ["items","detail","cards","person"])$(id).replaceChildren();
     $("assign").hidden=true;$("assign").reset();$("title").textContent="";
   }
   function reset(){
     generation++;clearTimeout(timer);clear();page="home";token=section=$("key").value="";
+    $("checking").hidden=true;$("history").textContent="Histórico administrativo";
     $("profile").textContent=$("section").textContent="";
     $("logout").hidden=$("central").hidden=true;$("access").hidden=false;
     $("message").textContent="Sessão encerrada.";
@@ -364,17 +367,49 @@
     add(after,"h3","Entrada em pesquisadores · de "+c.researchersBefore+" para "+c.researchersAfter);
     rowsView([m.admittedResearcher],false,"data_researchers.json",null,after);
   }
+  async function showDesk(target,m){
+    const labels={received:"Revisão editorial",history:"Histórico de decisões",checking:"Confirmações pendentes"};
+    $("message").textContent="Somente propostas com autorização vigente nesta sessão. Atualize para conferir mudanças.";
+    if(target==="home"){
+      for(const [dest,title,value] of [["received","Propostas para revisar",m.work],["checking",labels.checking,m.checking],["history","Decisões confirmadas",m.history]]){
+        const card=button($("cards"),title,()=>show(dest));add(card,"strong",String(value));
+      }
+      return;
+    }
+    const id=generation;
+    const {mountReview}=await import("/app.mjs");
+    if(id!==generation)return;
+    $("title").textContent=labels[target];
+    const host=add($("items"),"div","");host.id="review-panel";
+    const root=host.attachShadow({mode:"open"});
+    root.append($("review-template").content.cloneNode(true));
+    root.getElementById("workspace").hidden=false;
+    root.getElementById("queue-title").textContent=target==="received"?"Recebidas":target==="history"?"Confirmadas":"A consultar";
+    const {signal}=panel=new AbortController();
+    let initial=m;
+    await mountReview({root,signal,disconnect:reset,
+      empty:target==="received"?"Nenhuma proposta recebida":target==="history"?"Nenhuma decisão confirmada":"Nenhuma confirmação pendente",
+      send:async op=>{
+        if(signal.aborted||generation!==id)throw Error("CLOSED");
+        if(op.action==="list"&&initial){const first=initial;initial=null;return first;}
+        return call({...op,page:target});
+      }});
+  }
   async function show(target,note){
     clear();page=target;
     const m=await call({action:"list"});
     section=m.section;$("section").textContent=m.title;
     $("access").hidden=true;$("logout").hidden=$("central").hidden=false;
     $("profile").textContent="Perfil · "+m.profile;
-    for(const id of ["home","section","history"]){
+    const desk=section==="received"&&m.profile==="Revisor";
+    $("checking").hidden=!desk;
+    $("history").textContent=desk?"Histórico de decisões":"Histórico administrativo";
+    for(const id of ["home","section","checking","history"]){
       const b=$(id);if((id==="section"?section:id)===page)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
     }
     $("message").textContent=note||"Dados desta sessão de teste. Atualize para consultar alterações de outros perfis.";
     $("title").textContent=page==="home"?"Painel geral":page==="history"?"Histórico administrativo":m.title;
+    if(desk)return showDesk(target,m);
     const migrationTitle=section==="mine"?"Migração de alunos":"Revisar migrações";
     if(page==="home"){
       for(const [text,n,dest] of [[section==="management"?"Designações vigentes ou agendadas":section==="mine"?"Rascunhos e ajustes":m.title,m.work,section],["Registros no histórico",m.history,"history"]]){
@@ -530,6 +565,7 @@
   };
   $("access").onsubmit=e=>{e.preventDefault();run(()=>{token=$("key").value;$("key").value="";return show("home");});};
   $("home").onclick=()=>run(()=>show("home"));
+  $("checking").onclick=()=>run(()=>show("checking"));
   $("history").onclick=()=>run(()=>show("history"));
   $("section").onclick=()=>run(()=>show(section));
   $("refresh").onclick=()=>run(()=>show(page));

@@ -1,0 +1,68 @@
+"use strict";
+const {test}=require("node:test"),assert=require("node:assert/strict");
+const fs=require("node:fs"),{join}=require("node:path"),{tmpdir}=require("node:os");
+const {randomBytes,randomUUID}=require("node:crypto");
+const {openStore}=require("../tools/admin-center/reviewer/checkpoint-store.cjs");
+const home={page:"home",action:"list"},history={...home,page:"history"};
+async function start(t){
+ const {createReviewCenter}=await import("../tools/admin-center/reviewer/center.mjs");
+ const state=(await import("./integration/reviewer-demo.mjs")).fixture();
+ const dir=fs.mkdtempSync(join(tmpdir(),"lcm-refs-")),key=randomBytes(32);
+ let db;
+ t.after(()=>{db?.close();fs.rmSync(dir,{recursive:true,force:true});});
+ function restart(){
+  db?.close();db=openStore(dir,key);
+  return createReviewCenter({...state.config,checkpoints:db});
+ }
+ const send=restart();
+ const {id,mandate}=state.items[0],ref={id,mandate,page:"received"};
+ const {view}=await send({...ref,action:"open"});
+ const save={...ref,action:"save",attempt:randomUUID()};
+ const write={...save,action:"write",binding:view.binding,decision:"approve",reasonCode:"verified_content"};
+ return {state,dir,key,restart,send,ref,save,write};
+}
+test("03G.6H trusted capabilities, session changes and read-only routes",async t=>{
+ const {send,save,state}=await start(t);
+ assert.deepEqual(await send(home),{section:"received",profile:"Revisor",title:"Revisão editorial",work:3,history:0,checking:0});
+ for(const cmd of [{...home,role:"reviewer"},{...home,page:"execution"},{...save,page:"history"},{...save,page:"checking"}])await assert.rejects(send(cmd));
+ const s=await state.config.authorize();
+ s.role="author";await assert.rejects(send(home));s.role="reviewer";
+ s.aal="aal1";await assert.rejects(send(home));s.aal="aal2";
+ s.sessionId=randomUUID();await assert.rejects(send(home));
+});
+test("03G.6H ambiguous response, restart, confirmed history, revoked scope",async t=>{
+ const {send,save,write,restart,state,dir,key}=await start(t);
+ await send(save);state.lose=true;await assert.rejects(send(write));
+ const bytes=fs.readFileSync(join(dir,"review.sqlite"));
+ for(const secret of [key,save.id,save.mandate,save.attempt,state.items[0].title,"synthetic",write.binding])assert.equal(bytes.includes(secret),false);
+ const {userId,sessionId}=await state.config.authorize();
+ const other=openStore(dir,randomBytes(32));
+ try{assert.throws(()=>other.get([userId,sessionId,save.id,save.mandate].join("/")));}finally{other.close();}
+ const again=restart();
+ await assert.rejects(again(write));await assert.rejects(again(save));
+ state.unavailable=true;assert.equal((await again(home)).checking,1);
+ assert.equal((await again(history)).items.length,0);
+ state.unavailable=false;assert.equal((await again(home)).work,2);
+ assert.equal((await again(history)).items[0].decision,"approve");
+ assert.equal(state.receipts.size,1);
+ state.items[0].revoked=true;
+ assert.equal((await again(history)).items.length,0);
+ await assert.rejects(again({...save,action:"read"}));
+});
+test("03G.6H restart after reservation alone cannot release a send",async t=>{
+ const {send,save,write,restart}=await start(t);
+ await send(save);
+ const next=restart();await assert.rejects(next(write));
+ assert.equal((await next(home)).checking,1);
+ await next({action:"logout"});await assert.rejects(next(home));
+});
+test("03G.6H separate connections compete for one reservation and claim",async t=>{
+ const {dir,key}=await start(t);
+ const a=openStore(dir,key),b=openStore(dir,key),attempt=randomUUID();
+ try{
+  assert(a.reserve("test",attempt));assert(!b.reserve("test",randomUUID()));
+  assert(!b.claim("test",randomUUID()));assert(b.claim("test",attempt));assert(!a.claim("test",attempt));
+  assert(a.get("test").sent);
+ }finally{a.close();b.close();}
+ fs.chmodSync(dir,0o755);assert.throws(()=>openStore(dir,key));
+});

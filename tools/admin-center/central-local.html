@@ -20,6 +20,7 @@
 <nav class="bar" aria-label="Central">
 <button id="home">Painel geral</button>
 <button id="section"></button>
+<button id="checking" hidden>Confirmações pendentes</button>
 <button id="history">Histórico administrativo</button>
 <button id="refresh">Atualizar</button>
 </nav>
@@ -43,4 +44,18 @@
 <label for="ends">Término em UTC</label><input type="datetime-local" id="ends" required>
 <button>Conferir designação</button>
 </form>
-</section></div></main></body></html>
+</section></div></main>
+<template id="review-template">
+<link rel="stylesheet" href="/review.css">
+<p id="status" role="status" tabindex="-1"></p>
+<div id="workspace" hidden>
+<aside aria-labelledby="queue-title"><div class="bar"><h2 id="queue-title">Recebidas</h2><span id="total"></span></div>
+<nav id="queue" aria-label="Propostas recebidas"></nav></aside>
+<section id="detail" aria-labelledby="heading" tabindex="-1"></section>
+</div>
+<dialog aria-labelledby="confirmTitle"><h2 id="confirmTitle">Confirmar decisão</h2>
+<p id="summary"></p><p>Esta decisão encerra a análise desta versão.</p>
+<div class="bar"><button id="cancel" autofocus>Voltar</button><button class="primary" id="confirm">Confirmar decisão</button></div>
+</dialog>
+</template>
+</body></html>
