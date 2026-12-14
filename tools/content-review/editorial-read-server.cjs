@@ -7,6 +7,15 @@ const sha=s=>createHash("sha256").update(s).digest("hex");
 const uuid=x=>typeof x==="string"&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
 function check(ok){if(!ok) throw Error("PREVIEW_UNAVAILABLE");}
 const login="lcm_preview_login", role="lcm_preview_reader";
+// Reject role drift before any proposal is queried. DDL grants still require a separate audit.
+const identitySQL=`select session_user::text as login,current_user::text as role,
+ current_database() as db,current_setting('transaction_read_only') as ro,
+ (select count(*)=2 and bool_and(not (rolsuper or rolinherit or rolcreaterole or rolcreatedb
+    or rolreplication or rolbypassrls) and rolcanlogin=(rolname=session_user))
+  from pg_catalog.pg_roles where rolname in (current_user,session_user))
+ and not exists(select 1 from pg_catalog.pg_roles
+   where rolname not in (session_user,current_user)
+   and pg_catalog.pg_has_role(session_user,oid,'MEMBER')) as restricted`;
 const statement="select lcm_review_queue.approved_preview($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6::text) as approved";
 
 // Trusted deployment supplies its own DEV allowlist and CA, independently of the credential.
@@ -40,9 +49,9 @@ async function preview(server,pool,database,{id,bearer}){
   client=await pool.connect();
   await client.query("begin read only");
   await client.query("set local role lcm_preview_reader");
-  const identity=await client.query("select session_user::text as login,current_user::text as role,current_database() as db,current_setting('transaction_read_only') as ro");
+  const identity=await client.query(identitySQL);
   const who=identity.rows[0];
-  check(identity.rows.length===1&&who.login===login&&who.role===role&&who.db===database&&who.ro==="on");
+  check(identity.rows.length===1&&who.login===login&&who.role===role&&who.db===database&&who.ro==="on"&&who.restricted===true);
   const result=await client.query(statement,args);
   const p=result.rows[0]?.approved;
   check(result.rows.length===1&&p?.id===id&&p.authorId===args[0]&&p.reviewerId===args[2]&&p.baseSha===args[5]);

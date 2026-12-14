@@ -66,6 +66,11 @@ test("03G.6C disposable PostgreSQL 17, isolated reader",async t=>{
     assert.equal(result.rows[0].allowed,false);
    }
   });
+  await t.test("unexpected second role blocks the connection",async()=>{
+   await db.query("create role lcm_preview_extra nologin; grant lcm_preview_extra to lcm_preview_login");
+   try{await expectDenied();}finally{await db.query("revoke lcm_preview_extra from lcm_preview_login");}
+   assert.equal((await read()).version,1);
+  });
   await t.test("wrong HEAD or reviewer session",async()=>{
    await expectDenied({...server,readHead:async()=>"b".repeat(40)});
    await expectDenied({...server,verifySession:async()=>({...author,aal:"aal2"})});
