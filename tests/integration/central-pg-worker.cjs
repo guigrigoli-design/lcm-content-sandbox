@@ -18,7 +18,7 @@ const pools=createLocalPools({Pool:require("pg").Pool,host:"127.0.0.1",port:5432
   credentials:Object.fromEntries(["authorizer","writer","reader","decider"].map(k=>[k,
     {user:"lcm_login_"+k,password:"synthetic-password-"+k}])),
   limits:{max:2,connectionTimeoutMillis:1000,idleTimeoutMillis:10000,statementTimeoutMs:1000,lockTimeoutMs:500,queryTimeoutMs:3000}});
-let server,sim,grant,transfer,enableTransfer,advance,report;
+let server,sim,grant,checkEvent,transfer,enableTransfer,advance,report;
 async function start({dir,identities,first}){
   const f=harness(dir,pools.writerQuery),{actors}=f;
   for(const role of ["executor","manager","reconciler"])actors[role].userId=identities[role];
@@ -116,6 +116,34 @@ async function start({dir,identities,first}){
     if(cmd.action==="logout")return {closed:true};
     throw Error("FORBIDDEN");
   });
+  // Read-only evidence check for the parent process. Never exposed to the web console.
+  checkEvent=async()=>{
+    const assert=require("node:assert/strict");
+    const {queue,decisions}=services(await config.readSnapshot());
+    const {submissions}=await queue.list({bearer:"author"});
+    const events=[];
+    for(const item of submissions){
+      if(item.kind!=="editorial"||item.stale||item.version!==2||item.relationship!=="author")continue;
+      const view=await queue.inspect({bearer:"author",id:item.id});
+      if(view.inspection.path==="data_events.json")events.push(item);
+    }
+    assert.equal(events.length,1);
+    const [latest]=events;
+    const previous=submissions.filter(q=>q.kind==="editorial"&&q.draftId===latest.draftId&&q.version===1);
+    assert.equal(previous.length,1);
+    const before=await decisions.status({bearer:"reviewer",id:previous[0].id});
+    const after=await decisions.status({bearer:"reviewer",id:latest.id});
+    assert.equal(before.decision,"return");assert.equal(after.decision,"approve");
+    assert.notEqual(before.evidenceHash,after.evidenceHash);
+    await assert.rejects(sim.preview({id:previous[0].id,bearer:"reviewer"}),/REVIEW_NOT_APPROVED/);
+    const plan=await sim.preview({id:latest.id,bearer:"reviewer"});
+    assert.equal(plan.review.evidenceHash,after.evidenceHash);
+    assert.equal(plan.review.contentDigest,latest.contentDigest);
+    assert.equal(plan.review.version,2);
+    assert.equal(plan.published,false);
+    await assert.rejects(sim.executorView({id:latest.id,bearer:"executor"}),/FORBIDDEN/);
+    return latest.id;
+  };
   // The browser cannot request this separate authorization. Only the parent test selects the exact inspected submission.
   grant=async id=>{
     if(execute)throw Error("ALREADY_GRANTED");
@@ -188,6 +216,7 @@ process.on("message",async msg=>{
     if(msg.action==="advance"&&server){process.send({revision:await advance(msg.digest)});return;}
     if(msg.action==="report"&&server){process.send(report());return;}
     if(msg.action==="migration"&&server){process.send({digest:await enableTransfer(msg.digest)});return;}
+    if(msg.action==="checkEvent"&&server){process.send({id:await checkEvent()});return;}
     if(msg.action==="grant"&&server){await grant(msg.id);process.send({ok:true});return;}
     throw Error("INVALID");
   }catch{process.send({failed:true});}

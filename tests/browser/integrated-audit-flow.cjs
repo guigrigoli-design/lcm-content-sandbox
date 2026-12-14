@@ -1,0 +1,91 @@
+"use strict";
+const assert=require("node:assert/strict");
+
+const card=(page,label,status)=>page.locator("#items article").filter({hasText:label}).filter({hasText:status});
+const noGrant=async p=>{
+  await p.click("#home");
+  await p.locator("#cards strong").first().filter({hasText:/^0$/}).waitFor();
+  await p.click("#section");
+  await p.locator("#items").filter({hasText:"Nenhum registro disponível"}).waitFor();
+};
+async function event({open,act,request}){
+  // Continue the returned event after the central server restarts.
+  const a=await open("author",390),r=await open("reviewer",768),e=await open("executor",1280);
+  await a.click("#section");
+  const prior=card(a,"Eventos · v1","Devolvida para ajustes").filter({hasText:"2027"});
+  await prior.getByText("Conferir").click();
+  await a.locator("#detail").filter({hasText:"11:30"}).waitFor();
+  assert.equal(await a.locator("#agree").count(),0);
+  await a.click("#section");
+  await card(a,"Eventos · v2","Rascunho").getByText("Conferir").click();
+  await a.locator("#detail").filter({hasText:"12:00"}).waitFor();
+  await act(a,"Enviar para revisão","Em revisão");
+  await r.click("#section");
+  await card(r,"Eventos · v2","Em revisão").getByText("Conferir").click();
+  await r.locator("#detail").filter({hasText:"12:00"}).waitFor();
+  await act(r,"Aprovar conteúdo conferido","Aprovada");
+  await noGrant(e);
+  const {id}=await request({action:"checkEvent"});
+  await request({action:"grant",id});
+  await e.click("#refresh");
+  await card(e,"Eventos · v2","Disponível para simulação").getByText("Conferir").click();
+  await e.locator("#detail").filter({hasText:"12:00"}).waitFor();
+  assert(!(await e.textContent("#detail")).includes("11:30"));
+  await act(e,"Simular alterações","Simulação concluída");
+  await noGrant(e);
+  await e.click("#history");
+  await card(e,"Eventos · v2","Etapas registradas · 10").waitFor();
+  await a.click("#history");
+  await card(a,"Eventos · v2","Aprovada").waitFor();
+  assert.equal(await prior.count(),1);
+  console.log("AUDIT_EVENT_OK: returned v1 excluded, approved v2 separately authorized, ten stages, no replay");
+}
+
+async function recovery({open,act,click,stop,boot,request,expected}){
+  const a=await open("author",360),r=await open("reviewer",430);
+  const beta="Aluno sintético Beta",edited="Pesquisador colaborador";
+  const member=p=>p.locator('#detail fieldset[data-section="data_researchers.json"]').filter({hasText:beta});
+  await a.click("#section");
+  const prior=card(a,"Pesquisadores · v1","Devolvida para ajustes");
+  await prior.getByText("Editar versão").click();
+  const role=member(a).locator('[data-field="role"][data-language="pt"]');
+  assert.equal(await role.inputValue(),"Pesquisador na etapa intermediária");
+  await role.fill(edited);await click(a,"Salvar rascunho");
+  await a.locator("#message").filter({hasText:"versão 2"}).waitFor();
+  assert.equal(await prior.getByText("Editar versão").count(),0);
+  await card(a,"Pesquisadores · v2","Rascunho").getByText("Conferir").click();
+  await member(a).filter({hasText:edited}).waitFor();
+  await act(a,"Enviar para revisão","Em revisão");
+  await r.click("#section");
+  await card(r,"Pesquisadores · v2","Em revisão").getByText("Conferir").click();
+  await member(r).filter({hasText:edited}).waitFor();
+  assert((await member(r).innerText()).includes("Ciência, Tecnologia e Inovação"));
+  await act(r,"Aprovar conteúdo conferido","Aprovada");
+  await noGrant(await open("executor"));
+  await stop();await boot();
+  assert.deepEqual(await request({action:"report"}),expected);
+  const author=await open("author",390);
+  await author.click("#history");
+  const chain=author.locator("#recoveries details").filter({hasText:"Pesquisadores"});
+  await chain.locator("summary").click();
+  const versions=await chain.locator("ol").last().locator("li").allTextContents();
+  assert.equal(versions.length,2);
+  assert.match(versions[0],/^v1 .*Devolvida para ajustes .*Ajustes necessários/);
+  assert.match(versions[1],/^v2 .*Aprovada .*Conteúdo conferido/);
+  assert.equal(await author.locator("#recoveries details").count(),2);
+  assert.equal(await author.locator("#items article button").count(),0);
+  await author.click("#section");
+  await card(author,"Pesquisadores · v1","Devolvida para ajustes").getByText("Conferir").click();
+  await member(author).filter({hasText:"Pesquisador na etapa intermediária"}).waitFor();
+  assert.equal(await author.locator("#agree").count(),0);
+  await author.click("#section");
+  await card(author,"Pesquisadores · v2","Aprovada").getByText("Conferir").click();
+  await member(author).filter({hasText:edited}).waitFor();
+  assert.equal(await author.locator("#agree").count(),0);
+  await author.click("#section");
+  await click(author,"Pesquisadores");
+  assert.equal(await member(author).locator('[data-field="role"][data-language="pt"]').inputValue(),"Pesquisador");
+  assert.equal(await author.evaluate(()=>localStorage.length+sessionStorage.length),0);
+  console.log("AUDIT_RECOVERY_OK: corrected v2, both decisions after restart, projected catalog unchanged");
+}
+module.exports={event,recovery};
