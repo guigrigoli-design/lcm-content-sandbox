@@ -144,3 +144,4 @@ test("real PostgreSQL driver: privileges, durable journal, timeout and integrate
 });
 
 require("./preview-pg.cjs");
+require("./increment-pg.cjs");
