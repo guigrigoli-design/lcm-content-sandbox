@@ -120,8 +120,12 @@ function openJournal(directory){
     const {digest,baseSha,prints}=plan;
     // A reservation consumes this entire base, including after failure or process exit.
     transaction(()=>{
-      const tip=db.prepare("SELECT child FROM revisions ORDER BY rowid DESC LIMIT 1").get();
-      if(tip&&tip.child!==baseSha)fail("STALE_BASE");
+      const root=db.prepare("SELECT parent FROM revisions ORDER BY rowid LIMIT 1").get();
+      if(root){
+        const tip=chain(root.parent).at(-1);
+        if(tip.child!==baseSha)fail("STALE_BASE");
+        if(tip.prints.some((value,i)=>value!==plan.before?.[i]))fail("BASE_CHANGED");
+      }
       const result=db.prepare("INSERT INTO transfers(digest,base,executor,state) VALUES (?,?,?,'reserved') ON CONFLICT DO NOTHING")
         .run(digest,baseSha,hash(userId));
       if(!result.changes)fail("BASE_RESERVED");

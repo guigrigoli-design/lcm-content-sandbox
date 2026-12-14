@@ -44,14 +44,17 @@ async function restoreSequence({mode,directory,initial,load}){
       for(const entry of records){
         if(!["approved","pending"].includes(entry.status)||entry.baseSha!==snapshot.sha||
           completed.has(entry.input.studentDigest))continue;
-        prior.set(entry.input.studentDigest,entry);
+        const key=entry.input.studentDigest;
+        const duplicate=prior.get(key)?.baseSha===entry.baseSha;
+        prior.set(key,duplicate?{...entry,ambiguous:true}:entry);
       }
       snapshot={...snapshot,sha:link.child,data:{...snapshot.data,ic:pair[files[0]],researchers:pair[files[1]]}};
     }
     const suggestions=[];
     for(const [digest,entry] of prior){
       if(completed.has(digest))continue;
-      suggestions.push({studentDigest:digest,caption:entry.name,...revalidate(snapshot,entry.input)});
+      const result=entry.ambiguous?{conflict:"MULTIPLE_PROPOSALS"}:revalidate(snapshot,entry.input);
+      suggestions.push({studentDigest:digest,caption:entry.name,...result});
     }
     if(!same(links,journal.chain(initial.sha)))fail("STALE_BASE");
     return {snapshot,history,suggestions};

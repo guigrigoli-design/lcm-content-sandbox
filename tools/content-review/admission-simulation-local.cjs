@@ -55,7 +55,7 @@ function createAdmissionSimulation(config,directory){
       reviewerId:reviewer.userId,decisionId:d.decisionId,evidenceHash,grants,prints};
     if(await readHead()!==baseSha||!same(author,await session("author"))||!same(reviewer,await session("reviewer"))||
       !same(grants,await appointments()))fail("CHANGED_CONTEXT");
-    return {plan:{...binding,digest:hash(binding)},candidate,author,reviewer,baseline:hash([s.data,s.assets])};
+    return {plan:{...binding,digest:hash(binding),before:[hash(s.data.ic),hash(s.data.researchers)]},candidate,author,reviewer,baseline:hash([s.data,s.assets])};
   }
   async function preview({id,bearer}){
     const initial=await session(bearer),{plan,reviewer}=await read(id);

@@ -301,6 +301,13 @@
       const a=add($("items"),"article","");
       add(a,"h3",label(item));add(a,"p",names[item.status]||"Indisponível");
       if(item.caption)add(a,"p",item.caption);
+      if(item.conflict){
+        const why={MULTIPLE_PROPOSALS:"Há mais de uma proposta para o mesmo aluno.",
+          STUDENT_CHANGED:"A ficha de origem foi alterada ou retirada.",
+          DUPLICATE_IDENTITY:"O nome ou o Lattes coincide com outro cadastro.",
+          INVALID_RESEARCHER:"Confira a função e a fotografia autorizada."};
+        add(a,"p",why[item.conflict]||"Confira os dados da proposta.");
+      }
       if(item.saved)add(a,"small",date(item.saved));
       if(item.role){
         add(a,"p",period(item));add(a,"small","Designação por "+item.issuer+" em "+date(item.issued));

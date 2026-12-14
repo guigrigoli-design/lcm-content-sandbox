@@ -64,7 +64,7 @@ function createAdmission({mode,bearer,drafts,lifecycle,queue,decisions,readHead,
     const suggestions=author&&sequence?.snapshot.sha===baseSha?sequence.suggestions:[];
     if(author&&sequence?.snapshot.sha===baseSha){
       for(const x of sequence.history)items.push({...x,category,historical:true});
-      for(const x of suggestions.filter(x=>x.conflict))items.push({category,caption:x.caption,status:"conflict",historical:true});
+      for(const x of suggestions.filter(x=>x.conflict))items.push({category,caption:x.caption,status:"conflict",conflict:x.conflict,historical:true});
     }
     const candidates=students.filter(x=>!locked.has(x.studentDigest)&&!all.some(d=>d.studentDigest===x.studentDigest))
       .map(x=>{

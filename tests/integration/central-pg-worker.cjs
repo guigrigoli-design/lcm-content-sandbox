@@ -58,7 +58,8 @@ async function start({dir,identities,first}){
     mode,directory:dir,initial:await config.readSnapshot(),load});
   const {snapshot}=sequence;
   // Keep the independent editorial rehearsal on its original revision.
-  const admissionConfig={...config,readHead:async()=>snapshot.sha,readSnapshot:async()=>structuredClone(snapshot)};
+  let currentSha=snapshot.sha;
+  const admissionConfig={...config,readHead:async()=>currentSha,readSnapshot:async()=>structuredClone(snapshot)};
   const admissionQueue=createReviewQueue(admissionConfig),admissionDecisions=createReviewDecisions(admissionConfig);
   report=()=>({count:sequence.history.length,students:snapshot.data.ic.students.length,
     researchers:snapshot.data.researchers.map(r=>[r.name,r.domain_id]),revision:snapshot.sha});
@@ -140,7 +141,10 @@ async function start({dir,identities,first}){
     advance=async digest=>{
       if(digest!==target.digest)throw Error("CHANGED");
       advancing=true;
-      try{return await transfer.advance({...input,bearer:"reconciler"});}
+      try{
+        currentSha=await transfer.advance({...input,bearer:"reconciler"});
+        return currentSha;
+      }
       finally{advancing=false;}
     };
     return plan.digest;
