@@ -78,7 +78,7 @@ test("03G.6D incremental rehearsal on the five pinned site migrations",async t=>
    assert.equal(await scalar("select count(*)::int v from pg_proc where pronamespace in ('public'::regnamespace,'lcm_private'::regnamespace)"),15);
   });
   for(const {userId,sessionId} of [author,reviewer]){
-   await db.query("insert into auth.users values($1,null,false,null)",[userId]);
+   await db.query("insert into auth.users(id,deleted_at,is_anonymous,banned_until) values($1,null,false,null)",[userId]);
    await db.query("insert into auth.sessions values($1,$2,'aal2',now()-interval '1 minute',now()+interval '1 hour',null)",[sessionId,userId]);
   }
   await db.query("insert into public.lcm_profiles(user_id,display_name,role,active) values($1,'Synthetic author','administrator',true)",[author.userId]);
@@ -100,6 +100,23 @@ test("03G.6D incremental rehearsal on the five pinned site migrations",async t=>
    try{await assert.rejects(transaction(db,install),/unexpected data access/);}
    finally{await db.query("revoke select(user_id) on public.lcm_profiles from lcm_preview_login");}
    await clean();
+  });
+  await t.test("unnecessary Auth column or missing session privilege stops installation",async()=>{
+   await db.query("grant select(unrelated_field) on auth.users to lcm_preview_owner");
+   try{await assert.rejects(transaction(db,install),/excess session access/);}
+   finally{await db.query("revoke select(unrelated_field) on auth.users from lcm_preview_owner");}
+   await db.query("revoke select(aal) on auth.sessions from lcm_preview_owner");
+   try{await assert.rejects(transaction(db,install),/missing session access/);}
+   finally{await db.query("grant select(aal) on auth.sessions to lcm_preview_owner");}
+   await clean();
+  });
+  await t.test("a concurrent installer cannot enter the same transaction boundary",async()=>{
+   const other=new Pool({...admin,database});
+   try{
+    await other.query("begin; select pg_advisory_xact_lock(306,614)");
+    await assert.rejects(transaction(db,install),/transaction unavailable/);
+    await clean();
+   }finally{await other.query("rollback");await other.end();}
   });
   await t.test("failure after final grant rolls back DDL, policy and privileges",async()=>{
    await assert.rejects(transaction(db,install+"\nselect 1/0;"),e=>e.code==="22012");
@@ -159,6 +176,18 @@ test("03G.6D incremental rehearsal on the five pinned site migrations",async t=>
     await db.query("update auth.sessions set aal='aal1' where id=$1",[actor.sessionId]);
     await deny();
     await db.query("update auth.sessions set aal='aal2' where id=$1",[actor.sessionId]);
+    assert.equal((await read()).version,1);
+   }
+  });
+  await t.test("a replacement AAL2 session cannot reuse the original decision",async()=>{
+   for(const [key,actor] of [["author",author],["reviewer",reviewer]]){
+    const next={...actor,sessionId:uuid(9)};
+    await db.query("update auth.sessions set id=$1 where user_id=$2",[next.sessionId,actor.userId]);
+    try{
+     const changed={...server,participants:async()=>({author,reviewer,[key]:next}),
+      verifySession:async()=>({...((key==="reviewer")?next:reviewer),aal:"aal2"})};
+     await assert.rejects(preview(changed,reader,database,{id,bearer:"synthetic"}),/^Error: PREVIEW_UNAVAILABLE$/);
+    }finally{await db.query("update auth.sessions set id=$1 where user_id=$2",[actor.sessionId,actor.userId]);}
     assert.equal((await read()).version,1);
    }
   });

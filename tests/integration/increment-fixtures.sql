@@ -6,7 +6,7 @@ end $$;
 revoke create,temporary on database lcm_local_increment from public;
 create schema auth;
 create type auth.aal_level as enum ('aal1','aal2');
-create table auth.users(id uuid primary key,deleted_at timestamptz,is_anonymous boolean,banned_until timestamptz);
+create table auth.users(id uuid primary key,deleted_at timestamptz,is_anonymous boolean,banned_until timestamptz,unrelated_field text);
 create table auth.sessions(id uuid primary key,user_id uuid,aal auth.aal_level,created_at timestamptz,not_after timestamptz,refreshed_at timestamp);
 create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
 create function auth.jwt() returns jsonb language sql stable as $$ select '{}'::jsonb $$;

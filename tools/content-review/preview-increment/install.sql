@@ -39,6 +39,19 @@ begin
        or ((r.rolname<>'lcm_preview_owner' or t.rel like 'public.%')
          and has_any_column_privilege(r.oid,t.rel,'SELECT'))))
    then raise exception 'unexpected data access'; end if;
+ if exists(select 1 from pg_auth_members where roleid='lcm_preview_owner'::regrole)
+   or exists(select 1 from pg_roles where rolname in ('lcm_preview_login','lcm_preview_reader','lcm_preview_owner')
+     and (has_database_privilege(oid,current_database(),'CREATE') or has_schema_privilege(oid,'public','CREATE')
+       or has_schema_privilege(oid,'auth','CREATE')))
+   then raise exception 'unexpected owner or object creation rights'; end if;
+ if exists(select 1 from pg_attribute a where a.attrelid in ('auth.users'::regclass,'auth.sessions'::regclass)
+     and a.attnum>0 and not a.attisdropped
+     and has_column_privilege('lcm_preview_owner',a.attrelid,a.attnum,'SELECT')
+     and not ((a.attrelid='auth.users'::regclass and a.attname in ('id','deleted_at','is_anonymous','banned_until'))
+       or (a.attrelid='auth.sessions'::regclass and a.attname in ('id','user_id','aal','created_at','not_after','refreshed_at'))))
+   or has_table_privilege('lcm_preview_owner','auth.users','SELECT')
+   or has_table_privilege('lcm_preview_owner','auth.sessions','SELECT')
+   then raise exception 'excess session access'; end if;
  if not has_schema_privilege('lcm_preview_owner','auth','USAGE')
    or exists(select 1 from (values ('auth.users','id'),('auth.users','deleted_at'),
     ('auth.users','is_anonymous'),('auth.users','banned_until'),('auth.sessions','id'),
