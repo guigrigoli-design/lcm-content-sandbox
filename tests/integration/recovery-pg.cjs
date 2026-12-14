@@ -127,6 +127,25 @@ module.exports=async function exercise(t,ctx){
    await unavailable(recover({...r,attempt}));
    assert.equal(await receiptCount(r.id),1);
   });
+  await t.test("panel restores a saved attempt after loss of the service response",async()=>{
+   const {createDecisionFlow}=await import("../../tools/content-review/review-recovery/panel.mjs");
+   const r=await request(true),v=await writer.inspect(r);
+   let saved,writes=0;
+   const config={id:r.id,mandate:r.mandate,
+    save:async x=>{saved=JSON.stringify(x);return true;},
+    write:async x=>{writes++;await writer.decide({...x,bearer:r.bearer});throw Error("lost response");},
+    read:x=>recover({...x,bearer:r.bearer})};
+   const first=createDecisionFlow(config);
+   const command={binding:v.binding,decision:"approve",reasonCode:"verified_content"};
+   assert.equal((await first.submit(command)).state,"unconfirmed");
+   const reopened=createDecisionFlow({...config,previous:JSON.parse(saved)});
+   await assert.rejects(reopened.submit(command),/INVALID_REVIEW_STATE/);
+   const result=await reopened.consult();
+   assert.equal(result.state,"confirmed");
+   assert.equal(result.receipt.attempt,JSON.parse(saved).attempt);
+   assert.equal(writes,1);
+   assert.equal(await receiptCount(r.id),1);
+  });
   await t.test("issuer history keeps revoked and renewed mandates, with no identity or session values",async()=>{
    const r=await request();
    await withdraw(r);
