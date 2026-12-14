@@ -226,7 +226,15 @@
     if(!m.changes.length)add(d,"p","Não há alterações para recuperar.");
     const save=button(d,"Criar novo rascunho",async()=>{
       if(!window.confirm("Criar um novo rascunho com as alterações selecionadas?"))return "createRecovered";
-      const result=await call({action:"recover",ticket,challenge:m.challenge,confirm:true,choices});
+      let result;
+      try{
+        result=await call({action:"recover",ticket,challenge:m.challenge,confirm:true,choices});
+      }catch{
+        save.disabled=true;
+        for(const control of d.querySelectorAll("input,select"))control.disabled=true;
+        $("message").textContent="Não foi possível confirmar a recuperação. Atualize o painel e confira os rascunhos antes de tentar novamente.";
+        return "message";
+      }
       if(result.status==="invalid"){
         m.challenge=result.challenge;
         $("message").textContent=issues[result.reason]||"Revise a combinação dos campos selecionados.";

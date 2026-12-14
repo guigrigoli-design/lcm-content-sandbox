@@ -53,11 +53,13 @@ function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,
     }
     return {items,editor:author};
   }
-  async function draft(row){
+  async function draft(row,strict=false){
     const d=await drafts.load({bearer,id:row.id});
     const h=await lifecycle.history({bearer,id:row.id});
     if(d.status!=="found"||h.status!=="found"||h.archived||h.stale||h.lifecycleRevision!==row.lifecycleRevision||
        d.version!==row.version||d.contentDigest!==row.contentDigest||h.versions[0]?.version!==row.version)deny();
+    if(strict&&(d.id!==row.id||h.id!==row.id||d.baseSha!==row.baseSha||h.baseSha!==row.baseSha||
+       d.path!==row.path||h.path!==row.path||h.versions[0].contentDigest!==row.contentDigest))deny();
     return JSON.parse(d.content);
   }
   return async cmd=>{
@@ -70,13 +72,15 @@ function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,
       if(!author||!exact("action","ticket"))deny();
       if(cmd.action==="recoverySource"&&row.source){
         const source=row.source;
-        const rows=await draft(source);
+        const rows=await draft(source,true);
         const submissions=(await queue.list({bearer})).submissions.filter(q=>q.kind==="editorial"&&
           q.relationship===bearer&&q.draftId===source.id&&q.version===source.version);
         if(row.status==="draft"){
           if(submissions.length)deny();
         }else{
-          if(submissions.length!==1||submissions[0].id!==row.id)deny();
+          if(submissions.length!==1||submissions[0].id!==row.id||submissions[0].stale||
+            submissions[0].contentDigest!==source.contentDigest||submissions[0].baseSha!==source.baseSha||
+            submissions[0].lifecycleRevision!==source.lifecycleRevision)deny();
           const d=await decisions.status({bearer,id:row.id});
           if(d.stale||!(row.status==="pending"&&d.status==="pending"||
             row.status==="returned"&&d.status==="decided"&&d.decision==="return"))deny();

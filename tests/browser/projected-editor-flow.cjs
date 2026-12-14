@@ -115,6 +115,27 @@ module.exports=function projected({open,click,act}){
     await a.locator("article").filter({hasText:"Migração simulada e reconciliada"}).first().waitFor();
     assert.equal(await a.locator("article").filter({hasText:"Migração simulada e reconciliada"}).count(),2);
     console.log("PROJECTION_EDITOR_OK: final counts, domains, edit and independent review");
+    await a.click("#section");
+    await items.filter({hasText:"Base desatualizada"}).getByText("Comparar e recuperar").click();
+    const roleChange=a.locator('[data-recovery="compatible"]').filter({hasText:"Pesquisador na etapa intermediária"});
+    await roleChange.locator("input").check();
+    a.once("dialog",dialog=>dialog.accept());await a.click("#createRecovered");
+    await a.locator("#message").filter({hasText:"Novo rascunho criado"}).waitFor();
+    await items.filter({has:a.getByText("Editar versão")}).getByText("Conferir").click();
+    await group(a,beta).filter({hasText:"Pesquisador na etapa intermediária"}).waitFor();
+    assert((await group(a,beta).textContent()).includes("Ciência, Tecnologia e Inovação"));
+    assert((await group(a,alpha).textContent()).includes("Preparo e Emprego"));
+    assert.equal(await a.locator('fieldset[data-section="data_researchers.json"]').count(),4);
+    await act(a,"Enviar para revisão","Em revisão");
+    await r.click("#section");await pending.getByText("Conferir").click();
+    await group(r,beta).filter({hasText:"Pesquisador na etapa intermediária"}).waitFor();
+    await act(r,"Devolver para ajustes","Devolvida para ajustes");
+    await a.click("#section");
+    await items.filter({hasText:"Devolvida para ajustes"}).getByText("Editar versão").waitFor();
+    await items.filter({hasText:"Base desatualizada"}).getByText("Consultar versão anterior").click();
+    await group(a,beta).filter({hasText:"Pesquisador na etapa intermediária"}).waitFor();
+    assert.equal(await a.locator("#agree").count(),0);
+    console.log("RECOVERY_MEMBERS_OK: four researchers, domains preserved, return and read-only source");
   }
   return {before,middle,final,count};
 };
