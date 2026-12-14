@@ -75,3 +75,17 @@ test("reject empty, malformed or unselected requests, deletion and outside scope
   f.draft.students.pop();assert.throws(f.plan);
   assert.throws(()=>compare({...f,path:"data_news.json"}));
 });
+test("history records conflict choices by source position and language without field values",()=>{
+  const {draft,snapshot,plan}=example(members);
+  draft[0].role.pt="Proposta A";draft[0].role.en="Proposta B";
+  const [first]=snapshot.data.researchers;
+  first.role.pt="Mudança na base";first.role.en="Changed";
+  snapshot.data.researchers.reverse();
+  const {select}=plan();
+  assert.deepEqual(select(["keep","apply"]).selections,[
+    "researchers|1|role|pt|conflict|keep","researchers|1|role|en|conflict|apply"
+  ]);
+  assert.deepEqual(select(["apply","keep"]).selections,[
+    "researchers|1|role|pt|conflict|apply","researchers|1|role|en|conflict|keep"
+  ]);
+});
