@@ -142,3 +142,5 @@ test("real PostgreSQL driver: privileges, durable journal, timeout and integrate
   assert.equal(calls,before);
  }finally{try{if(runtime)await runtime.close();}finally{await pools.close();}}
 });
+
+require("./preview-pg.cjs");

@@ -1,0 +1,32 @@
+[
+  {
+    "git": "20261206000100",
+    "dev": "20261207033352",
+    "name": "access_foundation",
+    "sha256": "4748e765eb587dbb97ee212de8c6f3b174557f8cfe74d98b81d78c20ae6ece90"
+  },
+  {
+    "git": "20261207041000",
+    "dev": "20261207040903",
+    "name": "single_admin_invite_audit",
+    "sha256": "a680095c97b96c2f4c926a1d3143e1aa264478124007a25387a92e10714996af"
+  },
+  {
+    "git": "20261207042000",
+    "dev": "20261207041608",
+    "name": "admin_profile_management",
+    "sha256": "53e83ff928fc838b384e5cefc73b423c7f8b7f7f54cf18604812a0d6a5047a51"
+  },
+  {
+    "git": "20261207043000",
+    "dev": "20261207042031",
+    "name": "session_cutoff",
+    "sha256": "38fa0736622d120b4e9f9721f28dff789a0893c4e7170018519c4eb677e083dd"
+  },
+  {
+    "git": "20261208024413",
+    "dev": "20261208032138",
+    "name": "invite_session_binding",
+    "sha256": "867cf266036296e542a454f4624bc0db4327d5713aed43168f15ae81861557c9"
+  }
+]
