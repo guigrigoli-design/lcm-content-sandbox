@@ -109,6 +109,7 @@ module.exports=async function centralPg(browser,verifyOriginal){
     for(const name of names){
       await a.locator("article").filter({hasText:name+" · v"}).filter({hasText:"Aprovada"}).first().waitFor();
     }
+    await require("./integrated-audit-flow.cjs").event({open,act,request});
     const manager=await open("manager",1280);
     await manager.click("#section");
     await manager.selectOption("#role","approve");

@@ -70,5 +70,6 @@ module.exports=async function sequence({open,stop,boot,request,act,click,digest}
   assert.equal(await past.count(),2);
   assert.equal(await past.locator("button").count(),0);
   await editor.final(author);
+  await require("./integrated-audit-flow.cjs").recovery({open,act,click,stop,boot,request,expected:result});
   console.log("SEQUENCE_OK: two reconciled revisions, zero students, four researchers, original entries preserved");
 };
