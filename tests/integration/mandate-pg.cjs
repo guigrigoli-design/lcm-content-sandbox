@@ -173,5 +173,8 @@ module.exports=async function exercise(t,{db,reader,transaction,author,reviewer,
    await pending;
    assert.equal(await receiptCount(r.id),0);
   });
+  await t.test("03G.6F receipt recovery after interruption",async group=>{
+   await require("./recovery-pg.cjs")(group,{db,transaction,readFile,manager,reviewers,server,login,request,withdraw,nominate,receiptCount,service,reviewer});
+  });
  }finally{await Promise.all([manager.end(),reviewers.end()]);}
 };
