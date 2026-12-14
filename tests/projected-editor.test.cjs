@@ -28,7 +28,7 @@ function setup(bearer="author"){
   };
   function services(snapshot){
     const stale=d.baseSha!==snapshot.sha;
-    const load=async()=>({...d,status:"found",content:JSON.stringify(root.data.researchers)});
+    const load=async()=>({...d,status:"found",content:JSON.stringify(s.edited||root.data.researchers)});
     return {readHead:async()=>snapshot.sha,readSnapshot:async()=>structuredClone(snapshot),
       baseline:path=>snapshot.data[paths[path]],
       drafts:{load,save:async arg=>{writes.push(arg);return {status:"saved",version:1};}},
@@ -125,4 +125,51 @@ test("invalid domain or premature attribution to a student cannot produce totals
   const a=fresh(),b=fresh();
   a.data.researchers[0].domain_id=4;b.data.ic.students[0].domain_id=2;
   for(const snapshot of [a,b])assert.throws(()=>indicators(snapshot,[],0));
+});
+async function recovery(f){
+  f.edited=structuredClone(f.root.data.researchers);
+  f.edited[0].role.pt="Recuperado";
+  f.advance();
+  const {items:[row]}=await f.send(list);
+  assert(row.recoverable);
+  const {ticket}=row;
+  const {challenge,changes}=await f.send({action:"compare",ticket});
+  assert.equal(changes.length,1);
+  return {ticket,action:"recover",challenge,choices:["apply"],confirm:true};
+}
+for(const kind of ["draft","pending","return"])test("copy "+kind+" to an independent draft without submitting it",async()=>{
+  const f=setup();f.submitted=kind!=="draft";f.decision=kind;
+  const request=await recovery(f);
+  assert.deepEqual(await f.send(request),{status:"saved",version:1});
+  assert.equal(f.writes.length,1);
+  const [save]=f.writes;
+  assert.notEqual(save.id,f.d.id);assert.equal(save.expectedVersion,0);
+  assert.notEqual(save.baseSha,f.root.sha);
+  const rows=JSON.parse(save.content);
+  assert.equal(rows.length,3);assert.equal(rows[0].role.pt,"Recuperado");
+  assert.equal(rows[2].domain_id,3);
+  await assert.rejects(f.send(request));assert.equal(f.writes.length,1);
+});
+test("reject malicious fields, altered confirmation and repeat after failure",async()=>{
+  for(const extra of [{confirm:false},{ticket:"other"},{challenge:"other"},{rows:[]},{path:students},{choices:[]}]){
+    const f=setup(),cmd=await recovery(f);
+    await assert.rejects(f.send({...cmd,...extra}));
+    await assert.rejects(f.send(cmd));assert.equal(f.writes.length,0);
+  }
+});
+test("source, workflow or revision change invalidates the comparison",async()=>{
+  for(const change of [f=>f.advance(),f=>f.edited[0].role.pt="Trocado",f=>f.d.archived=true,
+    f=>f.submitted=true,f=>f.d.version++,f=>f.d.contentDigest="7".repeat(64)]){
+    const f=setup(),cmd=await recovery(f);change(f);
+    await assert.rejects(f.send(cmd));assert.equal(f.writes.length,0);
+  }
+});
+test("only an author can recover and approved items stay read-only",async()=>{
+  for(const bearer of ["author","reviewer"]){
+    const f=setup(bearer);f.submitted=true;f.decision="approve";f.advance();
+    const {items:[row]}=await f.send(list);
+    assert.equal(row.recoverable,false);
+    await assert.rejects(f.send({action:"compare",ticket:row.ticket}));
+    await assert.rejects(f.send({action:"recoverySource",ticket:row.ticket}));
+  }
 });

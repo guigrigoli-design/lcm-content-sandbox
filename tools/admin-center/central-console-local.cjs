@@ -1,7 +1,7 @@
 "use strict";
 const {verifyActor}=require("../content-review/gate.cjs");
 const modules=new Map([
-  ["author",["mine","Minhas propostas","Autor",["inspect","submit","edit","save"]]],
+  ["author",["mine","Minhas propostas","Autor",["inspect","submit","edit","save","compare","recover"]]],
   ["reviewer",["review","Propostas para revisão","Revisor",["inspect","decide"]]],
   ["executor",["execution","Execuções autorizadas","Executor",["inspect","simulate"]]],
   ["reconciler",["reconciliation","Reconciliações","Reconciliador",["inspect","record"]]],
@@ -29,7 +29,7 @@ function createSession({mode,role,actor,handler,admission}){
       const overview=page==="home",history=page==="history";
       const meta={section,title,profile,...(admission?{admission:true}:{})};
       if(page==="admission"&&admission){
-        if(body.action!=="list"&&!actions.includes(body.action))deny();
+        if(["compare","recover"].includes(body.action)||(body.action!=="list"&&!actions.includes(body.action)))deny();
         const data=await admission.handle(body);
         check();return {...meta,...data};
       }

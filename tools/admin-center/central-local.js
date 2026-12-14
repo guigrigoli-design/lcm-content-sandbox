@@ -176,6 +176,75 @@
     HTTPS_LATTES_REQUIRED:"Confira o endereço HTTPS do Lattes.",PHOTO_NOT_APPROVED:"Selecione uma fotografia autorizada.",
     IMAGE_NOT_APPROVED:"Selecione uma imagem autorizada."
   };
+  const recoveryReasons={
+    compatible:"Alteração disponível",conflict:"O cadastro vigente também mudou. Escolha qual valor manter.",
+    identical:"O valor já consta no cadastro vigente.",linked:"A pessoa já consta no outro catálogo. Confira o vínculo.",
+    duplicate:"Existe um cadastro com o mesmo identificador.",photo:"A fotografia perdeu a autorização.",
+    identity:"O identificador mudou. Confira o registro manualmente.",missing:"Registro ausente na base atual.",
+    ambiguous:"O identificador corresponde a mais de um registro."
+  };
+  function recoveryValue(key,value){
+    if(value===null)return "Sem registro correspondente";
+    if(typeof value==="object")return Object.entries(value).map(([k,v])=>
+      (fields[k]||k.toUpperCase())+" · "+recoveryValue(k,v)).join("\n");
+    return key==="domain_id"?domains[value-1]:String(value);
+  }
+  async function compareDraft(ticket){
+    const m=await call({action:"compare",ticket});
+    clear();$("title").textContent=label(m)+" · Recuperar alterações";
+    const d=$("detail"),choices=m.changes.map(c=>c.status==="conflict"?"":"keep");
+    $("message").textContent="Selecione os campos que deseja copiar para um novo rascunho. A versão anterior permanece disponível.";
+    const count=add(d,"p","");count.setAttribute("role","status");
+    const records={"ic.students":"Aluno","ic.coords":"Orientador","ic.docs":"Documento",researchers:"Pesquisador"};
+    function update(){
+      const selected=choices.filter(c=>c==="apply").length;
+      count.textContent="Alterações selecionadas · "+selected+" de "+choices.length;
+      save.disabled=!selected||choices.includes("");
+    }
+    for(const [i,c] of m.changes.entries()){
+      const box=add(d,"fieldset","");box.dataset.recovery=c.status;
+      const field=c.field==="addition"?"Inclusão":fields[c.field]||c.field;
+      add(box,"legend",records[c.section]+" · "+c.record+" · "+field+(c.lang?" · "+c.lang.toUpperCase():""));
+      add(box,"p",recoveryReasons[c.status]);
+      add(box,"b","Base de origem");add(box,"p",recoveryValue(c.field,c.before));
+      const pair=add(box,"div","");pair.className="pair";
+      for(const [title,value] of [["Rascunho anterior",c.after],["Cadastro vigente",c.current]]){
+        const cell=add(pair,"div","");add(cell,"b",title);
+        cell.append(document.createTextNode(recoveryValue(c.field,value)));
+      }
+      if(c.status==="compatible"){
+        const label=add(box,"label",""),input=add(label,"input","");input.type="checkbox";
+        label.append(" Reaproveitar esta alteração");
+        input.onchange=()=>{choices[i]=input.checked?"apply":"keep";update();};
+      }else if(c.status==="conflict"){
+        const select=add(add(box,"label","Decisão sobre o conflito"),"select","");
+        for(const [name,key] of [["Selecione",""],["Manter o valor vigente","keep"],["Usar o valor do rascunho","apply"]])
+          select.add(new Option(name,key));
+        select.onchange=()=>{choices[i]=select.value;update();};
+      }
+    }
+    if(!m.changes.length)add(d,"p","Não há alterações para recuperar.");
+    const save=button(d,"Criar novo rascunho",async()=>{
+      if(!window.confirm("Criar um novo rascunho com as alterações selecionadas?"))return "createRecovered";
+      let result;
+      try{
+        result=await call({action:"recover",ticket,challenge:m.challenge,confirm:true,choices});
+      }catch{
+        save.disabled=true;
+        for(const control of d.querySelectorAll("input,select"))control.disabled=true;
+        $("message").textContent="Não foi possível confirmar a recuperação. Atualize o painel e confira os rascunhos antes de tentar novamente.";
+        return "message";
+      }
+      if(result.status==="invalid"){
+        m.challenge=result.challenge;
+        $("message").textContent=issues[result.reason]||"Revise a combinação dos campos selecionados.";
+        return "message";
+      }
+      return show(page,"Novo rascunho criado · versão 1. Confira o conteúdo antes de enviar para revisão.");
+    });
+    save.id="createRecovered";update();
+    button(d,"Voltar sem criar rascunho",()=>show(page));
+  }
   async function edit(cmd){
     const m=await call(cmd);clear();$("title").textContent=m.category+" · Editor trilíngue";
     $("message").textContent="Salvar cria uma versão privada. O envio para revisão exige conferência separada.";
@@ -337,6 +406,7 @@
       if(item.reason)add(a,"p",item.reason==="PAIR_CONFIRMED"?"Dois resultados conferidos":reasons[item.reason]);
       if(page==="history")continue;
       if(item.historical){
+        if(item.recoverable&&item.ticket)button(a,"Comparar e recuperar",()=>compareDraft(item.ticket));
         if(item.previous&&item.ticket)button(a,"Consultar versão anterior",()=>inspect({action:"inspect",ticket:item.ticket}));
         continue;
       }
