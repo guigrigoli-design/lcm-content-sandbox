@@ -192,6 +192,7 @@ export function mountReview({send,disconnect}){
    const row=rows.find(x=>x.mandate===selected?.mandate&&x.id===selected?.id);
    const changed=JSON.stringify(rows)!==JSON.stringify(queue);
    if(!manual&&!changed)return;
+   const focused=$("queue").contains(document.activeElement)?Array.from($("queue").children).indexOf(document.activeElement):-1;
    const old=selected;queue=rows;if(row)selected=row;
    if(old&&(!row||row.state!==old.state||row.version!==old.version||row.expiresAt!==old.expiresAt)){
     clear();list();
@@ -201,6 +202,7 @@ export function mountReview({send,disconnect}){
     if(!selected&&queue.length)await open(queue.find(x=>x.state==="ready")||queue[0],false);
     else if(!queue.length)base("Nenhuma proposta recebida");
     else if(manual)announce("Fila atualizada.");
+    else if(focused>=0&&$("queue").children[focused])$("queue").children[focused].focus({preventScroll:true});
    }
   }catch{if(active&&epoch===start)stop("Sessão indisponível. Entre novamente.");}
   finally{refreshing=false;}

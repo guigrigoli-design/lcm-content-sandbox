@@ -60,6 +60,17 @@ module.exports=async browser=>{
   assert.equal(await find("#detail").textContent(),"");
   assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
   assert.deepEqual(errors,[]);
+  // Same self-contained output as the demonstration, with no live endpoint.
+  const offline=require("../integration/export-review.cjs").exportReview();
+  await p.route(s.origin+"/offline",route=>route.fulfill({contentType:"text/html; charset=utf-8",body:offline}));
+  await p.goto(s.origin+"/offline");
+  await text("article","Laboratório");
+  await find("#lost").check();await choose("Aprovar","verified_content");
+  await btn("Confirmar decisão").tap();await text("#heading","Confirmação pendente");
+  await btn("Consultar comprovante").tap();await text("#heading","Aprovada");
+  await fits();
+  assert.deepEqual(errors,[]);
+  console.log("OFFLINE_REVIEW_OK: simulated lost response and receipt recovery");
   console.log("RECEIVED_UI_OK: 7 viewport combinations, 3 languages, keyboard and touch, 3 decisions, recovery and revocation");
  }finally{await ctx.close();await s.close();}
 };

@@ -2,6 +2,7 @@
 const check=ok=>{if(!ok)throw Error("REVIEW_BLOCKED");};
 const uuid=x=>typeof x==="string"&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
 const attempt=x=>uuid(x)&&x[14]==="4"&&"89ab".includes(x[19]);
+const codes={approve:["verified_content"],return:["changes_required","missing_evidence"],reject:["invalid_content","policy_conflict"]};
 const shape=(x,names)=>x&&Object.keys(x).sort().join(",")===names;
 export function createReviewDesk({mode,authorize,writer,reader,checkpoints=new Map(),now=Date.now}){
  check(mode==="local-test"&&typeof authorize==="function");
@@ -53,13 +54,14 @@ export function createReviewDesk({mode,authorize,writer,reader,checkpoints=new M
   }
   check(attempt(cmd.attempt));
   if(cmd.action==="save"&&shape(cmd,"action,attempt,id,mandate")){
-   check(!previous&&opened.has(key));
+   check(!previous&&!checkpoints.has(key)&&opened.has(key));
    checkpoints.set(key,{attempt:cmd.attempt,binding:opened.get(key),sent:false});
    opened.delete(key);
    return {saved:true};
   }
   check(previous&&previous.attempt===cmd.attempt);
   if(cmd.action==="write"&&shape(cmd,"action,attempt,binding,decision,id,mandate,reasonCode")){
+   check(typeof cmd.decision==="string"&&Object.hasOwn(codes,cmd.decision)&&codes[cmd.decision].includes(cmd.reasonCode));
    check(previous===checkpoints.get(key)&&!previous.sent&&previous.binding===cmd.binding);
    // Reserve once before awaiting the service, even on ambiguous failure.
    checkpoints.set(key,{attempt:cmd.attempt,sent:true});
