@@ -1,6 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
 module.exports=async browser=>{
+ await require("../integration/central-restart.cjs")();
  const s=await require("../integration/central-demo-local.cjs").demo({review:true});
  const ctx=await browser.newContext({hasTouch:true,viewport:{width:1280,height:800}});
  try{
