@@ -38,7 +38,16 @@ export function createReviewCenter(config){
   if(page==="received")return {...identity,items:active(snapshot.items),now:snapshot.now};
   const outcomes=new Map();
   for(const row of snapshot.items){
-   if(row.state==="receipt")outcomes.set(row.id+"/"+row.mandate,await classify(row));
+   if(row.state!=="receipt")continue;
+   try{
+    outcomes.set(row.id+"/"+row.mandate,await classify(row));
+   }catch(error){
+    // A mandate may disappear between the list and opening its checkpoint.
+    // Only a fresh authorized snapshot may establish that the row is no longer active.
+    // If the session fails or the row is still active, fail closed.
+    const fresh=await list();
+    if(active(fresh.items).some(x=>x.id===row.id&&x.mandate===row.mandate))throw error;
+   }
   }
   // Discard removed or expired mandates even when access changed during a receipt read.
   const current=await list(),items=active(current.items);
