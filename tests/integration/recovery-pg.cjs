@@ -146,6 +146,27 @@ module.exports=async function exercise(t,ctx){
    assert.equal(writes,1);
    assert.equal(await receiptCount(r.id),1);
   });
+  await t.test("03G.6G desk checks the assigned proposal and retrieves its PostgreSQL receipt",async()=>{
+   const {createReviewDesk}=await import("../../tools/admin-center/reviewer/desk.mjs");
+   const r=await request(),ref={id:r.id,mandate:r.mandate};
+   const authorize=async()=>{
+    const {rows}=await db.query("select revoked_at,expires_at from lcm_review_queue.mandates where id=$1 and reviewer_id=$2",[r.mandate,reviewer.userId]);
+    return {...await server.verifySession(r.bearer),bearer:r.bearer,items:rows.map(x=>({...ref,version:1,kind:"news",
+     title:"Ensaio",expiresAt:x.expires_at.getTime(),revoked:!!x.revoked_at}))};
+   };
+   const desk=createReviewDesk({mode:"local-test",authorize,writer,reader:{recover}});
+   assert.equal((await desk({action:"list"})).items.length,1);
+   const {view}=await desk({action:"open",...ref});
+   const attempt=randomUUID();
+   await desk({action:"save",...ref,attempt});
+   const cmd={action:"write",...ref,attempt,decision:"approve",reasonCode:"verified_content",binding:view.binding};
+   const {result}=await desk(cmd);
+   await assert.rejects(desk(cmd));
+   assert.equal((await desk({action:"read",...ref,attempt})).result.decisionId,result.decisionId);
+   await withdraw(r);
+   assert.equal((await desk({action:"list"})).items[0].state,"revoked");
+   await assert.rejects(desk({action:"read",...ref,attempt}));
+  });
   await t.test("issuer history keeps revoked and renewed mandates, with no identity or session values",async()=>{
    const r=await request();
    await withdraw(r);

@@ -15,6 +15,13 @@ async function serveLocal(dispatch,prefix,profiles) {
   let origin,closed=false;
   const assets=new Map([["/",["html","text/html"]],["/executor.css",["css","text/css"]],
     ["/executor.js",["js","application/javascript"]]]);
+  const review=prefix==="reviewer/index";
+  if(review){
+    assets.clear();
+    for(const [url,file,type] of [["/","reviewer/index.html","text/html"],["/review.css","reviewer/review.css","text/css"],
+      ["/start.mjs","reviewer/start.mjs"],["/app.mjs","reviewer/app.mjs"],["/panel.mjs","../content-review/review-recovery/panel.mjs"]])
+      assets.set(url,[file,type||"application/javascript"]);
+  }
   const server=http.createServer(async(req,res)=>{
     const send=(code,value)=>{res.writeHead(code,{"Content-Type":"application/json"});res.end(JSON.stringify(value));};
     res.setHeader("Cache-Control","no-store");
@@ -25,7 +32,7 @@ async function serveLocal(dispatch,prefix,profiles) {
       if(!origin || req.headers.host!==origin.slice(7))return send(403,{});
       if(req.method==="GET" && assets.has(req.url)){
         const [ext,type]=assets.get(req.url);
-        const bytes=fs.readFileSync(path.join(__dirname,(ext==="css"?"executor-local":prefix)+"."+ext));
+        const bytes=fs.readFileSync(path.join(__dirname,review?ext:(ext==="css"?"executor-local":prefix)+"."+ext));
         res.writeHead(200,{"Content-Type":type+"; charset=utf-8"});return res.end(bytes);
       }
       if(req.method!=="POST" || req.url!=="/console")return send(404,{});
@@ -51,4 +58,5 @@ const serveExecutor=config=>serveLocal(createExecutorConsole(config),"executor-l
 const serveReconciliation=config=>serveLocal(require("./reconciliation-console-local.cjs").createConsole(config),"reconciliation-local");
 const serveGovernance=config=>serveLocal(require("./governance-console-local.cjs").createConsole(config),"governance-local");
 const serveCentral=profiles=>serveLocal(null,"central-local",profiles);
-module.exports={serveExecutor,serveReconciliation,serveGovernance,serveCentral};
+const serveReview=handler=>serveLocal(null,"reviewer/index",{reviewer:handler});
+module.exports={serveReview,serveExecutor,serveReconciliation,serveGovernance,serveCentral};
