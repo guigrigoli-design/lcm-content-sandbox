@@ -9,7 +9,7 @@ const {createLocalPools}=require("../../tools/content-review/local-pools.cjs");
 const {harness}=require("../fixtures/editorial-simulation.cjs");
 const {serveCentral}=require("../../tools/admin-center/serve-executor-local.cjs");
 const {createSession}=require("../../tools/admin-center/central-console-local.cjs");
-const {createEditorial}=require("../../tools/admin-center/central-editorial-local.cjs");
+const {createProjectedEditor}=require("../../tools/admin-center/projected-editor-local.cjs");
 const {catalogs}=require("../../tools/content-review/editorial-catalogs.cjs");
 const {PATHS}=require("../../tools/content-review/expanded-gate.cjs");
 const fixture=require("../../tools/admin-center/fixtures.js");
@@ -54,19 +54,30 @@ async function start({dir,identities,first}){
     }
     return records;
   }
-  const sequence=await require("../../tools/content-review/admission-sequence-local.cjs").restoreSequence({
-    mode,directory:dir,initial:await config.readSnapshot(),load});
-  const {snapshot}=sequence;
-  // Keep the independent editorial rehearsal on its original revision.
-  let currentSha=snapshot.sha;
-  const admissionConfig={...config,readHead:async()=>currentSha,readSnapshot:async()=>structuredClone(snapshot)};
+  const {restoreSequence}=require("../../tools/content-review/admission-sequence-local.cjs");
+  async function reconstruct(){
+    const parents=[];
+    const result=await restoreSequence({mode,directory:dir,initial:await config.readSnapshot(),
+      load:s=>{parents.push(s);return load(s);}});
+    return {...result,parents};
+  }
+  const sequence=await reconstruct();
+  let state=sequence,busy=0,updating=false,unavailable=false;
+  const projection=()=>{
+    if(unavailable||updating)throw Error("REFRESH_REQUIRED");
+    return state;
+  };
+  const admissionConfig={...config,readHead:async()=>state.snapshot.sha,readSnapshot:async()=>structuredClone(state.snapshot)};
   const admissionQueue=createReviewQueue(admissionConfig),admissionDecisions=createReviewDecisions(admissionConfig);
-  report=()=>({count:sequence.history.length,students:snapshot.data.ic.students.length,
-    researchers:snapshot.data.researchers.map(r=>[r.name,r.domain_id]),revision:snapshot.sha});
-  const drafts=require("../../tools/content-review/draft-service.cjs").createDraftService(config);
-  const lifecycle=require("../../tools/content-review/draft-lifecycle.cjs").createDraftLifecycle({...config,kind:"editorial"});
-  const queue=require("../../tools/content-review/review-queue.cjs").createReviewQueue(config);
-  const decisions=require("../../tools/content-review/review-decisions.cjs").createReviewDecisions(config);
+  report=()=>({count:state.history.length,students:state.snapshot.data.ic.students.length,
+    researchers:state.snapshot.data.researchers.map(r=>[r.name,r.domain_id]),revision:state.snapshot.sha});
+  function services(s){
+    const pinned={...config,readHead:async()=>s.sha,readSnapshot:async()=>structuredClone(s)};
+    return {...pinned,baseline:file=>s.data[PATHS[file]],
+      drafts:require("../../tools/content-review/draft-service.cjs").createDraftService(pinned),
+      lifecycle:require("../../tools/content-review/draft-lifecycle.cjs").createDraftLifecycle({...pinned,kind:"editorial"}),
+      queue:createReviewQueue(pinned),decisions:createReviewDecisions(pinned)};
+  }
   const baseline=file=>fixture.data[PATHS[file]];
   const assignment=async path=>{
     const rows=await sim.governance.audit({bearer:"manager"},actors.manager),now=Date.now();
@@ -75,15 +86,20 @@ async function start({dir,identities,first}){
   };
   const profiles={};
   function register(role,handler,admission){
-    profiles[role]=createSession({mode,actor:()=>actors[role],role,handler,admission});
+    const send=createSession({mode,actor:()=>actors[role],role,handler,admission});
+    profiles[role]=async cmd=>{
+      if(updating||unavailable)throw Error("REFRESH_REQUIRED");
+      busy++;
+      try{return await send(cmd);}finally{busy--;}
+    };
   }
   const admissions=require("../../tools/content-review/admission-draft-service.cjs").createAdmissionDraftService(admissionConfig);
   const admissionLife=require("../../tools/content-review/draft-lifecycle.cjs").createDraftLifecycle({...admissionConfig,kind:"admission"});
   for(const bearer of ["author","reviewer"]){
-    const common={mode,bearer,queue,decisions,readHead,assignment,readSnapshot:config.readSnapshot};
-    register(bearer,createEditorial({...common,drafts,lifecycle,baseline}),
+    register(bearer,createProjectedEditor({mode,bearer,projection,services,assignment}),
       require("../../tools/admin-center/central-admission-local.cjs").createAdmission({
-        ...common,...admissionConfig,queue:admissionQueue,decisions:admissionDecisions,sequence,drafts:admissions,lifecycle:admissionLife}));
+        ...admissionConfig,bearer,assignment,queue:admissionQueue,decisions:admissionDecisions,
+        sequence,drafts:admissions,lifecycle:admissionLife}));
   }
   register("manager",require("../../tools/admin-center/governance-console-local.cjs").createConsole({
     mode,api:sim.governance,bearer:"manager",manager:actors.manager,
@@ -139,13 +155,19 @@ async function start({dir,identities,first}){
     execute=createConsole({mode,sim:transfer,...input});
     reconcile=createConsole({mode,sim:transfer,...input,bearer:"reconciler"});
     advance=async digest=>{
-      if(digest!==target.digest)throw Error("CHANGED");
-      advancing=true;
+      if(updating||busy||unavailable||digest!==target.digest)throw Error("CHANGED");
+      updating=advancing=true;
       try{
-        currentSha=await transfer.advance({...input,bearer:"reconciler"});
-        return currentSha;
+        const sha=await transfer.advance({...input,bearer:"reconciler"});
+        unavailable=true;
+        const next=await reconstruct();
+        if(next.snapshot.sha!==sha)throw Error("STALE_BASE");
+        state=next;
+        Object.assign(sequence,next);
+        unavailable=false;
+        return sha;
       }
-      finally{advancing=false;}
+      finally{updating=advancing=false;}
     };
     return plan.digest;
   };

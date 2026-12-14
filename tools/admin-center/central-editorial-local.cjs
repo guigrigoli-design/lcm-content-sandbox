@@ -5,7 +5,7 @@ const {catalogs,validEdit}=require("../content-review/editorial-catalogs.cjs");
 const paths=new Map([["data_news.json","Notícias"],["data_events.json","Eventos"]]);
 for(const [file,[,label]] of Object.entries(catalogs))paths.set(file,label);
 const deny=()=>{throw Error("EDITORIAL_UNAVAILABLE");};
-function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,readHead,assignment,readSnapshot}){
+function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,readHead,assignment,readSnapshot,accepts=()=>true,past=()=>false}){
   if(mode!=="local-test"||!["author","reviewer"].includes(bearer))deny();
   const author=bearer==="author",tickets=new Map();
   let pending=null;
@@ -13,6 +13,14 @@ function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,
     tickets.clear();
     const items=[],seen=new Set();
     const push=(row,meta)=>{
+      if(!accepts(row.path))return;
+      if(past(row.path)){
+        const outdated=row.status==="draft"||row.status==="pending"||row.correction;
+        if(!author&&row.status==="pending")return;
+        items.push({version:row.version,category:paths.get(row.path),...meta,editable:false,historical:true,
+          previous:true,status:outdated?"outdated":row.status,priorStatus:row.status});
+        return;
+      }
       const ticket=randomUUID();
       tickets.set(ticket,row);
       items.push({ticket,version:row.version,category:paths.get(row.path),...meta});
@@ -58,6 +66,7 @@ function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,
       const source=row?.correction||row;
       if((!source&&!paths.has(cmd.path))||(row&&row.status!=="draft"&&!row.correction))deny();
       const path=source?.path||cmd.path;
+      if(!accepts(path)||past(path))deny();
       const rows=source?await draft(source):structuredClone(baseline(path));
       const challenge=randomUUID();
       pending={kind:"save",challenge,path,before:structuredClone(rows),baseSha:source?.baseSha||await readHead(),row:source};

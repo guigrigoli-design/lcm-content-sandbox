@@ -36,7 +36,8 @@ function createSession({mode,role,actor,handler,admission}){
       admission?.clear();
       if(!overview&&!history&&page!==section)deny();
       if(body.action==="list"&&Object.keys(body).length===1){
-        const {items,people,editor}=await handler(body);
+        const {items,people,editor,totals}=await handler(body);
+        if(totals&&role==="author")meta.totals=totals;
         check();
         const visible=items.filter(x=>x.status!=="blocked");
         const pending=x=>role==="author"?(x.status==="draft"||x.editable===true):role==="reviewer"?x.status==="pending":

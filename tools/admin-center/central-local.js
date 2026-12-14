@@ -1,7 +1,7 @@
 "use strict";
 (()=>{
   const $=id=>document.getElementById(id);
-  const names={projected:"Migração simulada e reconciliada",conflict:"Conflito na atualização da base",rejected:"Rejeitada",draft:"Rascunho",pending:"Em revisão",approved:"Aprovada",returned:"Devolvida para ajustes",
+  const names={outdated:"Base desatualizada",projected:"Migração simulada e reconciliada",conflict:"Conflito na atualização da base",rejected:"Rejeitada",draft:"Rascunho",pending:"Em revisão",approved:"Aprovada",returned:"Devolvida para ajustes",
     missing:"Disponível para simulação",completed:"Simulação concluída",interrupted:"Execução interrompida",
     failed:"Falha registrada",reviewed:"Reconciliação registrada",active:"Vigente",scheduled:"Agendada",
     revoked:"Revogada",expired:"Encerrada"};
@@ -187,6 +187,11 @@
       if(!additions)return "missingField";
       try{
         const saved=await call({action:"save",rows:m.rows,challenge:m.challenge,...(additions.length?{additions}:{})});
+        if(saved.status==="outdated"){
+          save.disabled=true;
+          $("message").textContent="A base mudou. O texto permanece neste formulário. Copie as alterações e reabra o catálogo atualizado.";
+          return "message";
+        }
         if(saved.status==="invalid"){
           m.challenge=saved.challenge;
           $("message").textContent=issues[saved.reason]||"Confira os campos obrigatórios e o formato dos dados. Nada foi gravado.";
@@ -279,6 +284,16 @@
         const b=button($("cards"),migrationTitle,()=>show("admission"));b.id="migrations";
         add(b,"strong",String(m.migrations));
       }
+      if(m.totals){
+        const t=m.totals,summary=add($("items"),"section","");summary.id="projection";
+        add(summary,"h3","Cadastros na base simulada");
+        const totals=add(summary,"p","Alunos de iniciação científica · "+t.students+" | Pesquisadores · "+t.researchers);
+        totals.id="people-counts";
+        const list=add(summary,"ul","");
+        domains.forEach((name,i)=>add(list,"li",name+" · "+t.domains[i]));
+        add(summary,"p","Migrações reconciliadas · "+t.migrations+" | Propostas desatualizadas · "+t.outdated);
+        if(t.outdated)button(summary,"Consultar propostas anteriores",()=>show("history"));
+      }
       return;
     }
     if(m.admission&&page===section)button($("items"),migrationTitle,()=>show("admission"));
@@ -300,6 +315,10 @@
     for(const item of m.items){
       const a=add($("items"),"article","");
       add(a,"h3",label(item));add(a,"p",names[item.status]||"Indisponível");
+      if(item.previous){
+        add(a,"small","Revisão anterior · "+names[item.priorStatus]);
+        if(item.status==="outdated")add(a,"p","Abra o catálogo atual para preparar uma nova proposta.");
+      }
       if(item.caption)add(a,"p",item.caption);
       if(item.conflict){
         const why={MULTIPLE_PROPOSALS:"Há mais de uma proposta para o mesmo aluno.",

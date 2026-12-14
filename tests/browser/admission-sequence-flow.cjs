@@ -35,7 +35,10 @@ module.exports=async function sequence({open,stop,boot,request,act,click,digest}
   }
   await approve(await open("author",390),false);
   console.log("SEQUENCE_PENDING_OK: second student approved against original pair");
+  const editor=require("./projected-editor-flow.cjs")({open,click,act});
+  const watch=await editor.before();
   const first=await request({action:"advance",digest});
+  await editor.middle(watch);
   await stop();await boot();
   const middle=await request({action:"report"});
   assert.equal(middle.revision,first.revision);
@@ -54,7 +57,9 @@ module.exports=async function sequence({open,stop,boot,request,act,click,digest}
   const r=await open("reconciler",390);
   await r.click("#section");await click(r,"Conferir");
   await act(r,"Confirmar os dois resultados","Reconciliação registrada");
+  const live=await open("author",430);
   const last=await request({action:"advance",digest:second.digest});
+  await editor.count(live,2);
   await stop();await boot();
   const result=await request({action:"report"});
   assert.equal(result.revision,last.revision);assert.notEqual(result.revision,first.revision);
@@ -65,5 +70,6 @@ module.exports=async function sequence({open,stop,boot,request,act,click,digest}
   await past.first().waitFor();
   assert.equal(await past.count(),2);
   assert.equal(await past.locator("button").count(),0);
+  await editor.final(author);
   console.log("SEQUENCE_OK: two reconciled revisions, zero students, four researchers, original entries preserved");
 };
