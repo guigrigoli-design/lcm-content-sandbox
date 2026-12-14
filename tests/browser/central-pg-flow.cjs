@@ -4,7 +4,7 @@ const fs=require("node:fs"),os=require("node:os"),path=require("node:path"),{ran
 module.exports=async function centralPg(browser,verifyOriginal){
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),"central-pg-"));
   const identities=Object.fromEntries(["manager","executor","reconciler"].map(k=>[k,randomUUID()]));
-  let proc,server;
+  let proc,server,restarts=0;
   const contexts=[],errors=[];
   async function request(msg){
     const reply=once(proc,"message",{signal:AbortSignal.timeout(15000)});
@@ -15,6 +15,7 @@ module.exports=async function centralPg(browser,verifyOriginal){
   async function boot(first=false){
     proc=fork(require.resolve("../integration/central-pg-worker.cjs"),[],{stdio:["ignore","ignore","inherit","ipc"]});
     server=await request({action:"start",dir,identities,first});
+    if(!first)restarts++;
   }
   async function stop(){
     while(contexts.length)await contexts.pop().close();
@@ -166,6 +167,6 @@ module.exports=async function centralPg(browser,verifyOriginal){
     console.log("ADMISSION_PAIR_OK: approved v2, explicit authorization, two receipts, independent reconciliation, two restarts");
     await require("./admission-sequence-flow.cjs")({open,stop,boot,request,act,click,digest});
     assert.deepEqual(errors,[]);
-    console.log("CENTRAL_PG_OK: shared editor, three languages, version 2, four restarts, decision, independent grant, simulation");
+    console.log("CENTRAL_PG_OK: shared editor, three languages, version 2, decision, independent grant, simulation, restarts",restarts);
   }finally{try{await stop();}finally{fs.rmSync(dir,{recursive:true,force:true});}}
 };
