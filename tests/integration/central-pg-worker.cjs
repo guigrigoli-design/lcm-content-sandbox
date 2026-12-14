@@ -18,7 +18,7 @@ const pools=createLocalPools({Pool:require("pg").Pool,host:"127.0.0.1",port:5432
   credentials:Object.fromEntries(["authorizer","writer","reader","decider"].map(k=>[k,
     {user:"lcm_login_"+k,password:"synthetic-password-"+k}])),
   limits:{max:2,connectionTimeoutMillis:1000,idleTimeoutMillis:10000,statementTimeoutMs:1000,lockTimeoutMs:500,queryTimeoutMs:3000}});
-let server,sim,grant,transfer,enableTransfer;
+let server,sim,grant,transfer,enableTransfer,advance,report;
 async function start({dir,identities,first}){
   const f=harness(dir,pools.writerQuery),{actors}=f;
   for(const role of ["executor","manager","reconciler"])actors[role].userId=identities[role];
@@ -35,6 +35,33 @@ async function start({dir,identities,first}){
   const config={mode,verifySession:async key=>actors[key],readHead,query:pools.writerQuery,
     readSnapshot:async()=>({kind:"institutional-local-migrated-snapshot-v1",repository:plan.repository,
       repositoryId:plan.repositoryId,stage:"local-rehearsal",schema:"three-domains-v1",sha:f.head,...structuredClone(fixture)})};
+  const {createReviewQueue}=require("../../tools/content-review/review-queue.cjs");
+  const {createReviewDecisions}=require("../../tools/content-review/review-decisions.cjs");
+  async function load(snapshot){
+    const pinned={...config,readHead:async()=>snapshot.sha,readSnapshot:async()=>structuredClone(snapshot)};
+    const archive=createReviewQueue(pinned),decisions=createReviewDecisions(pinned);
+    const records=[];
+    for(const q of (await archive.list({bearer:"author"})).submissions){
+      if(q.kind!=="admission"||q.relationship!=="author"||q.stale)continue;
+      const d=await decisions.status({bearer:"author",id:q.id});
+      if(d.status!=="pending"&&d.decision!=="approve")continue;
+      const v=await archive.inspect({bearer:"author",id:q.id});
+      if(v.status!=="found"||d.stale||v.relationship!=="author"||v.baseSha!==snapshot.sha)throw Error("INVALID_ARCHIVE");
+      const {input,proposal}=v.inspection;
+      records.push({id:q.id,baseSha:q.baseSha,version:q.version,status:d.status==="pending"?"pending":"approved",
+        saved:d.decidedAt||q.submittedAt,evidenceHash:d.evidenceHash,input,proposedFiles:proposal.proposedFiles,
+        name:proposal.history.student.name});
+    }
+    return records;
+  }
+  const sequence=await require("../../tools/content-review/admission-sequence-local.cjs").restoreSequence({
+    mode,directory:dir,initial:await config.readSnapshot(),load});
+  const {snapshot}=sequence;
+  // Keep the independent editorial rehearsal on its original revision.
+  const admissionConfig={...config,readHead:async()=>snapshot.sha,readSnapshot:async()=>structuredClone(snapshot)};
+  const admissionQueue=createReviewQueue(admissionConfig),admissionDecisions=createReviewDecisions(admissionConfig);
+  report=()=>({count:sequence.history.length,students:snapshot.data.ic.students.length,
+    researchers:snapshot.data.researchers.map(r=>[r.name,r.domain_id]),revision:snapshot.sha});
   const drafts=require("../../tools/content-review/draft-service.cjs").createDraftService(config);
   const lifecycle=require("../../tools/content-review/draft-lifecycle.cjs").createDraftLifecycle({...config,kind:"editorial"});
   const queue=require("../../tools/content-review/review-queue.cjs").createReviewQueue(config);
@@ -49,12 +76,13 @@ async function start({dir,identities,first}){
   function register(role,handler,admission){
     profiles[role]=createSession({mode,actor:()=>actors[role],role,handler,admission});
   }
-  const admissions=require("../../tools/content-review/admission-draft-service.cjs").createAdmissionDraftService(config);
-  const admissionLife=require("../../tools/content-review/draft-lifecycle.cjs").createDraftLifecycle({...config,kind:"admission"});
+  const admissions=require("../../tools/content-review/admission-draft-service.cjs").createAdmissionDraftService(admissionConfig);
+  const admissionLife=require("../../tools/content-review/draft-lifecycle.cjs").createDraftLifecycle({...admissionConfig,kind:"admission"});
   for(const bearer of ["author","reviewer"]){
     const common={mode,bearer,queue,decisions,readHead,assignment,readSnapshot:config.readSnapshot};
     register(bearer,createEditorial({...common,drafts,lifecycle,baseline}),
-      require("../../tools/admin-center/central-admission-local.cjs").createAdmission({...common,drafts:admissions,lifecycle:admissionLife}));
+      require("../../tools/admin-center/central-admission-local.cjs").createAdmission({
+        ...common,...admissionConfig,queue:admissionQueue,decisions:admissionDecisions,sequence,drafts:admissions,lifecycle:admissionLife}));
   }
   register("manager",require("../../tools/admin-center/governance-console-local.cjs").createConsole({
     mode,api:sim.governance,bearer:"manager",manager:actors.manager,
@@ -83,7 +111,7 @@ async function start({dir,identities,first}){
   // A restarted server needs the original digest before exposing the journal again.
   enableTransfer=async expected=>{
     if(execute||transfer)throw Error("ALREADY_GRANTED");
-    const approved=[];
+    const queue=admissionQueue,decisions=admissionDecisions,approved=[];
     for(const q of (await queue.list({bearer:"author"})).submissions){
       if(q.kind!=="admission"||q.relationship!=="author"||q.stale)continue;
       const d=await decisions.status({bearer:"reviewer",id:q.id});
@@ -91,10 +119,11 @@ async function start({dir,identities,first}){
     }
     if(approved.length!==1)throw Error("AMBIGUOUS");
     const [id]=approved;
-    let target;
+    let target,advancing=false;
     transfer=require("../../tools/content-review/admission-simulation-local.cjs").createAdmissionSimulation({
-      ...config,queue,decisions,lifecycle:admissionLife,assignment,
+      ...admissionConfig,queue,decisions,lifecycle:admissionLife,assignment,
       authorize:g=>{
+        if(g.action==="advanceAdmission"&&!advancing)return false;
         const subject=actors[g.action==="simulateAdmission"?"executor":"reconciler"];
         return target?.id===g.id&&target.digest===g.digest&&target.decisionId===g.decisionId&&
           g.userId===subject.userId&&g.sessionId===subject.sessionId;
@@ -108,6 +137,12 @@ async function start({dir,identities,first}){
     const {createConsole}=require("../../tools/admin-center/admission-executor-local.cjs");
     execute=createConsole({mode,sim:transfer,...input});
     reconcile=createConsole({mode,sim:transfer,...input,bearer:"reconciler"});
+    advance=async digest=>{
+      if(digest!==target.digest)throw Error("CHANGED");
+      advancing=true;
+      try{return await transfer.advance({...input,bearer:"reconciler"});}
+      finally{advancing=false;}
+    };
     return plan.digest;
   };
   server=await serveCentral(profiles);
@@ -119,6 +154,8 @@ process.on("message",async msg=>{
   try{
     if(msg.action==="stop")return await close();
     if(msg.action==="start"&&!server)return await start(msg);
+    if(msg.action==="advance"&&server){process.send({revision:await advance(msg.digest)});return;}
+    if(msg.action==="report"&&server){process.send(report());return;}
     if(msg.action==="migration"&&server){process.send({digest:await enableTransfer(msg.digest)});return;}
     if(msg.action==="grant"&&server){await grant(msg.id);process.send({ok:true});return;}
     throw Error("INVALID");

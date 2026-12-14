@@ -31,6 +31,10 @@ function openJournal(directory){
         state TEXT NOT NULL CHECK(state IN ('reserved','failed','completed')),
         started TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, finished TEXT
       ) STRICT;
+      CREATE TABLE IF NOT EXISTS revisions(
+        parent TEXT PRIMARY KEY, child TEXT UNIQUE NOT NULL, digest TEXT UNIQUE NOT NULL REFERENCES transfers(digest),
+        source TEXT UNIQUE NOT NULL, evidence TEXT NOT NULL, baseline TEXT NOT NULL
+      ) STRICT;
       CREATE TABLE IF NOT EXISTS receipts(
         digest TEXT REFERENCES transfers(digest), path TEXT NOT NULL, fingerprint TEXT NOT NULL,
         PRIMARY KEY(digest,path)
@@ -72,6 +76,39 @@ function openJournal(directory){
     if(review&&(review.snapshot!==snapshot||review.reason!==reason||review.actor===row.executor))fail("INVALID_CHECK");
     return {status:review?"reviewed":outcome,outcome,snapshot,reason,files:rows.length,executor:row.executor};
   }
+  // The ledger stores references only. Replay must prove the two document
+  // fingerprints against the corresponding immutable PostgreSQL submission.
+  function chain(root){
+    const rows=db.prepare("SELECT * FROM revisions ORDER BY rowid").all();
+    const result=[];
+    let head=root;
+    for(const r of rows){
+      const prints=receipts.all(r.digest).map(x=>x.fingerprint);
+      const proof=inspect({baseSha:r.parent,digest:r.digest,prints});
+      if(r.parent!==head||proof.status!=="reviewed"||proof.outcome!=="completed"||
+        r.child!==revision(r,prints,proof.snapshot))fail("INVALID_SEQUENCE");
+      result.push({...r,prints});
+      head=r.child;
+    }
+    return result;
+  }
+  function revision({parent,digest,source,evidence,baseline},prints,snapshot){
+    return hash(["local-admission-sequence-v1",parent,digest,source,evidence,baseline,prints,snapshot]).slice(0,40);
+  }
+  function advance(plan,baseline){
+    return transaction(()=>{
+      const proof=inspect(plan);
+      if(proof.status!=="reviewed"||proof.outcome!=="completed")fail("NOT_RECONCILED");
+      const first=db.prepare("SELECT parent FROM revisions ORDER BY rowid LIMIT 1").get();
+      const head=first?chain(first.parent).at(-1).child:plan.baseSha;
+      if(plan.baseSha!==head)fail("STALE_BASE");
+      const link={parent:head,digest:plan.digest,source:hash(plan.id),evidence:plan.evidenceHash,baseline};
+      const child=revision(link,plan.prints,proof.snapshot);
+      db.prepare("INSERT INTO revisions(parent,child,digest,source,evidence,baseline) VALUES (?,?,?,?,?,?)")
+        .run(head,child,plan.digest,link.source,link.evidence,baseline);
+      return child;
+    });
+  }
   function apply(plan,userId,proposed){
     const lock=new DatabaseSync(activity);
     try{
@@ -83,6 +120,8 @@ function openJournal(directory){
     const {digest,baseSha,prints}=plan;
     // A reservation consumes this entire base, including after failure or process exit.
     transaction(()=>{
+      const tip=db.prepare("SELECT child FROM revisions ORDER BY rowid DESC LIMIT 1").get();
+      if(tip&&tip.child!==baseSha)fail("STALE_BASE");
       const result=db.prepare("INSERT INTO transfers(digest,base,executor,state) VALUES (?,?,?,'reserved') ON CONFLICT DO NOTHING")
         .run(digest,baseSha,hash(userId));
       if(!result.changes)fail("BASE_RESERVED");
@@ -119,6 +158,6 @@ function openJournal(directory){
       return inspect(plan);
     });
   }
-  return {apply,inspect:plan=>transaction(()=>inspect(plan)),reconcile,close(){if(db.isOpen)db.close();}};
+  return {apply,advance,chain:root=>transaction(()=>chain(root)),inspect:plan=>transaction(()=>inspect(plan)),reconcile,close(){if(db.isOpen)db.close();}};
 }
 module.exports={openJournal,hash,files};

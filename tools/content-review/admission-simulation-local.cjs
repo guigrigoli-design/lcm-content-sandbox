@@ -55,7 +55,7 @@ function createAdmissionSimulation(config,directory){
       reviewerId:reviewer.userId,decisionId:d.decisionId,evidenceHash,grants,prints};
     if(await readHead()!==baseSha||!same(author,await session("author"))||!same(reviewer,await session("reviewer"))||
       !same(grants,await appointments()))fail("CHANGED_CONTEXT");
-    return {plan:{...binding,digest:hash(binding)},candidate,author,reviewer};
+    return {plan:{...binding,digest:hash(binding)},candidate,author,reviewer,baseline:hash([s.data,s.assets])};
   }
   async function preview({id,bearer}){
     const initial=await session(bearer),{plan,reviewer}=await read(id);
@@ -63,7 +63,7 @@ function createAdmissionSimulation(config,directory){
     return plan;
   }
   async function access({id,bearer,digest},action,commit=false){
-    const actor=await session(bearer),{plan,candidate,author,reviewer}=await read(id);
+    const actor=await session(bearer),{plan,candidate,author,reviewer,baseline}=await read(id);
     if(digest!==plan.digest||[author,reviewer].some(x=>x.userId===actor.userId||x.sessionId===actor.sessionId))fail("FORBIDDEN");
     const request={action,...actor,id,digest,decisionId:plan.decisionId,baseSha:plan.baseSha,paths:files};
     if(await authorize(Object.freeze(request))!==true||!same(actor,await session(bearer))||
@@ -71,15 +71,15 @@ function createAdmissionSimulation(config,directory){
     if(commit){
       // Re-read after the authorization round trip before entering the local transaction.
       const fresh=await read(id);
-      if(!same(plan,fresh.plan)||!same(author,fresh.author)||!same(reviewer,fresh.reviewer)||
+      if(baseline!==fresh.baseline||!same(plan,fresh.plan)||!same(author,fresh.author)||!same(reviewer,fresh.reviewer)||
         await authorize(request)!==true||!same(actor,await session(bearer))||
         await readHead()!==plan.baseSha)fail("CHANGED_CONTEXT");
     }
     const result=journal.inspect(plan);
-    if(action==="reconcileAdmission"&&(!result.outcome||result.executor===hash(actor.userId)))fail("FORBIDDEN");
+    if(action!=="simulateAdmission"&&(!result.outcome||result.executor===hash(actor.userId)))fail("FORBIDDEN");
     if(action==="simulateAdmission"&&result.executor&&result.executor!==hash(actor.userId))fail("FORBIDDEN");
     const proof=hash([request,result]);
-    return {actor,plan,candidate,result,proof};
+    return {actor,plan,candidate,result,proof,baseline};
   }
   async function view(input,review=false){
     const {plan,candidate,result,proof}=await access(input,review?"reconcileAdmission":"simulateAdmission");
@@ -100,6 +100,11 @@ function createAdmissionSimulation(config,directory){
     const done=journal.reconcile(plan,actor.userId,result.snapshot,reason);
     return {status:done.status,files:done.files,published:false};
   }
-  return Object.freeze({preview,view,simulate,reconcile,close:journal.close});
+  // Only the trusted local controller may advance a reconciled revision.
+  async function advance(input){
+    const {plan,baseline}=await access(input,"advanceAdmission",true);
+    return journal.advance(plan,baseline);
+  }
+  return Object.freeze({preview,view,simulate,reconcile,advance,close:journal.close});
 }
 module.exports={createAdmissionSimulation};

@@ -1,7 +1,7 @@
 "use strict";
 (()=>{
   const $=id=>document.getElementById(id);
-  const names={rejected:"Rejeitada",draft:"Rascunho",pending:"Em revisão",approved:"Aprovada",returned:"Devolvida para ajustes",
+  const names={projected:"Migração simulada e reconciliada",conflict:"Conflito na atualização da base",rejected:"Rejeitada",draft:"Rascunho",pending:"Em revisão",approved:"Aprovada",returned:"Devolvida para ajustes",
     missing:"Disponível para simulação",completed:"Simulação concluída",interrupted:"Execução interrompida",
     failed:"Falha registrada",reviewed:"Reconciliação registrada",active:"Vigente",scheduled:"Agendada",
     revoked:"Revogada",expired:"Encerrada"};
@@ -205,6 +205,7 @@
     clear();$("title").textContent="Migração de aluno para pesquisador";
     $("message").textContent="A ficha de aluno permanece sem domínio. Escolha o domínio e a função do futuro pesquisador.";
     const d=$("detail");
+    if(m.recheck)add(d,"p","A base mudou. Confira os campos reaproveitados e envie o novo rascunho para outra revisão. A aprovação anterior não se aplica.");
     const group=add(d,"fieldset","");add(group,"legend","Novo vínculo de "+m.student.name);
     add(group,"p","Currículo Lattes · "+m.student.lattes);
     function field(title,id,options,value){
@@ -285,7 +286,7 @@
       $("title").textContent=migrationTitle;
       if(section==="mine"){
         add($("items"),"p","Selecione um aluno sem proposta ativa ou confira as versões abaixo.");
-        for(const x of m.candidates)button($("items"),"Migrar "+x.name,()=>admissionForm(x.ticket));
+        for(const x of m.candidates)button($("items"),(x.recheck?"Revalidar ":"Migrar ")+x.name,()=>admissionForm(x.ticket));
       }else m.items=m.items.filter(x=>x.status==="pending");
       if(!m.items.length)add($("items"),"p","Nenhuma proposta disponível.");
     }
@@ -308,7 +309,7 @@
       if(item.files!==undefined&&item.status!=="missing")add(a,"p","Catálogos simulados · "+item.files+" de 2");
       if(item.steps)add(a,"p","Etapas registradas · "+item.steps);
       if(item.reason)add(a,"p",item.reason==="PAIR_CONFIRMED"?"Dois resultados conferidos":reasons[item.reason]);
-      if(page==="history")continue;
+      if(page==="history"||item.historical)continue;
       if(item.editable)button(a,"Editar versão",()=>page==="admission"?admissionForm(item.ticket):edit({action:"edit",ticket:item.ticket}));
       if(item.role){
         if(["active","scheduled"].includes(item.status))button(a,"Conferir revogação",()=>inspect({action:"revoke",ticket:item.ticket}));

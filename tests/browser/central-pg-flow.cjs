@@ -163,6 +163,7 @@ module.exports=async function centralPg(browser,verifyOriginal){
     await again.click("#history");
     await again.locator("#items").filter({hasText:"Simulação concluída"}).waitFor();
     console.log("ADMISSION_PAIR_OK: approved v2, explicit authorization, two receipts, independent reconciliation, two restarts");
+    await require("./admission-sequence-flow.cjs")({open,stop,boot,request,act,click,digest});
     assert.deepEqual(errors,[]);
     console.log("CENTRAL_PG_OK: shared editor, three languages, version 2, four restarts, decision, independent grant, simulation");
   }finally{try{await stop();}finally{fs.rmSync(dir,{recursive:true,force:true});}}

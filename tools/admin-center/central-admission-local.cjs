@@ -6,7 +6,7 @@ const deny=()=>{throw Error("ADMISSION_UNAVAILABLE");};
 const exact=(o,...keys)=>o&&typeof o==="object"&&!Array.isArray(o)&&
   keys.length===Object.keys(o).length&&keys.every(k=>Object.hasOwn(o,k));
 
-function createAdmission({mode,bearer,drafts,lifecycle,queue,decisions,readHead,readSnapshot,assignment}){
+function createAdmission({mode,bearer,drafts,lifecycle,queue,decisions,readHead,readSnapshot,assignment,sequence}){
   if(mode!=="local-test"||!["author","reviewer"].includes(bearer))deny();
   const author=bearer==="author",tickets=new Map();
   let pending;
@@ -61,8 +61,17 @@ function createAdmission({mode,bearer,drafts,lifecycle,queue,decisions,readHead,
       return {ticket:ticket(row),category,caption:student.name,version:row.version,status:row.status,
         saved:row.saved,editable:!!source(row,state)};
     });
+    const suggestions=author&&sequence?.snapshot.sha===baseSha?sequence.suggestions:[];
+    if(author&&sequence?.snapshot.sha===baseSha){
+      for(const x of sequence.history)items.push({...x,category,historical:true});
+      for(const x of suggestions.filter(x=>x.conflict))items.push({category,caption:x.caption,status:"conflict",historical:true});
+    }
     const candidates=students.filter(x=>!locked.has(x.studentDigest)&&!all.some(d=>d.studentDigest===x.studentDigest))
-      .map(x=>({ticket:ticket(x),name:x.student.name}));
+      .map(x=>{
+        const prior=suggestions.find(s=>s.studentDigest===x.studentDigest);
+        if(prior?.conflict)return null;
+        return {ticket:ticket({...x,seed:prior?.input}),name:x.student.name,recheck:!!prior};
+      }).filter(Boolean);
     return {items,candidates};
   }
   async function load(row){
@@ -90,8 +99,8 @@ function createAdmission({mode,bearer,drafts,lifecycle,queue,decisions,readHead,
       if(!student||studentFingerprint(student)!==row.studentDigest)deny();
       if(cmd.action==="edit"&&exact(cmd,"action","ticket")){
         pending={row,kind:"save",challenge:randomUUID()};
-        const {role,photo,domain_id}=previous?.input||{};
-        return {student,photos:s.assets.members,role,photo,domain_id,challenge:pending.challenge};
+        const {role,photo,domain_id}=previous?.input||row.seed||{};
+        return {student,photos:s.assets.members,role,photo,domain_id,recheck:!!row.seed,challenge:pending.challenge};
       }
       if(!exact(cmd,"action","ticket","challenge","role","domain_id","photo")||old?.kind!=="save"||
         old.row!==row||cmd.challenge!==old.challenge)deny();
