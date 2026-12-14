@@ -35,6 +35,10 @@ module.exports=function projected({open,click,act}){
     const stale=a.locator("article").filter({hasText:"Iniciação científica · v1"}).filter({hasText:"Base desatualizada"});
     await stale.first().waitFor();assert.equal(await stale.locator("button").count(),0);
     await a.locator("article").filter({hasText:"Aluno Delta"}).filter({hasText:"Aprovada"}).first().waitFor();
+    await a.click("#section");
+    await stale.first().getByText("Consultar versão anterior").click();
+    await a.locator("#detail").filter({hasText:"Rascunho da revisão anterior."}).waitFor();
+    assert.equal(await a.locator("#detail input,#detail select,#detail textarea").count(),0);
     await edit(a,"Iniciação científica");
     const students=a.locator('#detail fieldset[data-section="students"]');
     await students.first().waitFor();assert.equal(await students.count(),1);

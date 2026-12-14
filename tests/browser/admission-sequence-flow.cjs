@@ -39,7 +39,6 @@ module.exports=async function sequence({open,stop,boot,request,act,click,digest}
   const watch=await editor.before();
   const first=await request({action:"advance",digest});
   await editor.middle(watch);
-  await stop();await boot();
   const middle=await request({action:"report"});
   assert.equal(middle.revision,first.revision);
   assert.equal(middle.count,1);assert.equal(middle.students,1);

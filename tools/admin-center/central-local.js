@@ -335,7 +335,11 @@
       if(item.files!==undefined&&item.status!=="missing")add(a,"p","Catálogos simulados · "+item.files+" de 2");
       if(item.steps)add(a,"p","Etapas registradas · "+item.steps);
       if(item.reason)add(a,"p",item.reason==="PAIR_CONFIRMED"?"Dois resultados conferidos":reasons[item.reason]);
-      if(page==="history"||item.historical)continue;
+      if(page==="history")continue;
+      if(item.historical){
+        if(item.previous&&item.ticket)button(a,"Consultar versão anterior",()=>inspect({action:"inspect",ticket:item.ticket}));
+        continue;
+      }
       if(item.editable)button(a,"Editar versão",()=>page==="admission"?admissionForm(item.ticket):edit({action:"edit",ticket:item.ticket}));
       if(item.role){
         if(["active","scheduled"].includes(item.status))button(a,"Conferir revogação",()=>inspect({action:"revoke",ticket:item.ticket}));
@@ -350,6 +354,10 @@
     const m=await call(cmd);
     if(m.conflict)return show(page,"Conflito de vigência. Confira a função e o período na categoria.");
     clear();const d=$("detail");$("title").textContent=label(m);
+    if(m.previous){
+      $("title").textContent=label(m)+" · Somente leitura";
+      $("message").textContent="Esta versão é anterior à migração. Para propor alterações, abra o cadastro atualizado.";
+    }
     if(m.role)add(d,"p",period(m));
     if(m.caption)add(d,"p",m.caption);
     if(m.admittedResearcher)migrationView(m);

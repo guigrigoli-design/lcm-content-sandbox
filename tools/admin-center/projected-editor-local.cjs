@@ -1,15 +1,16 @@
 "use strict";
 const {createEditorial}=require("./central-editorial-local.cjs");
+const {createCenter}=require("./model.cjs");
 const {files}=require("../content-review/admission-journal-local.cjs");
 const paired=path=>files.includes(path);
 const deny=()=>{throw Error("EDITORIAL_UNAVAILABLE");};
 
 function indicators(snapshot,items,migrations){
-  const {ic,researchers}=snapshot.data;
-  const domains=[1,2,3].map(id=>researchers.filter(r=>r.domain_id===id).length);
-  if(domains.reduce((n,v)=>n+v,0)!==researchers.length||
-     ic.students.some(s=>Object.hasOwn(s,"domain_id")))deny();
-  return {students:ic.students.length,researchers:researchers.length,domains,migrations,
+  const {counts,domains:groups}=createCenter({data:snapshot.data,assets:snapshot.assets}).inventory();
+  const domains=[1,2,3].map(id=>groups.find(g=>g.id===id)?.researchers);
+  if(domains.reduce((n,v)=>n+v,0)!==counts.researchers||
+     snapshot.data.ic.students.some(s=>Object.hasOwn(s,"domain_id")))deny();
+  return {students:counts.students,researchers:counts.researchers,domains,migrations,
     outdated:items.filter(x=>x.status==="outdated").length};
 }
 
@@ -38,9 +39,12 @@ function createProjectedEditor({mode,bearer,projection,services,assignment}){
     const state=projection();
     if(state!==generation){
       const previous=pending;
+      const root=generation?.parents[0]||generation?.snapshot;
       reset(state);
-      if(cmd.action==="save"&&previous?.challenge===cmd.challenge&&previous)return {status:"outdated"};
-      if(cmd.action!=="list"&&!(cmd.action==="edit"&&cmd.path))deny();
+      if(cmd.action==="save"&&previous&&previous.challenge===cmd.challenge){
+        if(!previous.path||paired(previous.path)||root.sha!==(state.parents[0]||state.snapshot).sha)return {status:"outdated"};
+        pending=previous;
+      }else if(cmd.action!=="list"&&!(cmd.action==="edit"&&cmd.path))deny();
     }
     const old=pending;pending=null;
     if(cmd.action==="list"){
@@ -63,7 +67,7 @@ function createProjectedEditor({mode,bearer,projection,services,assignment}){
       (!old||old.editor!==editor||old.challenge!==cmd.challenge))deny();
     const result=await editor(cmd);
     if(projection()!==state)deny();
-    if(result.challenge)pending={editor,challenge:result.challenge};
+    if(result.challenge)pending={editor,challenge:result.challenge,path:result.path||old?.path};
     return result;
   };
 }

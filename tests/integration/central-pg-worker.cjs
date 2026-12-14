@@ -61,8 +61,12 @@ async function start({dir,identities,first}){
       load:s=>{parents.push(s);return load(s);}});
     return {...result,parents};
   }
-  const sequence=await reconstruct();
-  let state=sequence,busy=0,updating=false,unavailable=false;
+  let state=await reconstruct(),busy=0,updating=false,unavailable=false;
+  const sequence={
+    get snapshot(){return state.snapshot;},
+    get history(){return state.history;},
+    get suggestions(){return state.suggestions;}
+  };
   const projection=()=>{
     if(unavailable||updating)throw Error("REFRESH_REQUIRED");
     return state;
@@ -163,7 +167,8 @@ async function start({dir,identities,first}){
         const next=await reconstruct();
         if(next.snapshot.sha!==sha)throw Error("STALE_BASE");
         state=next;
-        Object.assign(sequence,next);
+        transfer.close();
+        transfer=execute=reconcile=advance=undefined;
         unavailable=false;
         return sha;
       }
