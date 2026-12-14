@@ -18,8 +18,10 @@ function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,
         const outdated=row.status==="draft"||row.status==="pending"||row.correction;
         if(!author&&row.status==="pending")return;
         const ticket=author?randomUUID():undefined;
-        if(ticket)tickets.set(ticket,{...row,previous:true});
-        items.push({ticket,version:row.version,category:paths.get(row.path),...meta,editable:false,historical:true,
+        const source=author&&outdated&&all.find(d=>d.id===(row.draftId||row.id)&&!d.archived&&!d.stale&&
+          d.path===row.path&&d.version===row.version&&d.contentDigest===row.contentDigest&&d.lifecycleRevision===row.lifecycleRevision);
+        if(ticket)tickets.set(ticket,{...row,previous:true,source});
+        items.push({ticket,recoverable:!!source,version:row.version,category:paths.get(row.path),...meta,editable:false,historical:true,
           previous:true,status:outdated?"outdated":row.status,priorStatus:row.status});
         return;
       }
@@ -65,7 +67,23 @@ function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,
     if(cmd.action==="list"&&exact("action"))return catalog();
     const row=tickets.get(cmd.ticket);
     if(row?.previous){
-      if(!author||cmd.action!=="inspect"||!exact("action","ticket"))deny();
+      if(!author||!exact("action","ticket"))deny();
+      if(cmd.action==="recoverySource"&&row.source){
+        const source=row.source;
+        const rows=await draft(source);
+        const submissions=(await queue.list({bearer})).submissions.filter(q=>q.kind==="editorial"&&
+          q.relationship===bearer&&q.draftId===source.id&&q.version===source.version);
+        if(row.status==="draft"){
+          if(submissions.length)deny();
+        }else{
+          if(submissions.length!==1||submissions[0].id!==row.id)deny();
+          const d=await decisions.status({bearer,id:row.id});
+          if(d.stale||!(row.status==="pending"&&d.status==="pending"||
+            row.status==="returned"&&d.status==="decided"&&d.decision==="return"))deny();
+        }
+        return {path:row.path,version:row.version,category:paths.get(row.path),original:baseline(row.path),draft:rows};
+      }
+      if(cmd.action!=="inspect")deny();
       let rows;
       if(row.status==="draft")rows=await draft(row);
       else{

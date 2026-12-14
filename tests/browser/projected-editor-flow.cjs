@@ -18,7 +18,10 @@ module.exports=function projected({open,click,act}){
     const a=await open("author",360);
     await count(a,0);
     await edit(a,"Iniciação científica");
-    await a.locator('[data-section="students"] [data-field="bio"]').first().fill("Rascunho da revisão anterior.");
+    const bios=a.locator('[data-section="students"] [data-field="bio"]');
+    await bios.first().fill("Rascunho da revisão anterior.");
+    await bios.nth(1).fill("Do not copy this sentence.");
+    await bios.nth(3).fill("Biografia do aluno já migrado.");
     await click(a,"Salvar rascunho");
     await a.locator("#message").filter({hasText:"Rascunho salvo"}).waitFor();
     await click(a,"Pesquisadores");
@@ -39,6 +42,33 @@ module.exports=function projected({open,click,act}){
     await stale.first().getByText("Consultar versão anterior").click();
     await a.locator("#detail").filter({hasText:"Rascunho da revisão anterior."}).waitFor();
     assert.equal(await a.locator("#detail input,#detail select,#detail textarea").count(),0);
+    await a.click("#section");
+    await stale.first().getByText("Comparar e recuperar").click();
+    const choices=a.locator('[data-recovery="compatible"]');
+    await choices.first().waitFor();
+    assert.equal(await choices.count(),2);
+    const moved=a.locator('[data-recovery="linked"]').filter({hasText:beta});
+    assert.equal(await moved.count(),1);assert.equal(await moved.locator("input,select").count(),0);
+    const save=a.locator("#createRecovered");assert(await save.isDisabled());
+    for(const width of [360,390,430,768,1280,1440]){
+      await a.setViewportSize({width,height:850});
+      assert(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    }
+    await choices.filter({hasText:"Rascunho da revisão anterior."}).locator("input").check();
+    a.once("dialog",dialog=>dialog.accept());await save.click();
+    await a.locator("#message").filter({hasText:"Novo rascunho criado"}).waitFor();
+    assert(await stale.count()>=1);
+    const fresh=a.locator("article").filter({hasText:"Iniciação científica · v1"}).filter({has:a.getByText("Editar versão")});
+    await fresh.getByText("Conferir").click();
+    await a.locator("#detail").filter({hasText:"Rascunho da revisão anterior."}).waitFor();
+    const text=await a.textContent("#detail");
+    assert(!text.includes("Do not copy")&&!text.includes(beta)&&text.includes(alpha));
+    await act(a,"Enviar para revisão","Em revisão");
+    const reviewer=await open("reviewer",390);await reviewer.click("#section");
+    await reviewer.locator("article").filter({hasText:"Iniciação científica · v1"}).getByText("Conferir").click();
+    await reviewer.locator("#detail").filter({hasText:"Rascunho da revisão anterior."}).waitFor();
+    await act(reviewer,"Aprovar conteúdo conferido","Aprovada");
+    console.log("RECOVERY_EDITOR_OK: selective recovery, migrated student excluded, new submission approved");
     await edit(a,"Iniciação científica");
     const students=a.locator('#detail fieldset[data-section="students"]');
     await students.first().waitFor();assert.equal(await students.count(),1);

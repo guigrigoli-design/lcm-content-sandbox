@@ -1,4 +1,6 @@
 "use strict";
+const {randomUUID}=require("node:crypto");
+const {compare}=require("./draft-recovery-local.cjs");
 const {createEditorial}=require("./central-editorial-local.cjs");
 const {createCenter}=require("./model.cjs");
 const {files}=require("../content-review/admission-journal-local.cjs");
@@ -59,6 +61,35 @@ function createProjectedEditor({mode,bearer,projection,services,assignment}){
       }
       if(projection()!==state)deny();
       return {items,editor:author,...(author?{totals:indicators(state.snapshot,items,state.history.length)}:{})};
+    }
+    if(cmd.action==="recoverySource")deny();
+    if(cmd.action==="compare"||cmd.action==="recover"){
+      const editor=owners.get(cmd.ticket),saving=cmd.action==="recover";
+      const keys=saving?["action","ticket","challenge","choices","confirm"]:["action","ticket"];
+      if(!author||!editor||editor===editors.at(-1)||Object.keys(cmd).length!==keys.length||
+        !keys.every(k=>Object.hasOwn(cmd,k)))deny();
+      if(saving&&(!old?.recovery||cmd.confirm!==true||cmd.ticket!==old.ticket||cmd.challenge!==old.challenge))deny();
+      const source=await editor({action:"recoverySource",ticket:cmd.ticket});
+      if(!paired(source.path)||projection()!==state)deny();
+      const plan=compare({...source,snapshot:state.snapshot});
+      if(!saving){
+        pending={recovery:true,challenge:randomUUID(),ticket:cmd.ticket,digest:plan.digest};
+        return {category:source.category,version:source.version,changes:plan.changes,challenge:pending.challenge};
+      }
+      if(plan.digest!==old.digest)deny();
+      const {rows,additions}=plan.select(cmd.choices);
+      const live=editors.at(-1);
+      const edit=await live({action:"edit",path:source.path});
+      if(projection()!==state)deny();
+      const result=await live({action:"save",challenge:edit.challenge,rows,additions});
+      if(projection()!==state)deny();
+      if(result.status==="invalid"){
+        pending={...old,challenge:randomUUID()};
+        return {status:"invalid",challenge:pending.challenge,reason:result.reason};
+      }
+      if(result.status!=="saved"||result.version!==1)deny();
+      owners.clear();
+      return {status:"saved",version:1};
     }
     const editor=cmd.action==="save"?old?.editor:
       cmd.action==="edit"&&cmd.path?(paired(cmd.path)?editors.at(-1):editors[0]):owners.get(cmd.ticket);
