@@ -33,7 +33,7 @@ function createProjectedEditor({mode,bearer,projection,services,assignment}){
     }));
     generation=state;owners.clear();pending=null;
   }
-  return async cmd=>{
+  return async (cmd,history=false)=>{
     if(closed)deny();
     if(cmd.action==="logout"){
       closed=true;owners.clear();pending=null;editors=[];generation=null;return {closed:true};
@@ -59,8 +59,9 @@ function createProjectedEditor({mode,bearer,projection,services,assignment}){
           items.push(row);
         }
       }
+      const trace=author&&history?await services(state.snapshot).drafts.recoveryHistory({bearer}):null;
       if(projection()!==state)deny();
-      return {items,editor:author,...(author?{totals:indicators(state.snapshot,items,state.history.length)}:{})};
+      return {items,editor:author,...(trace?{trace}:{}),...(author?{totals:indicators(state.snapshot,items,state.history.length)}:{})};
     }
     if(cmd.action==="recoverySource")deny();
     if(cmd.action==="compare"||cmd.action==="recover"){
@@ -77,12 +78,17 @@ function createProjectedEditor({mode,bearer,projection,services,assignment}){
         return {category:source.category,version:source.version,changes:plan.changes,challenge:pending.challenge};
       }
       if(plan.digest!==old.digest)deny();
-      const {rows,additions}=plan.select(cmd.choices);
+      const {rows,additions,selections}=plan.select(cmd.choices);
       const live=editors.at(-1);
       const edit=await live({action:"edit",path:source.path});
       if(projection()!==state)deny();
-      const result=await live({action:"save",challenge:edit.challenge,rows,additions});
+      const result=await live({action:"save",challenge:edit.challenge,rows,additions},
+        {...source.origin,comparison:plan.digest,selections});
       if(projection()!==state)deny();
+      if(result.status==="duplicate"){
+        owners.clear();
+        return {status:"duplicate"};
+      }
       if(result.status==="invalid"){
         pending={...old,challenge:randomUUID()};
         return {status:"invalid",challenge:pending.challenge,reason:result.reason};

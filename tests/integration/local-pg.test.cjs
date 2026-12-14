@@ -121,6 +121,8 @@ test("real PostgreSQL driver: privileges, durable journal, timeout and integrate
   const p2=await dcall("preview",{id:q2});const returned=await dcall("record",rec({id:q2,decisionId:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",decision:"return",reasonCode:"changes_required",approvedEvidenceHash:p2.evidenceHash}));assert.equal(returned.decision,"return");assert.equal(returned.approvalRecorded,false);
   assert.equal((await dreq("execute",{id:q1})).status,404);assert.equal((await dreq("record",rec({...body,actorId:reviewer}))).status,400);
   await assert.rejects(pools.writerQuery("select * from lcm_review_queue.decisions",[]),/UNCONFIRMED/);
+  // Use the second synthetic identity as a separate draft owner, outside the browser author's catalog.
+  await require("./recovery-race.cjs")(pools,[reviewer,reviewSession],[user,session]);
   let calls=0;
   runtime=await createLocalRuntime({database:db,origin,clock,httpLimits:{bodyTimeoutMs:1000,maxConcurrent:2},
    authFixture:async()=>new Response(JSON.stringify({id:user,is_anonymous:false})),

@@ -31,7 +31,7 @@ function setup(bearer="author"){
     const load=async()=>({...d,status:"found",content:JSON.stringify(s.edited||root.data.researchers)});
     return {readHead:async()=>snapshot.sha,readSnapshot:async()=>structuredClone(snapshot),
       baseline:path=>snapshot.data[paths[path]],
-      drafts:{load,save:async arg=>{writes.push(arg);return {status:"saved",version:1};}},
+      drafts:{load,recoveryHistory:async()=>{assert.equal(bearer,"author");return [{source:1,target:2}];},save:async arg=>{writes.push(arg);return {status:"saved",version:1};}},
       lifecycle:{catalog:async()=>({drafts:[{...d,stale}]}),
         history:async()=>({...d,stale,status:"found",versions:[d]})},
       queue:{list:async()=>({submissions:s.submitted?[{...q,stale}]:[]}),
@@ -117,6 +117,8 @@ test("history omits tickets, reviewer sees no author counters, logout closes acc
     const send=createSession({mode:"local-test",role,actor:()=>actor,handler:f.send});
     const result=await send({...list,page:"history"});
     assert.equal(!!result.totals,role==="author");
+    assert.deepEqual(result.trace,role==="author"?[{source:1,target:2}]:undefined);
+    assert.equal((await send({...list,page:"home"})).trace,undefined);
     assert.equal(result.items.length,1);assert(!Object.hasOwn(result.items[0],"ticket"));
     await send({action:"logout"});await assert.rejects(send({...list,page:"home"}));
   }
@@ -145,13 +147,17 @@ for(const kind of ["draft","pending","return"])test("copy "+kind+" to an indepen
   const [save]=f.writes;
   assert.notEqual(save.id,f.d.id);assert.equal(save.expectedVersion,0);
   assert.notEqual(save.baseSha,f.root.sha);
+  const {comparison,...origin}=save.recovery;
+  assert.match(comparison,/^[0-9a-f]{64}$/);
+  assert.deepEqual(origin,{id:f.d.id,version:1,baseSha:f.root.sha,lifecycleRevision:0,contentDigest:f.d.contentDigest,
+    status:kind==="return"?"returned":kind,selections:["researchers|1|role|pt|compatible|apply"]});
   const rows=JSON.parse(save.content);
   assert.equal(rows.length,3);assert.equal(rows[0].role.pt,"Recuperado");
   assert.equal(rows[2].domain_id,3);
   await assert.rejects(f.send(request));assert.equal(f.writes.length,1);
 });
 test("reject malicious fields, altered confirmation and repeat after failure",async()=>{
-  for(const extra of [{confirm:false},{ticket:"other"},{challenge:"other"},{rows:[]},{path:students},{choices:[]}]){
+  for(const extra of [{confirm:false},{ticket:"other"},{challenge:"other"},{rows:[]},{recovery:{}},{path:students},{choices:[]}]){
     const f=setup(),cmd=await recovery(f);
     await assert.rejects(f.send({...cmd,...extra}));
     await assert.rejects(f.send(cmd));assert.equal(f.writes.length,0);
