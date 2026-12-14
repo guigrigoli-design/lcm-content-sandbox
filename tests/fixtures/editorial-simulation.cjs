@@ -1,6 +1,7 @@
 "use strict";
 const {randomUUID}=require("node:crypto");
 const {createEditorialSimulation}=require("../../tools/content-review/editorial-simulation-local.cjs");
+const {repository}=require("../../tools/content-review/simulation-scope.cjs");
 const actor=()=>({userId:randomUUID(),sessionId:randomUUID(),role:"administrator",aal:"aal2",active:true,sessionValid:true});
 function harness(dir,query) {
   const author=actor(),reviewer=actor(),manager=actor(),executor=actor(),reconciler=actor();
@@ -10,10 +11,10 @@ function harness(dir,query) {
   const state={actors,head:"b".repeat(40),permission:null,permissions:new Map()};
   const allowed=g=>{
     const plan=state.permissions.get(g.id)??state.permission;
-    return g.id===plan?.id && g.digest===plan.digest && g.decisionId===plan.decisionId &&
+    return g.repository===plan?.repository && g.approval===plan.approval && g.id===plan.id && g.digest===plan.digest && g.decisionId===plan.decisionId &&
       g.review.evidenceHash===plan.review.evidenceHash;
   };
-  const open=()=>createEditorialSimulation({mode:"local-test",query,
+  const open=()=>createEditorialSimulation({mode:"local-test",repository,query,
     participants:()=>({author,reviewer}),verifySession:key=>actors[key],readHead:()=>state.head,
     authorizeGovernance:g=>["appoint","audit","revoke"].includes(g.action)?g.userId===manager.userId:
       g.action==="confirmApproval" && g.userId===reviewer.userId,

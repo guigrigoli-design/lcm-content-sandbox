@@ -2,7 +2,8 @@
 // Local test adapter. No HTTP handler, database grants, Git transport or publish operation.
 const {createHash}=require("node:crypto");
 const {verifyActor}=require("./gate.cjs");
-const {validate}=require("../../js/content-safety.js");
+const {repository}=require("./simulation-scope.cjs");
+const {verifyApproval,executionGrant}=require("./approval-contract.cjs");
 const {createGovernedSimulator}=require("./simulate-approved.cjs");
 const hash=value=>createHash("sha256").update(value,"utf8").digest("hex");
 const uuid=x=>typeof x==="string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(x);
@@ -16,7 +17,7 @@ const sql=`select src.q, lcm_review_queue.decision_status($3::uuid,$4::uuid,$5::
   from (select lcm_review_queue.inspect($1::uuid,$2::uuid,$5::uuid) as q offset 0) src`;
 
 function createEditorialSimulation(config,directory) {
-  if(config?.mode!=="local-test" || !["query","participants","verifySession","readHead","authorize",
+  if(config?.mode!=="local-test"||config.repository!==repository || !["query","participants","verifySession","readHead","authorize",
     "authorizeGovernance","authorizeReconciliation"].every(k=>typeof config[k]==="function"))
     fail("LOCAL_ONLY");
   const {query,participants,readHead}=config;
@@ -50,18 +51,13 @@ function createEditorialSimulation(config,directory) {
     const {path,content}=v;
     if(!["data_news.json","data_events.json"].includes(path) || typeof content!=="string" ||
        Buffer.byteLength(content)>250000 || hash(content)!==q.contentDigest) fail("INVALID_CONTENT");
-    let rows;
-    try {rows=JSON.parse(content);} catch {fail("INVALID_CONTENT");}
-    if(JSON.stringify(rows)!==content || !validate(path==="data_news.json"?"news":"events",rows))
-      fail("INVALID_CONTENT");
-    const evidenceHash=hash(["lcm-review-decision-v1",id,q.kind,q.draftId,q.version,
-      q.lifecycleRevision,head,q.contentDigest,q.reviewerId].join("|"));
-    if(d.evidenceHash!==evidenceHash) fail("STALE_EVIDENCE");
     const review={kind:q.kind,draftId:q.draftId,version:q.version,lifecycleRevision:q.lifecycleRevision,
-      contentDigest:q.contentDigest,evidenceHash,reasonCode:d.reasonCode};
+      contentDigest:q.contentDigest,evidenceHash:d.evidenceHash,reasonCode:d.reasonCode};
     const approvedDigest=hash(JSON.stringify({path,baseSha:head,content}));
-    return {id,authorId:author.userId,reviewerId:q.reviewerId,decisionId:d.decisionId,
+    const proposal={repository,id,authorId:author.userId,reviewerId:reviewer.userId,decisionId:d.decisionId,
       status:"approved",path,baseSha:head,content,review,approvedDigest};
+    try{verifyApproval(proposal,id,approvedDigest);}catch{fail("STALE_EVIDENCE");}
+    return proposal;
   }
   const sim=createGovernedSimulator({...config,readProposal},directory);
   async function preview({id,bearer}) {
@@ -70,15 +66,13 @@ function createEditorialSimulation(config,directory) {
     if(actor.userId!==p.reviewerId) fail("FORBIDDEN");
     const again=verifyActor(await config.verifySession(bearer));
     if(again.userId!==actor.userId || again.sessionId!==actor.sessionId) fail("FORBIDDEN");
-    return {id,path:p.path,baseSha:p.baseSha,review:p.review,digest:p.approvedDigest,
+    return {repository,approval:verifyApproval(p,id,p.approvedDigest),id,path:p.path,baseSha:p.baseSha,review:p.review,digest:p.approvedDigest,
       decisionId:p.decisionId,simulationOnly:true,published:false};
   }
   async function executorView({id,bearer}) {
     const actor=verifyActor(await config.verifySession(bearer));
     const p=await readProposal(id);
-    const grant=Object.freeze({action:"simulate",id,digest:p.approvedDigest,baseSha:p.baseSha,
-      path:p.path,decisionId:p.decisionId,review:Object.freeze(p.review),authorId:p.authorId,
-      reviewerId:p.reviewerId,userId:actor.userId,sessionId:actor.sessionId});
+    const grant=executionGrant(p,actor);
     if(await config.authorize(grant)!==true) fail("FORBIDDEN");
     const again=verifyActor(await config.verifySession(bearer));
     if(again.userId!==actor.userId || again.sessionId!==actor.sessionId || !sim.eligible(grant)) fail("FORBIDDEN");

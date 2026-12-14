@@ -18,8 +18,19 @@ function openLocalJournal(directory,providers) {
     if (existing && (!existing.isFile() || existing.nlink!==1)) unavailable();
     const {DatabaseSync}=require("node:sqlite");
     db=new DatabaseSync(file);
+    db.exec("PRAGMA busy_timeout=3000");
+    if(providers){
+      // New journals are pinned on first use. Never retarget an already scoped journal.
+      const {repository}=require("./simulation-scope.cjs");
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        db.exec("CREATE TABLE IF NOT EXISTS simulation_scope_v1(singleton INTEGER PRIMARY KEY CHECK(singleton=1), repository TEXT NOT NULL) STRICT");
+        db.prepare("INSERT INTO simulation_scope_v1 VALUES(1,?) ON CONFLICT DO NOTHING").run(repository);
+        if(db.prepare("SELECT repository FROM simulation_scope_v1 WHERE singleton=1").get()?.repository!==repository)unavailable();
+        db.exec("COMMIT");
+      }catch(e){db.exec("ROLLBACK");throw e;}
+    }
     db.exec(`
-      PRAGMA busy_timeout=3000;
       PRAGMA synchronous=FULL;
       CREATE TABLE IF NOT EXISTS simulation_events_v1 (
         digest TEXT NOT NULL CHECK(length(digest)=64),

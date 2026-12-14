@@ -1,5 +1,7 @@
 "use strict";
 const {createHash} = require("node:crypto");
+const {repository}=require("./simulation-scope.cjs");
+const {executionGrant}=require("./approval-contract.cjs");
 const {createSubmission} = require("./writer.cjs");
 
 const uuid = value => typeof value === "string" &&
@@ -31,22 +33,16 @@ function buildSimulator({readProposal, verifySession, readHead, authorize, autho
       if (!uuid(actor?.userId) || !uuid(actor.sessionId) || actor.role !== "administrator" ||
           actor.active !== true || actor.sessionValid !== true || actor.aal !== "aal2") deny("FORBIDDEN");
       const p = await readTrusted(readProposal, id);
-      if (p?.id !== id || p.status !== "approved" || !uuid(p.authorId) ||
-          !uuid(p.reviewerId) || p.authorId === p.reviewerId || !uuid(p.decisionId) ||
-          !p.review || !/^[a-f0-9]{64}$/.test(p.review.evidenceHash) || p.approvedDigest !== digest) deny("INVALID_APPROVAL");
-      const {path, baseSha, content} = p;
-      if (typeof baseSha !== "string" || !/^[a-f0-9]{40}$/.test(baseSha) || typeof path !== "string" ||
-          typeof content !== "string" || Buffer.byteLength(content) > 262144 ||
-          hash({path, baseSha, content}) !== digest) deny("INTEGRITY");
-      const grant = {action:"simulate", id, digest, baseSha, path, decisionId:p.decisionId,
-        review:p.review, authorId:p.authorId, reviewerId:p.reviewerId, userId:actor.userId, sessionId:actor.sessionId};
+      if(p?.id!==id||p.approvedDigest!==digest)deny("INVALID_APPROVAL");
+      const {path,baseSha,content}=p;
+      const grant=executionGrant(p,actor);
       const current = hash(grant);
       if (binding && current !== binding) deny("CHANGED_CONTEXT");
       if (await readTrusted(authorize, Object.freeze(grant)) !== true) deny("FORBIDDEN");
       if (local && !local.eligible(grant,owned)) deny("FORBIDDEN");
       currentGrant=grant;
       binding = current;
-      plan ??= Object.freeze({kind:"review-plan-only", repository:"guigrigoli-design/lcm-content-sandbox",
+      plan ??= Object.freeze({kind:"review-plan-only", repository,
         baseBranch:"main", requiresHumanReview:true, actorId:actor.userId, path, baseSha, content, digest});
       return actor;
     };
