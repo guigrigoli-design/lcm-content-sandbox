@@ -7,7 +7,7 @@ const shape=(x,names)=>x&&Object.keys(x).sort().join(",")===names;
 export function createReviewDesk({mode,authorize,writer,reader,checkpoints=new Map(),now=Date.now}){
  check(mode==="local-test"&&typeof authorize==="function");
  let closed=false,owner,session;
- const opened=new Map();
+ const opened=new Map(),reserved=new Map();
  async function current(){
   check(!closed);
   const s=await authorize();
@@ -36,7 +36,7 @@ export function createReviewDesk({mode,authorize,writer,reader,checkpoints=new M
  }
  return async cmd=>{
   if(cmd?.action==="logout"&&shape(cmd,"action")){
-   closed=true;opened.clear();return {closed:true};
+   closed=true;opened.clear();reserved.clear();return {closed:true};
   }
   const {items,bearer}=await current();
   if(cmd?.action==="list"&&shape(cmd,"action")){
@@ -54,17 +54,28 @@ export function createReviewDesk({mode,authorize,writer,reader,checkpoints=new M
   }
   check(attempt(cmd.attempt));
   if(cmd.action==="save"&&shape(cmd,"action,attempt,id,mandate")){
-   check(!previous&&!checkpoints.has(key)&&opened.has(key));
-   checkpoints.set(key,{attempt:cmd.attempt,binding:opened.get(key),sent:false});
+   check(!previous&&opened.has(key));
+   if(checkpoints.reserve)check(checkpoints.reserve(key,cmd.attempt));
+   else{
+    check(!checkpoints.has(key));
+    checkpoints.set(key,{attempt:cmd.attempt,sent:false});
+   }
+   reserved.set(key,{attempt:cmd.attempt,binding:opened.get(key)});
    opened.delete(key);
    return {saved:true};
   }
   check(previous&&previous.attempt===cmd.attempt);
   if(cmd.action==="write"&&shape(cmd,"action,attempt,binding,decision,id,mandate,reasonCode")){
    check(typeof cmd.decision==="string"&&Object.hasOwn(codes,cmd.decision)&&codes[cmd.decision].includes(cmd.reasonCode));
-   check(previous===checkpoints.get(key)&&!previous.sent&&previous.binding===cmd.binding);
+   const live=reserved.get(key);
+   check(!previous.sent&&live?.attempt===cmd.attempt&&live.binding===cmd.binding);
    // Reserve once before awaiting the service, even on ambiguous failure.
-   checkpoints.set(key,{attempt:cmd.attempt,sent:true});
+   if(checkpoints.claim)check(checkpoints.claim(key,cmd.attempt));
+   else{
+    check(previous===checkpoints.get(key));
+    checkpoints.set(key,{attempt:cmd.attempt,sent:true});
+   }
+   reserved.delete(key);
    const {action,...body}=cmd;
    const result=await writer.decide({...body,bearer});
    active((await current()).items,cmd);

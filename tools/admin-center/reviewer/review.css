@@ -1,4 +1,4 @@
-:root{--pine:#1e3a2c;--green:#27513d;--gold:#c5a059;--ink:#1d3028;--muted:#506459;--line:#d5dfd7;--soft:#eef4ee}
+:root,:host{--pine:#1e3a2c;--green:#27513d;--gold:#c5a059;--ink:#1d3028;--muted:#506459;--line:#d5dfd7;--soft:#eef4ee}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:#f4f5f1;color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}

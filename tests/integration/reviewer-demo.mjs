@@ -16,7 +16,7 @@ export function fixture(){
   id:uid(i+1),mandate:uid(30+i),version:i===0?3:1,kind:i%2?"events":"news",title,expiresAt:Date.now()+(i===3?-60000:1800000),revoked:i===4}));
  const saved=new Map(),receipts=new Map(),actions=[];
  const state={items,saved,receipts,actions,lose:false,unavailable:false,hidden:false,news,event};
- const session={userId:uid(80),sessionId:uid(81),aal:"aal2",bearer:"synthetic",items};
+ const session={role:"reviewer",userId:uid(80),sessionId:uid(81),aal:"aal2",bearer:"synthetic",items};
  const writer={
   async inspect({id}){
    const row=items.find(x=>x.id===id);
@@ -37,7 +37,8 @@ export function fixture(){
   const r=receipts.get(id);
   return r.attempt===attempt?{...r,state:"confirmed",mayRetry:false}:{state:"unmatched",mayRetry:false};
  }};
- const desk=createReviewDesk({mode:"local-test",authorize:async()=>session,writer,reader,checkpoints:saved});
+ state.config={mode:"local-test",authorize:async()=>session,writer,reader,checkpoints:saved};
+ const desk=createReviewDesk(state.config);
  state.send=cmd=>{actions.push(cmd.action);return desk(cmd);};
  return state;
 }

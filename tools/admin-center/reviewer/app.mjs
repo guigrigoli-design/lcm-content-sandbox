@@ -22,8 +22,9 @@ const results={approve:"Aprovada",return:"Devolvida",reject:"Rejeitada"};
 const reasons={approve:{verified_content:"Conteúdo conferido"},return:{changes_required:"Ajustes necessários",missing_evidence:"Faltam evidências"},
  reject:{invalid_content:"Conteúdo inválido",policy_conflict:"Incompatibilidade com as normas"}};
 const when=stamp=>new Intl.DateTimeFormat("pt-BR",{dateStyle:"short",timeStyle:"short"}).format(stamp);
-export function mountReview({send,disconnect}){
- const detail=$("detail"),dialog=document.querySelector("dialog");
+export function mountReview({send,disconnect,root=document,signal,empty="Nenhuma proposta recebida"}){
+ const $=id=>root.getElementById(id);
+ const detail=$("detail"),dialog=root.querySelector("dialog");
  let queue=[],selected,epoch=0,clock=0,expiry,poll,active=true,busy=false;
  const announce=text=>{$("status").textContent=text;};
  function clear(){
@@ -34,6 +35,7 @@ export function mountReview({send,disconnect}){
  }
  function stop(message){
   active=false;clearInterval(poll);clear();queue=[];$("queue").replaceChildren();
+  if(root!==document){disconnect();return;}
   $("workspace").hidden=$("exit").hidden=$("refresh").hidden=true;
   $("total").textContent="";$("key").value="";$("login").hidden=false;
   announce(message);disconnect();$("key").focus();
@@ -53,10 +55,10 @@ export function mountReview({send,disconnect}){
    const b=button("",()=>open(row,true));
    b.setAttribute("aria-current",String(selected?.mandate===row.mandate));
    b.append(el("span",kinds[row.kind]+" · v"+row.version,"label"),
-    el("span",row.title||states[row.state]),el("span",row.title?states[row.state]:"Acesso encerrado","meta"));
+    el("span",row.title||states[row.state]),el("span",row.title?(results[row.decision]||states[row.state]):"Acesso encerrado","meta"));
    b.disabled=busy;$("queue").append(b);
   }
-  $("refresh").disabled=busy;
+  if(root===document)$("refresh").disabled=busy;
  }
  function localExpiry(row){
   return row.expiresAt-(Date.now()+clock);
@@ -192,7 +194,7 @@ export function mountReview({send,disconnect}){
    const row=rows.find(x=>x.mandate===selected?.mandate&&x.id===selected?.id);
    const changed=JSON.stringify(rows)!==JSON.stringify(queue);
    if(!manual&&!changed)return;
-   const focused=$("queue").contains(document.activeElement)?Array.from($("queue").children).indexOf(document.activeElement):-1;
+   const focused=$("queue").contains(root.activeElement)?Array.from($("queue").children).indexOf(root.activeElement):-1;
    const old=selected;queue=rows;if(row)selected=row;
    if(old&&(!row||row.state!==old.state||row.version!==old.version||row.expiresAt!==old.expiresAt)){
     clear();list();
@@ -200,7 +202,7 @@ export function mountReview({send,disconnect}){
    }else{
     list();
     if(!selected&&queue.length)await open(queue.find(x=>x.state==="ready")||queue[0],false);
-    else if(!queue.length)base("Nenhuma proposta recebida");
+    else if(!queue.length)base(empty);
     else if(manual)announce("Fila atualizada.");
     else if(focused>=0&&$("queue").children[focused])$("queue").children[focused].focus({preventScroll:true});
    }
@@ -208,11 +210,14 @@ export function mountReview({send,disconnect}){
   finally{refreshing=false;}
  }
  $("cancel").onclick=()=>dialog.close();
+ if(root===document){
  $("exit").onclick=()=>{send({action:"logout"}).catch(()=>{});stop("Sessão encerrada.");};
  $("refresh").onclick=()=>reload(true);
  $("login").hidden=true;$("workspace").hidden=$("exit").hidden=$("refresh").hidden=false;
+ }
  poll=setInterval(()=>reload(),5000);
  const onhide=()=>{if(active)stop("Sessão local encerrada.");};
- window.addEventListener("pagehide",onhide,{once:true});
+ if(signal)signal.addEventListener("abort",()=>{active=false;clearInterval(poll);clear();},{once:true});
+ else window.addEventListener("pagehide",onhide,{once:true});
  return reload(true);
 }

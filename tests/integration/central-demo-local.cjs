@@ -1,19 +1,31 @@
 "use strict";
 const {central}=require("../fixtures/central-panel.cjs");
 const {serveCentral}=require("../../tools/admin-center/serve-executor-local.cjs");
-async function demo(){
+async function demo({review=false}={}){
   const cleanup=[];
   const close=async()=>{while(cleanup.length)await cleanup.pop()();};
   try{
     const {profiles}=await central({after:fn=>cleanup.push(fn)});
+    let state;
+    if(review){
+      const fs=require("node:fs"),{join}=require("node:path");
+      const {openStore}=require("../../tools/admin-center/reviewer/checkpoint-store.cjs");
+      const {createReviewCenter}=await import("../../tools/admin-center/reviewer/center.mjs");
+      const dir=fs.mkdtempSync(join(require("node:os").tmpdir(),"lcm-review-"));
+      cleanup.push(()=>fs.rmSync(dir,{recursive:true,force:true}));
+      const checkpoints=openStore(dir,require("node:crypto").randomBytes(32));
+      cleanup.push(()=>checkpoints.close());
+      state=(await import("./reviewer-demo.mjs")).fixture();
+      profiles.reviewer=createReviewCenter({...state.config,checkpoints});
+    }
     const s=await serveCentral(profiles);cleanup.push(s.close);
-    return {origin:s.origin,keys:s.keys,close};
+    return {origin:s.origin,keys:s.keys,close,state};
   }catch(e){await close();throw e;}
 }
 module.exports={demo};
 if(require.main===module){
   if(!process.stdout.isTTY||process.env.CI)throw Error("INTERACTIVE_LOCAL_TEST_ONLY");
-  demo().then(({origin,keys,close})=>{
+  demo({review:process.argv.includes("--review-desk")}).then(({origin,keys,close})=>{
     process.stdout.write("Central local · cinco minutos\n"+origin+"\nUse uma janela por perfil.\n");
     for(const [role,name] of Object.entries({author:"Autor",reviewer:"Revisor",executor:"Executor",reconciler:"Reconciliador",manager:"Gestor"}))
       process.stdout.write(name+" · "+keys[role]+"\n");

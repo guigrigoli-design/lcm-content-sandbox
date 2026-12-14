@@ -2,6 +2,7 @@
 const assert=require("node:assert/strict");
 const {demo}=require("../integration/reviewer-local.cjs");
 module.exports=async browser=>{
+ await require("./central-review-flow.cjs")(browser);
  const s=await demo(),errors=[];
  const ctx=await browser.newContext({hasTouch:true,viewport:{width:1280,height:850}});
  try{

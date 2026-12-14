@@ -16,6 +16,11 @@ async function serveLocal(dispatch,prefix,profiles) {
   const assets=new Map([["/",["html","text/html"]],["/executor.css",["css","text/css"]],
     ["/executor.js",["js","application/javascript"]]]);
   const review=prefix==="reviewer/index";
+  if(prefix==="central-local"){
+    assets.set("/review.css",["reviewer/review.css","text/css"]);
+    assets.set("/app.mjs",["reviewer/app.mjs","application/javascript"]);
+    assets.set("/panel.mjs",["../content-review/review-recovery/panel.mjs","application/javascript"]);
+  }
   if(review){
     assets.clear();
     for(const [url,file,type] of [["/","reviewer/index.html","text/html"],["/review.css","reviewer/review.css","text/css"],
@@ -32,7 +37,7 @@ async function serveLocal(dispatch,prefix,profiles) {
       if(!origin || req.headers.host!==origin.slice(7))return send(403,{});
       if(req.method==="GET" && assets.has(req.url)){
         const [ext,type]=assets.get(req.url);
-        const bytes=fs.readFileSync(path.join(__dirname,review?ext:(ext==="css"?"executor-local":prefix)+"."+ext));
+        const bytes=fs.readFileSync(path.join(__dirname,review||ext.includes("/")?ext:(ext==="css"?"executor-local":prefix)+"."+ext));
         res.writeHead(200,{"Content-Type":type+"; charset=utf-8"});return res.end(bytes);
       }
       if(req.method!=="POST" || req.url!=="/console")return send(404,{});
