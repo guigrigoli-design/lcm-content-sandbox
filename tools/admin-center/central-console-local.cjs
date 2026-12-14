@@ -36,7 +36,8 @@ function createSession({mode,role,actor,handler,admission}){
       admission?.clear();
       if(!overview&&!history&&page!==section)deny();
       if(body.action==="list"&&Object.keys(body).length===1){
-        const {items,people,editor,totals}=await handler(body);
+        const {items,people,editor,totals,trace}=history&&role==="author"?await handler(body,true):await handler(body);
+        if(history&&role==="author"&&trace?.length)meta.trace=trace;
         if(totals&&role==="author")meta.totals=totals;
         check();
         const visible=items.filter(x=>x.status!=="blocked");

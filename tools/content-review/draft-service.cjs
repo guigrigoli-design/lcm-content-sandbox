@@ -23,7 +23,7 @@ function createDraftService(config){
   const x=r.rows[0].result;if(x.status==="forbidden")fail("FORBIDDEN");return x;
  }
  const request=(baseSha,path,content)=>JSON.stringify({kind:"institutional-editorial-local-request-v1",repository:plan.repository,repositoryId:plan.repositoryId,stage:"local-rehearsal",schema:"three-domains-v1",baseSha,path,content});
- async function save({bearer,id,expectedVersion,baseSha,path,content}={}){
+ async function save({bearer,id,expectedVersion,baseSha,path,content,recovery}={}){
   const a=await auth(bearer);
   if(!valid(id,UUID)||!Number.isInteger(expectedVersion)||expectedVersion<0||expectedVersion>99||!valid(baseSha,SHA)||!pathOK(path)||typeof content!=="string"||Buffer.byteLength(content)>250000)fail("INVALID_DRAFT");
   const p=await prep.prepareEditorial({bearer,raw:request(baseSha,path,content)});
@@ -31,8 +31,12 @@ function createDraftService(config){
   const canonical=JSON.stringify(p.proposedData),digest=hash(canonical);
   if(Buffer.byteLength(canonical)>250000)fail("INVALID_DRAFT");
   await recheck(bearer,a);if(await readHead()!==baseSha)fail("STALE_BASE");
-  const r=await db("select lcm_admin_drafts.save($1::uuid,$2::uuid,$3::uuid,$4::integer,$5,$6,$7,$8) as result",[a.userId,a.sessionId,id,expectedVersion,baseSha,path,canonical,digest]);
+  const args=[a.userId,a.sessionId,id,expectedVersion,baseSha,path,canonical,digest];
+  const r=recovery
+    ?await db("select lcm_admin_drafts.recover($1::uuid,$2::uuid,$3::uuid,$4::integer,$5,$6,$7,$8,$9::jsonb) as result",[...args,JSON.stringify(recovery)])
+    :await db("select lcm_admin_drafts.save($1::uuid,$2::uuid,$3::uuid,$4::integer,$5,$6,$7,$8) as result",args);
   await recheck(bearer,a);
+  if(recovery&&r.status==="duplicate")return {...flags,status:"duplicate"};
   if(["conflict","limit","archived"].includes(r.status))return {...flags,status:r.status};
   if(r.status!=="saved")fail("DRAFT_STORE_UNCONFIRMED");
   const m=metadata(r);if(m.id!==id||m.version!==expectedVersion+1||m.path!==path||m.baseSha!==baseSha||m.contentDigest!==digest)fail("DRAFT_STORE_UNCONFIRMED");
@@ -58,6 +62,13 @@ function createDraftService(config){
  }
  async function load(input){return readDraft(input);}
  async function inspectVersion({bearer,id,version}={}){if(!Number.isInteger(version)||version<1||version>100)fail("INVALID_DRAFT");return {...await readDraft({bearer,id},version),historical:true,readOnly:true};}
- return Object.freeze({save,list,load,inspectVersion});
+ async function recoveryHistory({bearer}={}){
+  const a=await auth(bearer);
+  const r=await db("select lcm_admin_drafts.recovery_history($1::uuid,$2::uuid) as result",[a.userId,a.sessionId]);
+  await recheck(bearer,a);
+  if(r.status!=="listed"||!Array.isArray(r.links)||r.links.length>50)fail("DRAFT_STORE_UNCONFIRMED");
+  return r.links;
+ }
+ return Object.freeze({save,list,load,inspectVersion,recoveryHistory});
 }
 module.exports={createDraftService};

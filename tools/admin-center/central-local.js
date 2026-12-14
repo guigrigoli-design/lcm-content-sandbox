@@ -189,6 +189,35 @@
       (fields[k]||k.toUpperCase())+" · "+recoveryValue(k,v)).join("\n");
     return key==="domain_id"?domains[value-1]:String(value);
   }
+  function recoveryHistory(links){
+    const panel=add($("items"),"section","");panel.id="recoveries";
+    add(panel,"h2","Histórico de recuperações");
+    const reasons={verified_content:"Conteúdo conferido",changes_required:"Ajustes necessários",
+      missing_evidence:"Faltam evidências",invalid_content:"Conteúdo inválido",policy_conflict:"Conflito com as regras"};
+    function versions(box,num,rows){
+      add(box,"h4","Rascunho "+num);
+      const list=add(box,"ol","");
+      for(const v of rows){
+        const decision=v.decided&&v.status!=="unverified"?" · "+reasons[v.reason]+" em "+date(v.decided):"";
+        add(list,"li","v"+v.version+" · "+date(v.saved)+" · "+(names[v.status]||"Evidência não confirmada")+decision);
+      }
+    }
+    for(const r of links){
+      const box=add(panel,"details","");
+      add(box,"summary",categories[r.path]+" · Rascunho "+r.source+" v"+r.version+" → Rascunho "+r.target+" v1");
+      add(box,"p",date(r.created)+" · Situação da origem ao recuperar · "+names[r.prior]);
+      const list=add(box,"ul","");
+      for(const selection of r.selections){
+        const [section,index,field,lang,status,choice]=selection.split("|");
+        const group=sections[section.slice(3)]||"Pesquisadores";
+        const title=field==="addition"?"Inclusão":fields[field];
+        const action=choice==="apply"?"Reaproveitada":"Mantida a base vigente";
+        const reason=status==="conflict"?"Conflito":recoveryReasons[status];
+        add(list,"li",group+" · registro de origem "+index+" · "+title+(lang==="-"?"":" · "+lang.toUpperCase())+" · "+reason+" · "+action);
+      }
+      versions(box,r.source,r.sourceVersions);versions(box,r.target,r.targetVersions);
+    }
+  }
   async function compareDraft(ticket){
     const m=await call({action:"compare",ticket});
     clear();$("title").textContent=label(m)+" · Recuperar alterações";
@@ -240,6 +269,8 @@
         $("message").textContent=issues[result.reason]||"Revise a combinação dos campos selecionados.";
         return "message";
       }
+      if(result.status==="duplicate")return show(page,"Recuperação já registrada. Consulte o histórico. Nenhum rascunho adicional foi criado.");
+      if(result.status!=="saved")throw Error("RECOVERY_UNCONFIRMED");
       return show(page,"Novo rascunho criado · versão 1. Confira o conteúdo antes de enviar para revisão.");
     });
     save.id="createRecovered";update();
@@ -380,7 +411,8 @@
       button($("items"),"Novo rascunho de notícias",()=>edit({action:"edit",path:"data_news.json"}));
       button($("items"),"Novo rascunho de eventos",()=>edit({action:"edit",path:"data_events.json"}));
     }
-    if(page!=="admission"&&!m.items.length)add($("items"),"p","Nenhum registro disponível.");
+    if(page==="history"&&m.trace?.length)recoveryHistory(m.trace);
+    if(page!=="admission"&&!m.items.length&&!m.trace?.length)add($("items"),"p","Nenhum registro disponível.");
     for(const item of m.items){
       const a=add($("items"),"article","");
       add(a,"h3",label(item));add(a,"p",names[item.status]||"Indisponível");

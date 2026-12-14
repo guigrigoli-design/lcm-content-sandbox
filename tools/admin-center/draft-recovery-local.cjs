@@ -47,7 +47,7 @@ function compare({path,original,draft,snapshot}){
       if(!was){
         const status=ambiguous?"ambiguous":linked.has(key)?"linked":target?(same(row,target)?"identical":"duplicate"):
           row.photo&&!photos.includes(row.photo)?"photo":"compatible";
-        emit({record,section,status,field:"addition",before:null,after:row,current:target??null},{section,addition:row});
+        emit({record,section,status,field:"addition",before:null,after:row,current:target??null},{section,addition:row,ordinal:i+1});
         continue;
       }
       const changed=identity(section,was)!==key;
@@ -60,7 +60,7 @@ function compare({path,original,draft,snapshot}){
           if(same(before,after))continue;
           const status=blocked||(same(value,after)?"identical":field==="photo"&&!photos.includes(after)?"photo":
             same(before,value)?"compatible":"conflict");
-          emit({record,section,field,lang,before,after,current:value,status},{section,position,field,lang,after});
+          emit({record,section,field,lang,before,after,current:value,status},{section,position,field,lang,after,ordinal:i+1});
         }
       }
     }
@@ -83,7 +83,10 @@ function compare({path,original,draft,snapshot}){
       count++;
     }
     if(!count)deny();
-    return {rows,additions};
+    // Positions refer only to the immutable source, never to the destination.
+    const selections=changes.map(({section,field,lang,status},i)=>
+      [section,operations[i].ordinal,field,lang||"-",status,choices[i]].join("|"));
+    return {rows,additions,selections};
   }
   return {changes,digest,select};
 }

@@ -58,6 +58,11 @@ module.exports=function projected({open,click,act}){
     a.once("dialog",dialog=>dialog.accept());await save.click();
     await a.locator("#message").filter({hasText:"Novo rascunho criado"}).waitFor();
     assert(await stale.count()>=1);
+    await stale.first().getByText("Comparar e recuperar").click();
+    await choices.filter({hasText:"Rascunho da revisão anterior."}).locator("input").check();
+    a.once("dialog",dialog=>dialog.accept());await save.click();
+    await a.locator("#message").filter({hasText:"Recuperação já registrada"}).waitFor();
+    console.log("RECOVERY_DUPLICATE_OK: fresh challenge, same source, base and content");
     const fresh=a.locator("article").filter({hasText:"Iniciação científica · v1"}).filter({has:a.getByText("Editar versão")});
     await fresh.getByText("Conferir").click();
     await a.locator("#detail").filter({hasText:"Rascunho da revisão anterior."}).waitFor();
@@ -114,6 +119,15 @@ module.exports=function projected({open,click,act}){
     await a.click("#history");
     await a.locator("article").filter({hasText:"Migração simulada e reconciliada"}).first().waitFor();
     assert.equal(await a.locator("article").filter({hasText:"Migração simulada e reconciliada"}).count(),2);
+    const trace=a.locator("#recoveries details");
+    await trace.locator("summary").filter({hasText:"Iniciação científica"}).click();
+    const history=await trace.innerText();
+    assert(history.includes("Biografia · PT · Alteração disponível · Reaproveitada"));
+    assert(history.includes("Biografia · EN · Alteração disponível · Mantida a base vigente"));
+    assert(history.includes("Aprovada · Conteúdo conferido")&&history.includes("outro catálogo"));
+    assert(!history.includes(beta)&&!history.includes(alpha)&&!history.includes("Do not copy"));
+    await r.click("#history");await r.locator("#title").filter({hasText:"Histórico administrativo"}).waitFor();
+    assert.equal(await r.locator("#recoveries").count(),0);
     console.log("PROJECTION_EDITOR_OK: final counts, domains, edit and independent review");
     await a.click("#section");
     await items.filter({hasText:"Base desatualizada"}).getByText("Comparar e recuperar").click();
@@ -135,6 +149,16 @@ module.exports=function projected({open,click,act}){
     await items.filter({hasText:"Base desatualizada"}).getByText("Consultar versão anterior").click();
     await group(a,beta).filter({hasText:"Pesquisador na etapa intermediária"}).waitFor();
     assert.equal(await a.locator("#agree").count(),0);
+    await a.click("#history");
+    const recovered=trace.filter({hasText:"Pesquisadores"});
+    await recovered.locator("summary").click();
+    assert.equal(await trace.count(),2);
+    assert((await recovered.innerText()).includes("Devolvida para ajustes"));
+    for(const width of [360,390,430,768,1280,1440]){
+      await a.setViewportSize({width,height:850});
+      assert(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    }
+    console.log("RECOVERY_HISTORY_OK: retained choices and decisions, author only, six widths");
     console.log("RECOVERY_MEMBERS_OK: four researchers, domains preserved, return and read-only source");
   }
   return {before,middle,final,count};
