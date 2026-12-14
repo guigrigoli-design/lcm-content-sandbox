@@ -5,7 +5,7 @@ const {catalogs,validEdit}=require("../content-review/editorial-catalogs.cjs");
 const paths=new Map([["data_news.json","Notícias"],["data_events.json","Eventos"]]);
 for(const [file,[,label]] of Object.entries(catalogs))paths.set(file,label);
 const deny=()=>{throw Error("EDITORIAL_UNAVAILABLE");};
-function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,readHead,assignment,readSnapshot}){
+function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,readHead,assignment,readSnapshot,accepts=()=>true,past=()=>false}){
   if(mode!=="local-test"||!["author","reviewer"].includes(bearer))deny();
   const author=bearer==="author",tickets=new Map();
   let pending=null;
@@ -13,6 +13,16 @@ function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,
     tickets.clear();
     const items=[],seen=new Set();
     const push=(row,meta)=>{
+      if(!accepts(row.path))return;
+      if(past(row.path)){
+        const outdated=row.status==="draft"||row.status==="pending"||row.correction;
+        if(!author&&row.status==="pending")return;
+        const ticket=author?randomUUID():undefined;
+        if(ticket)tickets.set(ticket,{...row,previous:true});
+        items.push({ticket,version:row.version,category:paths.get(row.path),...meta,editable:false,historical:true,
+          previous:true,status:outdated?"outdated":row.status,priorStatus:row.status});
+        return;
+      }
       const ticket=randomUUID();
       tickets.set(ticket,row);
       items.push({ticket,version:row.version,category:paths.get(row.path),...meta});
@@ -54,10 +64,23 @@ function createEditorial({mode,bearer,drafts,lifecycle,queue,decisions,baseline,
     if(cmd.action==="logout"){tickets.clear();return {closed:true};}
     if(cmd.action==="list"&&exact("action"))return catalog();
     const row=tickets.get(cmd.ticket);
+    if(row?.previous){
+      if(!author||cmd.action!=="inspect"||!exact("action","ticket"))deny();
+      let rows;
+      if(row.status==="draft")rows=await draft(row);
+      else{
+        const v=await queue.inspect({bearer,id:row.id});
+        if(v.status!=="found"||v.relationship!==bearer||v.contentDigest!==row.contentDigest||
+           v.inspection.path!==row.path||v.baseSha!==row.baseSha)deny();
+        rows=JSON.parse(v.inspection.content);
+      }
+      return {previous:true,path:row.path,category:paths.get(row.path),version:row.version,rows};
+    }
     if(author&&cmd.action==="edit"&&(exact("action","path")||exact("action","ticket"))){
       const source=row?.correction||row;
       if((!source&&!paths.has(cmd.path))||(row&&row.status!=="draft"&&!row.correction))deny();
       const path=source?.path||cmd.path;
+      if(!accepts(path)||past(path))deny();
       const rows=source?await draft(source):structuredClone(baseline(path));
       const challenge=randomUUID();
       pending={kind:"save",challenge,path,before:structuredClone(rows),baseSha:source?.baseSha||await readHead(),row:source};
