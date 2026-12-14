@@ -32,7 +32,7 @@
   }
   function reset(){
     generation++;clearTimeout(timer);clear();page="home";token=section=$("key").value="";
-    $("checking").hidden=true;$("history").textContent="Histórico administrativo";
+    $("checking")?.remove();$("history").textContent="Histórico administrativo";
     $("profile").textContent=$("section").textContent="";
     $("logout").hidden=$("central").hidden=true;$("access").hidden=false;
     $("message").textContent="Sessão encerrada.";
@@ -402,10 +402,14 @@
     $("access").hidden=true;$("logout").hidden=$("central").hidden=false;
     $("profile").textContent="Perfil · "+m.profile;
     const desk=section==="received"&&m.profile==="Revisor";
-    $("checking").hidden=!desk;
+    if(desk&&!$("checking")){
+      const pending=button($("history").parentNode,"Confirmações pendentes",()=>show("checking"));
+      pending.id="checking";$("history").before(pending);
+    }
     $("history").textContent=desk?"Histórico de decisões":"Histórico administrativo";
     for(const id of ["home","section","checking","history"]){
-      const b=$(id);if((id==="section"?section:id)===page)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
+      const b=$(id);if(!b)continue;
+      if((id==="section"?section:id)===page)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
     }
     $("message").textContent=note||"Dados desta sessão de teste. Atualize para consultar alterações de outros perfis.";
     $("title").textContent=page==="home"?"Painel geral":page==="history"?"Histórico administrativo":m.title;
@@ -565,7 +569,6 @@
   };
   $("access").onsubmit=e=>{e.preventDefault();run(()=>{token=$("key").value;$("key").value="";return show("home");});};
   $("home").onclick=()=>run(()=>show("home"));
-  $("checking").onclick=()=>run(()=>show("checking"));
   $("history").onclick=()=>run(()=>show("history"));
   $("section").onclick=()=>run(()=>show(section));
   $("refresh").onclick=()=>run(()=>show(page));

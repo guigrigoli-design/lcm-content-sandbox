@@ -66,3 +66,26 @@ test("03G.6H separate connections compete for one reservation and claim",async t
  }finally{a.close();b.close();}
  fs.chmodSync(dir,0o755);assert.throws(()=>openStore(dir,key));
 });
+test("03G.6H another Node process can recover the same reference, never submit again",async t=>{
+ const {dir,key,send,save,write,state}=await start(t);
+ await send(save);await send(write);
+ const {userId,sessionId}=await state.config.authorize();
+ const input=JSON.stringify({dir,key:key.toString("hex"),scope:[userId,sessionId,save.id,save.mandate].join("/"),attempt:save.attempt});
+ const script=`
+  const {openStore}=require("./tools/admin-center/reviewer/checkpoint-store.cjs");
+  const {dir,key,scope,attempt}=JSON.parse(require("node:fs").readFileSync(0,"utf8"));
+  const store=openStore(dir,Buffer.from(key,"hex"));
+  const ref=store.get(scope);
+  if(ref.attempt!==attempt||!ref.sent||store.claim(scope,attempt))process.exitCode=1;
+  store.close();
+ `;
+ const child=require("node:child_process").spawnSync(process.execPath,["--require","./tests/no-network.cjs","-e",script],
+  {input,cwd:join(__dirname,".."),timeout:10000});
+ assert.equal(child.status,0);
+});
+test("03G.6H exported exercise is standalone and ephemeral",()=>{
+ const html=require("./integration/export-central-review.cjs").exportCentral();
+ assert.doesNotMatch(html,/fetch\(|sessionStorage|localStorage|type="password"|<script[^>]+src=|<link[^>]+href=/);
+ assert.match(html,/default-src 'none'/);
+ assert.match(html,/Reiniciar demonstração/);
+});
