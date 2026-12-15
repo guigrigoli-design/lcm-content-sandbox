@@ -64,3 +64,12 @@ test("03G.7B local-only activation and no symmetric fallback",async()=>{
  const p=await f.verify(await f.sign(f.ec,f.claims({user_metadata:{role:"administrator"},app_metadata:{role:"issuer"},email:"private@example.invalid"})));
  assert.deepEqual(Object.keys(p).sort(),["aal","expiresAt","sessionId","userId"]);assert(Object.isFrozen(p));
 });
+
+test("03G.7B JWKS wire normalization omits absent workerd dictionary fields, never private values",async()=>{
+ const f=await setup(),token=await f.sign(f.ec);
+ const native={...f.ec.jwk,d:undefined,n:undefined,e:undefined,k:undefined};
+ f.state.keys=[native];await deny(()=>f.verify(token));
+ f.state.keys=[JSON.parse(JSON.stringify(native))];await f.verify(token);
+ f.state.keys=[JSON.parse(JSON.stringify({...native,d:"PRIVATE"}))];await deny(()=>f.verify(token));
+ f.state.keys=[JSON.parse(JSON.stringify({...native,k:"SECRET"}))];await deny(()=>f.verify(token));
+});
