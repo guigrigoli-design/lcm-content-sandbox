@@ -1,0 +1,53 @@
+name: Public portal pinned offline homologation
+on:
+  push:
+    branches: ['dev/03g8h-*']
+permissions:
+  contents: read
+jobs:
+  public-homologation:
+    if: github.repository == 'guigrigoli-design/lcm-content-sandbox' && github.repository_id == '1489289295'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      LCM_PUBLIC_HOMOLOGATION_CI: 'yes'
+      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/lcm-public-browsers
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Acquire exact public Git revision anonymously outside the sandbox worktree
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = guigrigoli-design/lcm-content-sandbox
+          test "$GITHUB_REPOSITORY_ID" = 1489289295
+          site="$RUNNER_TEMP/lcm-public-site"
+          test ! -e "$site"
+          mkdir -m 700 "$site"
+          clean_git() {
+            env -i PATH="$PATH" HOME="$RUNNER_TEMP" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.followRedirects=false -c protocol.allow=never -c protocol.https.allow=always -C "$site" "$@"
+          }
+          clean_git init -q
+          clean_git fetch --no-tags --depth=1 https://github.com/guigrigoli-design/lcm-eceme.git 1d04d278528f770bf098d28b4e778600e14f3c6b
+          test "$(clean_git rev-parse FETCH_HEAD)" = 1d04d278528f770bf098d28b4e778600e14f3c6b
+          clean_git show FETCH_HEAD:package.json > "$site/package.json"
+          clean_git show FETCH_HEAD:package-lock.json > "$site/package-lock.json"
+          test "$(clean_git hash-object "$site/package.json")" = 479c7fc2ba0f5bab1a53441820c5fa28864d3421
+          test "$(clean_git hash-object "$site/package-lock.json")" = 03f6f717848888f5db24391df2796841ba625af0
+      - name: Install pinned browser dependencies without site scripts
+        run: |
+          set -euo pipefail
+          npm ci --prefix "$RUNNER_TEMP/lcm-public-site" --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          "$RUNNER_TEMP/lcm-public-site/node_modules/.bin/playwright" install chromium
+      - name: Run pinned native and Chromium comparisons in separate network namespace
+        run: |
+          set -euo pipefail
+          sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --init-groups -- env -i PATH="$PATH" HOME="$HOME" RUNNER_TEMP="$RUNNER_TEMP" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" LCM_PUBLIC_HOMOLOGATION_CI=yes PLAYWRIGHT_BROWSERS_PATH="$PLAYWRIGHT_BROWSERS_PATH" node tools/content-review/dev-integration/public-homologation.cjs
+          git diff --exit-code
+      - name: Remove temporary Git objects and browser installation
+        if: always()
+        run: |
+          rm -rf -- "$RUNNER_TEMP/lcm-public-site" "$RUNNER_TEMP/lcm-public-browsers"

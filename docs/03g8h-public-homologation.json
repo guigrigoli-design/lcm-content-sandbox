@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "stage": "03g8h-public-local-only",
+  "scope": "local-test",
+  "deployment": "blocked",
+  "base": "a6d2685159317ac7520683dd7e763d9520fe98c3",
+  "source": {
+    "repository": "guigrigoli-design/lcm-eceme",
+    "url": "https://github.com/guigrigoli-design/lcm-eceme.git",
+    "visibility": "public",
+    "commit": "1d04d278528f770bf098d28b4e778600e14f3c6b",
+    "packageBlob": "479c7fc2ba0f5bab1a53441820c5fa28864d3421",
+    "lockBlob": "03f6f717848888f5db24391df2796841ba625af0",
+    "alpine": "3.13.3",
+    "playwright": "1.58.2"
+  },
+  "expected": {
+    "assets": 79,
+    "buckets": 10,
+    "publications": 65,
+    "researchers": 43,
+    "students": 2,
+    "vm": 45,
+    "browser": 42,
+    "languages": 3,
+    "changed": [
+      "data_publications.json",
+      "js/content-safety.js"
+    ]
+  },
+  "result": null,
+  "hostedVerified": false,
+  "independentReview": "pending"
+}
