@@ -17,7 +17,7 @@ SELECT n.nspname AS schema_name, c.relname AS relation_name, c.relkind,
 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
 WHERE c.relkind IN ('r','p','v','m')
   AND (n.nspname IN ('lcm_private','lcm_content_reservation','lcm_review_queue','lcm_admin_drafts')
-       OR (n.nspname='public' AND c.relname LIKE 'lcm_%'))
+       OR (n.nspname='public' AND left(c.relname,4)='lcm_'))
 ORDER BY 1,2;
 
 -- Fingerprints, not function bodies or policy expressions.
@@ -32,7 +32,7 @@ SELECT n.nspname AS schema_name, p.proname AS routine,
 FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
 WHERE p.prokind IN ('f','p')
   AND (n.nspname IN ('lcm_private','lcm_content_reservation','lcm_review_queue','lcm_admin_drafts')
-       OR (n.nspname='public' AND p.proname LIKE 'lcm_%'))
+       OR (n.nspname='public' AND left(p.proname,4)='lcm_'))
 ORDER BY 1,2,3;
 
 SELECT n.nspname AS schema_name,c.relname AS relation_name,p.polname AS policy,
@@ -45,11 +45,11 @@ SELECT n.nspname AS schema_name,c.relname AS relation_name,p.polname AS policy,
 FROM pg_catalog.pg_policy p JOIN pg_catalog.pg_class c ON c.oid=p.polrelid
 JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
 WHERE n.nspname IN ('lcm_private','lcm_content_reservation','lcm_review_queue','lcm_admin_drafts')
-   OR (n.nspname='public' AND c.relname LIKE 'lcm_%')
+   OR (n.nspname='public' AND left(c.relname,4)='lcm_')
 ORDER BY 1,2,3;
 
 SELECT c.relname AS index_name,i.indisunique,i.indisvalid,i.indisready,
-       pg_catalog.pg_get_indexdef(i.indexrelid) AS definition
+       encode(sha256(convert_to(pg_catalog.pg_get_indexdef(i.indexrelid),'UTF8')),'hex') AS definition_sha256
 FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid=i.indexrelid
 WHERE i.indrelid=pg_catalog.to_regclass('public.lcm_profiles')
   AND c.relname='lcm_single_administrator';
