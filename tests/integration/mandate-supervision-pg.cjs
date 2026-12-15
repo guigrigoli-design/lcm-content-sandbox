@@ -94,6 +94,32 @@ module.exports=async function exercise(t,ctx){
   }finally{c.release(true);}
   assert.equal((await find(r.id)).mandateState,"revoked");
  });
+ await t.test("03G.6N local issuer console reads real PostgreSQL page and bounded history",async()=>{
+  const {createSupervisionConsole}=require("../../tools/admin-center/supervision/console.cjs");
+  const {createMandateHistoryReader}=require("../../tools/content-review/mandate-supervision/history.cjs");
+  const history=createMandateHistoryReader(server,manager);
+  const actor={userId:reviewer.userId,sessionId:reviewer.sessionId,role:"issuer",aal:"aal2"};
+  const r=await request(),console=createSupervisionConsole({mode:"local-test",authorize:async()=>actor,read,history});
+  await assert.rejects(console({action:"history",id:r.id}),/SUPERVISION_BLOCKED/);
+  let after=null,found=false;
+  do{
+   const {page}=await console({action:"list",after,limit:10});
+   if(page.items.some(x=>x.id===r.id)){found=true;break;}
+   after=page.next;
+  }while(after);
+  assert(found);
+  const result=await console({action:"history",id:r.id});
+  assert(result.history.items.some(x=>x.mandate===r.mandate));
+  await assert.rejects(console({action:"renew",id:r.id}),/SUPERVISION_BLOCKED/);
+  await console({action:"list",after:null,limit:10});
+  actor.aal="aal1";
+  await assert.rejects(console({action:"list",after:null,limit:10}),/SUPERVISION_BLOCKED/);
+  actor.aal="aal2";
+  await console({action:"logout"});
+  await assert.rejects(console({action:"list",after:null,limit:10}),/SUPERVISION_BLOCKED/);
+  await assert.rejects(createMandateHistoryReader(server,reviewers)(r.id),/HISTORY_UNAVAILABLE/);
+  await withdraw(r);
+ });
  await t.test("03G.6M suspension preserves evidence and existing issuer service",async()=>{
   const r=await request(),before=(await db.query("select count(*)::int as n from lcm_review_queue.mandate_successions")).rows[0].n;
   await transaction(db,suspend);
