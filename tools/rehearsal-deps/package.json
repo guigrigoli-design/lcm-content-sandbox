@@ -1,0 +1,10 @@
+{
+  "name": "lcm-rehearsal-tools",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "esbuild": "0.25.12",
+    "wrangler": "4.171.1",
+    "playwright": "1.56.1"
+  }
+}

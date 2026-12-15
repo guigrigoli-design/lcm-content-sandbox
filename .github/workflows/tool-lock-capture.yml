@@ -1,4 +1,4 @@
-name: Tool lock capture and repeat advisory audit
+name: Pinned tool lock and repeat advisory audit
 on:
   push:
     branches: ['dev/03g8k1-*']
@@ -36,23 +36,19 @@ jobs:
           clean_git show FETCH_HEAD:package-lock.json > "$site/package-lock.json"
           test "$(clean_git hash-object "$site/package.json")" = 479c7fc2ba0f5bab1a53441820c5fa28864d3421
           test "$(clean_git hash-object "$site/package-lock.json")" = 03f6f717848888f5db24391df2796841ba625af0
-      - name: Resolve disposable tool lock without scripts or installation
+      - name: Copy pinned tool lock without installation
         run: |
           set -euo pipefail
           mkdir -m 700 "$RUNNER_TEMP/lcm-runtime-audit" "$RUNNER_TEMP/lcm-tool-audit"
           cp tools/runtime-deps/package.json tools/runtime-deps/package-lock.json "$RUNNER_TEMP/lcm-runtime-audit/"
-          printf '%s\n' '{"name":"lcm-rehearsal-tools","version":"0.1.0","private":true,"dependencies":{"esbuild":"0.25.12","wrangler":"4.171.1","playwright":"1.56.1"}}' > "$RUNNER_TEMP/lcm-tool-audit/package.json"
+          cp tools/rehearsal-deps/package.json tools/rehearsal-deps/package-lock.json "$RUNNER_TEMP/lcm-tool-audit/"
           touch "$RUNNER_TEMP/lcm-tool-audit/empty-user.npmrc" "$RUNNER_TEMP/lcm-tool-audit/empty-global.npmrc"
-          env -i PATH="$PATH" HOME="$RUNNER_TEMP" CI=true npm_config_userconfig="$RUNNER_TEMP/lcm-tool-audit/empty-user.npmrc" npm_config_globalconfig="$RUNNER_TEMP/lcm-tool-audit/empty-global.npmrc" npm install --prefix "$RUNNER_TEMP/lcm-tool-audit" --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          node tools/content-review/dev-integration/tool-lock-verify.cjs
       - name: Verify SBOM and collect registry advisory evidence without fixes
         run: |
           set -euo pipefail
           env -i PATH="$PATH" HOME="$RUNNER_TEMP" RUNNER_TEMP="$RUNNER_TEMP" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" LCM_SUPPLY_CHAIN_CI=yes node tools/content-review/dev-integration/supply-chain.cjs
           git diff --exit-code
-      - name: Capture validated public package metadata only
-        run: |
-          set -euo pipefail
-          node tools/content-review/dev-integration/tool-lock-capture.cjs "$RUNNER_TEMP/lcm-tool-audit/package-lock.json"
       - name: Remove temporary Git objects and audit metadata
         if: always()
         run: |

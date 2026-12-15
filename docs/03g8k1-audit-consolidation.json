@@ -94,14 +94,36 @@
       "wrangler": "4.171.1",
       "playwright": "1.56.1"
     },
-    "lockCommitted": false,
-    "lockSha256": null
+    "lockCommitted": true,
+    "lockSha256": "8b417adc1fd501e5f2ef71431134f40a1d33d215aa5c265dd7739bf9b8891d0a",
+    "lockBytes": 81779,
+    "packages": 163,
+    "sbomSha256": "327aff07b5ba18b4302c491fc89b5e43ed818234e00bad9c66a73998ceb0d2ce",
+    "capture": {
+      "run": 49637996141,
+      "job": 152876835653,
+      "commit": "e554acca313fa6b940eebb6fa53341a101ab55ee",
+      "conclusion": "success",
+      "sameHashAsPriorAudit": true
+    },
+    "repeatAudit": {
+      "counts": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "packages": [],
+      "securityGate": "no-known-npm-findings"
+    }
   },
   "residual": [
     {
       "id": "S01",
       "subject": "Tool transitive lock",
-      "state": "pending-capture",
+      "state": "lock-pinned-adoption-pending",
       "gate": "before-release"
     },
     {
