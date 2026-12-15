@@ -1,0 +1,5 @@
+"use strict";
+const {test}=require("node:test"),assert=require("node:assert/strict"),m=require("../docs/03g8n-locked-tools.json");
+const {verifyPlan}=require("../tools/content-review/dev-integration/locked-tools.cjs"),{allowed}=require("../tools/content-review/dev-integration/locked-npx.cjs");
+test("03G.8N pinned tools preserve historical candidate and no hosted authorization",()=>{assert.equal(verifyPlan({mode:"local-test",configuredMarker:m.stage}).entries,163);assert.throws(()=>verifyPlan({mode:"production",configuredMarker:m.stage}),/scope/);});
+test("03G.8N npx replacement accepts only exact local fixtures and no deployment",()=>{const a=["--yes","wrangler@4.171.1","dev","--local","--ip","127.0.0.1","--port","18771","--inspector-port","18871","--config","tests/integration/wrangler-private-browser.json"];assert(allowed(a));for(const b of [["--yes","wrangler@4.171.1","deploy"],a.map(x=>x==="--local"?"--remote":x),a.map(x=>x==="127.0.0.1"?"0.0.0.0":x),a.map(x=>x==="4.171.1"?"latest":x).concat("--remote"),a.map(x=>x.includes("wrangler-private-browser")?"wrangler.jsonc":x)])assert.equal(allowed(b),null);});
