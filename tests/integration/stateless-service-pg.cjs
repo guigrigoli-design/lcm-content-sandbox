@@ -105,6 +105,35 @@ module.exports=async function exercise(t,ctx){
    try{await deny(open(r));}finally{await db.query("update auth.sessions set aal='aal2' where id=$1",[reviewer.sessionId]);}
    await withdraw(r);await deny(open(r));
   });
+  await t.test("03G.6X actual HTTP over PostgreSQL and fresh service per request",async()=>{
+   const {servePersistentLocal}=require("../../tools/content-review/institutional-identity/http-local.cjs");
+   let count=0,lose=false,writes=0;
+   const http=await servePersistentLocal({mode:"local-test",transport:{dispatch:async input=>{
+    count++;const result=await createStatelessService(config(count%2?reviewers:other)).dispatch(input);
+    if(input.command.action==="write"){writes++;if(lose)throw Error("synthetic lost response");}
+    return result;
+   }}});
+   const call=async(command,bearer="reviewer",headers={})=>{
+    const r=await fetch(http.origin+"/console",{method:"POST",headers:{Origin:http.origin,Authorization:"Bearer "+bearer,"Content-Type":"application/json",...headers},body:JSON.stringify(command)});
+    assert.equal(r.headers.get("cache-control"),"no-store");return {status:r.status,data:await r.json()};
+   };
+   try{
+    const r=await request(),attempt=randomUUID();
+    const a=await call({action:"list",page:"mine"},"author");assert.equal(a.status,200);assert(a.data.items.some(x=>x.id===r.id));
+    assert.equal((await call({...ref(r),action:"open"},"author")).status,409);
+    assert.equal((await call(list,"reviewer",{Origin:"https://other.invalid"})).status,403);
+    assert.equal((await call({...list,role:"issuer"})).status,400);
+    const v=await call({...ref(r),action:"open"});assert.equal(v.status,200);
+    assert.equal((await call({...ref(r),action:"save",attempt,binding:v.data.view.binding})).status,200);
+    const resumed=await call({...ref(r),action:"open"});assert.equal(resumed.data.checkpoint.attempt,attempt);
+    lose=true;const lost=await call(cmd(r,attempt));assert.equal(lost.status,409);assert.equal(lost.data.error,"MUTATION_UNCONFIRMED");
+    assert.equal(await receiptCount(r.id),1);
+    const done=await call({...ref(r),action:"open"});assert.equal(done.data.checkpoint.state,"recorded");assert.equal(done.data.view,undefined);
+    assert.equal((await call({...ref(r),action:"read",attempt})).data.result.state,"confirmed");
+    assert.equal((await call(cmd(r,attempt))).status,409);assert.equal(writes,1);
+    await withdraw(r);assert.equal((await call({...ref(r),action:"read",attempt})).status,409);
+   }finally{await http.close();}
+  });
  }finally{
   await transaction(db,readFile("../../tools/content-review/shared-queue/suspend.sql"));
   await Promise.all([queue.end(),receipt.end(),other.end()]);
