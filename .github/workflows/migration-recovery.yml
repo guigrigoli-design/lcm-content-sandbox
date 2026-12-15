@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   migration-recovery:
-    if: github.repository == 'guigrigoli-design/lcm-content-sandbox' && github.repository_id == '1489289295' && startsWith(github.ref, 'refs/heads/dev/03g8f-')
+    if: github.repository == 'guigrigoli-design/lcm-content-sandbox' && github.repository_id == '1489289295' && startsWith(github.ref, 'refs/heads/dev/03g8l-')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
