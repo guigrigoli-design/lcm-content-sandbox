@@ -8,7 +8,7 @@ async function setup(){
 }
 const deny=p=>assert.rejects(p,/^Error: ACCESS_UNAVAILABLE$/);
 test("03G.7F.2 real Access RS256 signature and private boundary, independent bearer",async()=>{
- const v=await vectors;assert.deepEqual(await v.exerciseRuntime(),{algorithm:"RS256",privateBoundary:true,rotation:true,separateBearer:true});
+ const v=await vectors;assert.deepEqual(await v.exerciseAccessRuntime(),{algorithm:"RS256",privateBoundary:true,rotation:true,separateBearer:true});
 });
 test("03G.7F.2 signed application claims reject wrong audience, issuer, token class and non-human credentials",async()=>{
  const f=await setup();
