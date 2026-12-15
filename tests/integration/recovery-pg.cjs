@@ -213,5 +213,8 @@ module.exports=async function exercise(t,ctx){
   await t.test("03G.6K shared queue in disposable PostgreSQL",async group=>{
    await require("./shared-queue-pg.cjs")(group,{...ctx,recover});
   });
+  await t.test("03G.6L mandate continuity in disposable PostgreSQL",async group=>{
+   await require("./mandate-continuity-pg.cjs")(group,{...ctx,recover});
+  });
  }finally{await receipts.end();}
 };
