@@ -1,0 +1,55 @@
+name: Pinned tool lock and repeat advisory audit
+on:
+  push:
+    branches: ['dev/03g8k1-*']
+permissions:
+  contents: read
+jobs:
+  supply-chain:
+    if: github.repository == 'guigrigoli-design/lcm-content-sandbox' && github.repository_id == '1489289295'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      LCM_SUPPLY_CHAIN_CI: 'yes'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Acquire exact public Git revision anonymously outside the sandbox worktree
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = guigrigoli-design/lcm-content-sandbox
+          test "$GITHUB_REPOSITORY_ID" = 1489289295
+          site="$RUNNER_TEMP/lcm-public-site"
+          test ! -e "$site"
+          mkdir -m 700 "$site"
+          clean_git() {
+            env -i PATH="$PATH" HOME="$RUNNER_TEMP" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.followRedirects=false -c protocol.allow=never -c protocol.https.allow=always -C "$site" "$@"
+          }
+          clean_git init -q
+          clean_git fetch --no-tags --depth=1 https://github.com/guigrigoli-design/lcm-eceme.git 1d04d278528f770bf098d28b4e778600e14f3c6b
+          test "$(clean_git rev-parse FETCH_HEAD)" = 1d04d278528f770bf098d28b4e778600e14f3c6b
+          clean_git show FETCH_HEAD:package.json > "$site/package.json"
+          clean_git show FETCH_HEAD:package-lock.json > "$site/package-lock.json"
+          test "$(clean_git hash-object "$site/package.json")" = 479c7fc2ba0f5bab1a53441820c5fa28864d3421
+          test "$(clean_git hash-object "$site/package-lock.json")" = 03f6f717848888f5db24391df2796841ba625af0
+      - name: Copy pinned tool lock without installation
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$RUNNER_TEMP/lcm-runtime-audit" "$RUNNER_TEMP/lcm-tool-audit"
+          cp tools/runtime-deps/package.json tools/runtime-deps/package-lock.json "$RUNNER_TEMP/lcm-runtime-audit/"
+          cp tools/rehearsal-deps/package.json tools/rehearsal-deps/package-lock.json "$RUNNER_TEMP/lcm-tool-audit/"
+          touch "$RUNNER_TEMP/lcm-tool-audit/empty-user.npmrc" "$RUNNER_TEMP/lcm-tool-audit/empty-global.npmrc"
+          node tools/content-review/dev-integration/tool-lock-verify.cjs
+      - name: Verify SBOM and collect registry advisory evidence without fixes
+        run: |
+          set -euo pipefail
+          env -i PATH="$PATH" HOME="$RUNNER_TEMP" RUNNER_TEMP="$RUNNER_TEMP" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" LCM_SUPPLY_CHAIN_CI=yes node tools/content-review/dev-integration/supply-chain.cjs
+          git diff --exit-code
+      - name: Remove temporary Git objects and audit metadata
+        if: always()
+        run: |
+          rm -rf -- "$RUNNER_TEMP/lcm-public-site" "$RUNNER_TEMP/lcm-runtime-audit" "$RUNNER_TEMP/lcm-tool-audit"
