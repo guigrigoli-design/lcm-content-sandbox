@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "stage": "03g8o6-visual-stability-local-only",
+  "mode": "local-test",
+  "decision": "NO_GO",
+  "deployment": "blocked",
+  "base": "548257653e80e988402707897ffb0a0dc2aca25b",
+  "prior": {
+    "run": 49649792495,
+    "job": 152919126794,
+    "conclusion": "failure",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "dom": 42,
+    "geometry": 9,
+    "screenshotMatches": 7,
+    "screenshotPairs": 9,
+    "differences": [
+      "en/domains",
+      "pt/domains"
+    ],
+    "overflowGroups": []
+  },
+  "pins": {
+    "tools/content-review/dev-integration/local-public-assets-responsive.cjs": "4dedfe395d5439dfd7b11a0c63b98d30ed3052d7",
+    "docs/03g8o5-responsive-license.json": "b0a194feaede8cf7388d137ab7b44b3d28ef48d0"
+  },
+  "capture": {
+    "attempts": 4,
+    "consecutiveEqual": 2,
+    "loadAllImages": true,
+    "pixelTolerance": 0,
+    "mask": "iframe-only",
+    "completeAllViewportsBeforeVisualVerdict": true
+  },
+  "notices": {
+    "experimentalOnly": true,
+    "paths": [
+      "vendor/licenses/ALPINE-MIT.md",
+      "vendor/licenses/TAILWIND-MIT.txt",
+      "vendor/licenses/FONT-AWESOME.txt",
+      "vendor/licenses/NOTICE.txt"
+    ],
+    "published": false,
+    "photoProvenance": "unverified",
+    "mediaRedistributionApproved": false
+  },
+  "result": null,
+  "hostedVerified": false,
+  "independentReview": "pending"
+}
