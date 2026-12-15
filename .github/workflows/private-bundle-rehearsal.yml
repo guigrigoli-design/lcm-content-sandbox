@@ -1,0 +1,35 @@
+name: Private bundle isolated rehearsal
+on:
+  push:
+    branches: ['dev/03g8e-*']
+permissions:
+  contents: read
+jobs:
+  private-bundle:
+    if: github.repository == 'guigrigoli-design/lcm-content-sandbox' && github.repository_id == '1489289295'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      LCM_PRIVATE_BUNDLE_CI: 'yes'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify and install locked runtime dependencies and isolated build tool
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = guigrigoli-design/lcm-content-sandbox
+          test "$GITHUB_REPOSITORY_ID" = 1489289295
+          echo 'b693db880731390d798f8a5b99f956822f475e3e04f133ab52d855d929d59fae  tools/runtime-deps/package-lock.json' | sha256sum -c -
+          npm ci --prefix tools/runtime-deps --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          mkdir -p "$RUNNER_TEMP/lcm-bundler"
+          npm install --prefix "$RUNNER_TEMP/lcm-bundler" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org esbuild@0.25.12
+      - name: Bundle twice in memory and exercise synthetic private boundary without network APIs
+        run: |
+          set -euo pipefail
+          node --require ./tests/no-network.cjs tools/content-review/dev-integration/private-bundle.cjs
+          test ! -e lcm-private-rehearsal.cjs
+          git diff --exit-code
