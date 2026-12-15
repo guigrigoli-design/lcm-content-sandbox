@@ -1,0 +1,352 @@
+{
+  "schema": 1,
+  "stage": "03g8g-documentary-only",
+  "scope": "local-test",
+  "deployment": "blocked",
+  "decision": "NO_GO",
+  "source": {
+    "repository": "guigrigoli-design/lcm-content-sandbox",
+    "repositoryId": 1489289295,
+    "base": "2d563cc3f99c7bb47adebfbdf1f3a8703003ff45",
+    "candidate": "6b8be19493406e944c460c690b26e5b1bec75de0",
+    "tree": "c2cdd7e52e8a851c3b3ce11d964163e58fd345de",
+    "comparisonAhead": 17,
+    "comparisonBehind": 0,
+    "delta": {
+      ".github/workflows/private-bundle-rehearsal.yml": "587600ea352b2ae2fcb9415d981de90b0634cde1",
+      ".github/workflows/private-workerd-compatibility.yml": "4e3d2b3b3264ba89b97e16cff0f854fbb7abd818",
+      "docs/03g8a-public-reconciliation.json": "8edd64ce92903f26da82ba84271d16abc0f7fad0",
+      "docs/03g8b-public-asset-pins.json": "af1f762f973a0b3e979b09183bec6917c597468a",
+      "docs/03g8d-integrated-inventory.json": "c2fddd066003d264cc0567233ec6a3e1d4e6e79d",
+      "docs/03g8f-workerd-parity.json": "dae33e0569814078d9598b6abd722fa993ad72bc",
+      "docs/pacote-03g8a-reconciliacao-publica.md": "6ae36b2a02cbe851db2bc72042ddba93ada0a766",
+      "docs/pacote-03g8b-regressao-publica.md": "763c06e173acb59fde6779ce69d4f000931d4abf",
+      "docs/pacote-03g8c-composicao-seletiva.md": "d24e6905c0e5922fad91d44331a37e11fd11867f",
+      "docs/pacote-03g8d-inventario-integrado.md": "92d84032da7437f2433bee462ec3fafb37d43d4e",
+      "docs/pacote-03g8e-bundle-privado.md": "d8a729b6aaa9f63f3d2d7084e1a6132c06c71218",
+      "docs/pacote-03g8f-workerd.md": "2c7be8ec2a8957109c1f0f8ed8a9136053002586",
+      "tests/fixtures/site-03g8a/content-safety.cjs": "6ec05dcfd6bd06e579b8b2e2fa9133f1d6e496aa",
+      "tests/fixtures/site-03g8a/public-assets.json": "658c55a07aac0876aecb549aa5acf158366324d2",
+      "tests/integrated-inventory.test.cjs": "af16f219cb965ff168a18c3397e48ab69299cc8c",
+      "tests/private-bundle.test.cjs": "a5b0f3e4ac8498faf4c64d837ba4803c67337a4c",
+      "tests/public-reconciliation.test.cjs": "e016f7542353bfee254e2f45c3aeea5b261577c1",
+      "tests/public-regression.test.cjs": "f6291dd0bd56bb1f13cf34af417e57e0a79af5ff",
+      "tests/selective-composition.test.cjs": "17508171346c9c127cf8d841e745dd54ea53f2cc",
+      "tests/workerd-parity.test.cjs": "851c53302c5ece0e8d5e01648c0916fe77ccfa13",
+      "tools/content-review/dev-integration/integrated-inventory.cjs": "613873ee7a1842f6ae2f696223ebaecd76d73528",
+      "tools/content-review/dev-integration/private-bundle.cjs": "9ee58da0deec3907bdc105839b190b49c7ef8663",
+      "tools/content-review/dev-integration/public-browser-regression.cjs": "e48dc343c5106c2aece919bafe71c23366c5ae37",
+      "tools/content-review/dev-integration/public-reconciliation.cjs": "a69d152d5edca9e19fa4bfde2238fb672544e722",
+      "tools/content-review/dev-integration/public-regression.cjs": "4219f16e7d39de32628414a16d541a3b87677e34",
+      "tools/content-review/dev-integration/selective-composition.cjs": "38112bfbf7cf0aeae922827824b7351c2c35ff60",
+      "tools/content-review/dev-integration/workerd-parity.cjs": "fa70022be7d77c608ac67f7a555dcdfafe76f2dd"
+    }
+  },
+  "site": {
+    "repository": "guigrigoli-design/lcm-eceme",
+    "main": "1d04d278528f770bf098d28b4e778600e14f3c6b",
+    "pull": 29,
+    "candidate": "0b674180eadf2b8ccabd66192029bda567bc136a",
+    "integrated": false
+  },
+  "chain": [
+    {
+      "stage": "03G.8A",
+      "pull": 121,
+      "commit": "0f8fcd65cb6912b6d14f3ca4ecff160ed89b707e",
+      "base": "2d563cc3f99c7bb47adebfbdf1f3a8703003ff45",
+      "run": 49614951910,
+      "core": 643,
+      "jobs": {
+        "sandbox-core": 152794205171,
+        "sandbox-workerd": 152794204565,
+        "sandbox-journal": 152794204952,
+        "sandbox-real-driver": 152794204898
+      },
+      "conclusion": "success",
+      "draft": true,
+      "merged": false
+    },
+    {
+      "stage": "03G.8B",
+      "pull": 122,
+      "commit": "66eefc14daab358040a942791257aa2b1c86bbb0",
+      "base": "0f8fcd65cb6912b6d14f3ca4ecff160ed89b707e",
+      "run": 49616611456,
+      "core": 646,
+      "jobs": {
+        "sandbox-core": 152800189282,
+        "sandbox-workerd": 152800188692,
+        "sandbox-journal": 152800189357,
+        "sandbox-real-driver": 152800189352
+      },
+      "conclusion": "success",
+      "draft": true,
+      "merged": false
+    },
+    {
+      "stage": "03G.8C",
+      "pull": 123,
+      "commit": "f932029b9ff8af68435d8459889e9f2b752d3bf1",
+      "base": "66eefc14daab358040a942791257aa2b1c86bbb0",
+      "run": 49622087342,
+      "core": 650,
+      "jobs": {
+        "sandbox-core": 152819823690,
+        "sandbox-workerd": 152819824136,
+        "sandbox-journal": 152819824055,
+        "sandbox-real-driver": 152819824334
+      },
+      "conclusion": "success",
+      "draft": true,
+      "merged": false
+    },
+    {
+      "stage": "03G.8D",
+      "pull": 124,
+      "commit": "ef3fc31beee836ae9bf871dd474400e52076e748",
+      "base": "f932029b9ff8af68435d8459889e9f2b752d3bf1",
+      "run": 49622989490,
+      "core": 653,
+      "jobs": {
+        "sandbox-core": 152823065603,
+        "sandbox-workerd": 152823065092,
+        "sandbox-journal": 152823065747,
+        "sandbox-real-driver": 152823065753
+      },
+      "conclusion": "success",
+      "draft": true,
+      "merged": false
+    },
+    {
+      "stage": "03G.8E",
+      "pull": 125,
+      "commit": "c3074e485ef6706ab67438ccaa467e5aa14e6d0f",
+      "base": "ef3fc31beee836ae9bf871dd474400e52076e748",
+      "run": 49625587581,
+      "core": 656,
+      "jobs": {
+        "sandbox-core": 152832354605,
+        "sandbox-workerd": 152832354433,
+        "sandbox-journal": 152832354761,
+        "sandbox-real-driver": 152832354073
+      },
+      "conclusion": "success",
+      "draft": true,
+      "merged": false
+    },
+    {
+      "stage": "03G.8F",
+      "pull": 126,
+      "commit": "6b8be19493406e944c460c690b26e5b1bec75de0",
+      "base": "c3074e485ef6706ab67438ccaa467e5aa14e6d0f",
+      "run": 49627543148,
+      "core": 659,
+      "jobs": {
+        "sandbox-core": 152839385901,
+        "sandbox-workerd": 152839385427,
+        "sandbox-journal": 152839386097,
+        "sandbox-real-driver": 152839386133
+      },
+      "conclusion": "success",
+      "draft": true,
+      "merged": false
+    }
+  ],
+  "privateNode": {
+    "commit": "c3074e485ef6706ab67438ccaa467e5aa14e6d0f",
+    "run": 49625587970,
+    "job": 152832355946,
+    "conclusion": "success",
+    "bytes": 251356,
+    "inputs": 61,
+    "sha256": "3b14832054fea29d235298167ac5749cc87504af9055ff1b06e36749a90f6655",
+    "reproducibleWithinRun": true
+  },
+  "privateWorkerd": {
+    "commit": "6b8be19493406e944c460c690b26e5b1bec75de0",
+    "run": 49627543215,
+    "job": 152839386122,
+    "conclusion": "success",
+    "integratedTests": 123,
+    "failed": 0,
+    "overlapWithOtherSuites": true,
+    "assetByteParity": true,
+    "negativePaths": 4,
+    "markers": [
+      "PRIVATE_BROWSER_WORKER_PG_OK",
+      "EIGHT_COMPONENT_SUSPENSION_OK",
+      "WORKERD_PARITY_EVIDENCE"
+    ],
+    "bundleSha256": null,
+    "hostedVerified": false
+  },
+  "public": {
+    "pins": 79,
+    "text": 23,
+    "png": 56,
+    "realAssembly": "pending",
+    "nativeValidation": "pending",
+    "vmRenderingsPlanned": 45,
+    "browserRenderingsPlanned": 42,
+    "cdnLayout": "not-verified",
+    "releaseSha256": null
+  },
+  "inventory": {
+    "privateAssets": 3,
+    "serverModules": 19,
+    "npmPackages": 14,
+    "hostedEntrypoint": null
+  },
+  "prerequisites": [
+    {
+      "id": "P01",
+      "canonicalState": "pending",
+      "localStatus": "pending-independent-review",
+      "remaining": "R01–R12 no signed conclusion; prior review packet is not an approval of this new candidate",
+      "hostedSatisfied": false
+    },
+    {
+      "id": "P02",
+      "canonicalState": "pending",
+      "localStatus": "partial-readonly-baseline",
+      "remaining": "Five migration and 21 catalog pins historical; E03/E07–E12 and password protection treatment pending",
+      "hostedSatisfied": false
+    },
+    {
+      "id": "P03",
+      "canonicalState": "pending",
+      "localStatus": "partial-sandbox",
+      "remaining": "Synthetic persistent grants and identity linking; formal designation and issuance/revocation governance pending",
+      "hostedSatisfied": false
+    },
+    {
+      "id": "P04",
+      "canonicalState": "pending",
+      "localStatus": "partial-sandbox",
+      "remaining": "Signed RS256/ES256, live local AAL downgrade; real issuers/JWKS/session provider pending",
+      "hostedSatisfied": false
+    },
+    {
+      "id": "P05",
+      "canonicalState": "pending",
+      "localStatus": "partial-sandbox",
+      "remaining": "Six local Hyperdrive bindings; hosted Access coverage, TLS/cache/pool and scoped logins pending",
+      "hostedSatisfied": false
+    },
+    {
+      "id": "P06",
+      "canonicalState": "pending",
+      "localStatus": "partial-sandbox",
+      "remaining": "79 public pins, 3 private assets, 19 modules, 14 npm packages; actual public assembly/VM/Chromium, hosted entrypoint and release hash pending",
+      "hostedSatisfied": false
+    },
+    {
+      "id": "P07",
+      "canonicalState": "pending",
+      "localStatus": "partial-sandbox",
+      "remaining": "Eight-component rollback/suspension rehearsal; institutional migration, backup/recovery and drain design pending",
+      "hostedSatisfied": false
+    },
+    {
+      "id": "P08",
+      "canonicalState": "pending",
+      "localStatus": "pending-independent-review",
+      "remaining": "Exact integrated release, migration review, named roles and change window absent",
+      "hostedSatisfied": false
+    },
+    {
+      "id": "P09",
+      "canonicalState": "pending",
+      "localStatus": "pending-authorization",
+      "remaining": "Separate exact-SHA hosted DEV authorization absent",
+      "hostedSatisfied": false
+    },
+    {
+      "id": "P10",
+      "canonicalState": "pending",
+      "localStatus": "not-run-hosted",
+      "remaining": "No hosted validation performed",
+      "hostedSatisfied": false
+    },
+    {
+      "id": "P11",
+      "canonicalState": "pending",
+      "localStatus": "not-run-hosted",
+      "remaining": "No hosted evidence to accept independently",
+      "hostedSatisfied": false
+    },
+    {
+      "id": "P12",
+      "canonicalState": "pending",
+      "localStatus": "pending-authorization",
+      "remaining": "No restricted DEV release authorization",
+      "hostedSatisfied": false
+    }
+  ],
+  "acceptanceChecks": [
+    {
+      "id": "T01",
+      "localStatus": "partial-sandbox",
+      "hostedState": "not-run"
+    },
+    {
+      "id": "T02",
+      "localStatus": "partial-sandbox",
+      "hostedState": "not-run"
+    },
+    {
+      "id": "T03",
+      "localStatus": "partial-sandbox",
+      "hostedState": "not-run"
+    },
+    {
+      "id": "T04",
+      "localStatus": "partial-sandbox",
+      "hostedState": "not-run"
+    },
+    {
+      "id": "T05",
+      "localStatus": "partial-sandbox",
+      "hostedState": "not-run"
+    },
+    {
+      "id": "T06",
+      "localStatus": "partial-sandbox",
+      "hostedState": "not-run"
+    },
+    {
+      "id": "T07",
+      "localStatus": "partial-sandbox",
+      "hostedState": "not-run"
+    },
+    {
+      "id": "T08",
+      "localStatus": "partial-historical-readonly",
+      "hostedState": "not-run"
+    },
+    {
+      "id": "T09",
+      "localStatus": "partial-sandbox",
+      "hostedState": "not-run"
+    },
+    {
+      "id": "T10",
+      "localStatus": "partial-sandbox",
+      "hostedState": "not-run"
+    },
+    {
+      "id": "T11",
+      "localStatus": "partial-sandbox",
+      "hostedState": "not-run"
+    },
+    {
+      "id": "T12",
+      "localStatus": "pending-independent-review",
+      "hostedState": "not-run"
+    }
+  ],
+  "independentReview": "pending",
+  "integratedRelease": null,
+  "authorization": null
+}
