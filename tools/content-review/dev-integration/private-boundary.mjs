@@ -23,7 +23,11 @@ export function createPrivateRehearsalBoundary({mode,configuredOrigin,configured
    // is never a successful admission by itself. Evaluate every request.
    const admission=await verifyAdmission(request);
    if(admission!==true)return deny();
-   if(!asset)return await api(request);
+   if(!asset){
+    const result=await api(request);
+    if(await verifyAdmission(request)!==true)return deny();
+    return result;
+   }
    const data=await loadAsset(u.pathname);
    if(typeof data!=="string"||data.length===0||new TextEncoder().encode(data).length>300000)return deny(503);
    if(await verifyAdmission(request)!==true)return deny();
