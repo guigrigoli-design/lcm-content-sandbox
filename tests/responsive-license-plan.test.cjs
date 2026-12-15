@@ -1,0 +1,5 @@
+"use strict";
+const {test}=require("node:test"),assert=require("node:assert/strict"),p=require("../docs/03g8o5-responsive-license.json"),{verifyResponsivePlan,compareVisual}=require("../tools/content-review/dev-integration/responsive-license-plan.cjs");
+test("03G.8O.5 version-specific license texts and four viewport plan are fixed",()=>assert.deepEqual(verifyResponsivePlan({mode:"local-test",configuredMarker:p.stage}),{stage:p.stage,licenseTexts:3,viewports:4,redistributionApproved:false,decision:"NO_GO"}));
+test("03G.8O.5 pixel evidence reports exact differences and refuses incomplete coverage",()=>{assert.deepEqual(compareVisual({a:"1",b:"2"},{a:"1",b:"3"},2),{pairs:2,matching:1,differences:["b"]});assert.throws(()=>compareVisual({a:"1"},{b:"1"},1),/visual-coverage/);});
+test("03G.8O.5 no hosted authorization or fabricated license approval",()=>{assert.throws(()=>verifyResponsivePlan({mode:"production",configuredMarker:p.stage}),/scope/);assert.throws(()=>verifyResponsivePlan({mode:"local-test",configuredMarker:p.stage,manifest:{...p,licenseRedistributionApproved:true}}),/scope/);});
