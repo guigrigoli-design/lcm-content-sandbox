@@ -3,6 +3,7 @@
 const http=require("node:http");
 const {readFileSync}=require("node:fs"),{join}=require("node:path");
 const {repository}=require("../simulation-scope.cjs");
+const {validate}=require("../../../js/content-safety.js");
 const LIMIT=8192,RESPONSE_LIMIT=300000;
 const assets=Object.freeze({
  "/":["../../admin-center/reviewer/index.html","text/html"],
@@ -22,10 +23,6 @@ const text=(x,n)=>typeof x==="string"&&x.length<=n;
 const int=x=>Number.isSafeInteger(x);
 const version=x=>int(x)&&x>=1&&x<=100;
 const kind=x=>["news","events"].includes(x);
-const langs=x=>exact(x,"en,es,pt")&&Object.values(x).every(v=>text(v,250000));
-const contentRow=x=>exact(x,"desc,image,title")&&langs(x.title)&&langs(x.desc)&&text(x.image,1024)||
- exact(x,"active,day,desc,id,material_link,month,time,title,type")&&typeof x.active==="boolean"&&int(x.id)&&text(x.day,32)&&
- langs(x.desc)&&langs(x.month)&&langs(x.title)&&langs(x.type)&&text(x.time,128)&&text(x.material_link,2048);
 function project(cmd,r){
  check(r&&typeof r==="object");
  if(cmd.action==="logout"){check(exact(r,"closed")&&r.closed===true);return {closed:true};}
@@ -49,7 +46,7 @@ function project(cmd,r){
  if(cmd.action==="open"){
   if(exact(r,"previous")){const p=r.previous;check(exact(p,"attempt,id,mandate")&&p.id===cmd.id&&p.mandate===cmd.mandate&&attempt(p.attempt));return r;}
   const v=r.view;check(exact(r,"view")&&exact(v,"binding,content,id,version")&&v.id===cmd.id&&version(v.version)&&binding(v.binding)&&
-   Array.isArray(v.content)&&v.content.length<=2000&&v.content.every(contentRow));return r;
+   Array.isArray(v.content)&&v.content.length<=2000&&(validate("news",v.content)||validate("events",v.content)));return r;
  }
  if(cmd.action==="save"){check(exact(r,"saved")&&r.saved===true);return r;}
  check(exact(r,"result"));const v=r.result;
@@ -100,11 +97,15 @@ async function serveAuthenticatedLocal({mode,transport,ttlMs=300000,maxInflight=
    try{cmd=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(chunks)));}catch{return send(400,{error:"BLOCKED"});}
    if(!cmd||typeof cmd!=="object"||Array.isArray(cmd)||!["list","open","save","write","read","logout"].includes(cmd.action)||
     Object.keys(cmd).some(k=>!["action","page","id","mandate","attempt","binding","decision","reasonCode"].includes(k)))return send(400,{error:"BLOCKED"});
+   // Router still checks exact command shapes and authorization. Reject non-scalar inputs before dispatch.
+   if(Object.values(cmd).some(v=>typeof v!=="string"||v.length>260))return send(400,{error:"BLOCKED"});
    write=cmd.action==="write";dispatched=true;
    const result=await transport.dispatch({bearer:req.headers.authorization.slice(7),command:cmd});
    if(closed||Date.now()>=expires)throw Error("EXPIRED");
-   const safe=project(cmd,result);const encoded=JSON.stringify(safe);
-   if(Buffer.byteLength(encoded)>RESPONSE_LIMIT)throw Error("RESPONSE_LIMIT");
+   // Snapshot once; validate the exact JSON representation that will be sent.
+   const encoded=JSON.stringify(result);
+   if(typeof encoded!=="string"||Buffer.byteLength(encoded)>RESPONSE_LIMIT)throw Error("RESPONSE_LIMIT");
+   project(cmd,JSON.parse(encoded));
    if(!res.destroyed&&!res.writableEnded){res.writeHead(200,{"Content-Type":"application/json; charset=utf-8"});res.end(encoded);}
   }catch{send(409,{error:write&&dispatched?"WRITE_UNCONFIRMED":"BLOCKED",mayRetry:false});}
   finally{if(claimed)inflight--;}
