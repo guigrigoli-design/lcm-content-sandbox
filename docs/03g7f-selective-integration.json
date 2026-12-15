@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "state": "planning-only",
+  "deployment": "blocked",
+  "sandboxBase": "c1752343ef91aa8e259120564fbae018edc547a5",
+  "siteCandidate": "0b674180eadf2b8ccabd66192029bda567bc136a",
+  "siteMain": "1d04d278528f770bf098d28b4e778600e14f3c6b",
+  "siteBuild": {
+    "scripts/build-static.cjs": "e0aaeb1e6995556e5b8cd2e7cb6013f7d70436dd",
+    "scripts/test-dist.cjs": "638d3736131b0e89c845094d9b00a328038bb542",
+    "scripts/worker-pipeline.cjs": "54500b29fb56b025459473b7bc78bb96cb43f2ea",
+    "wrangler.jsonc": "01d51acdded8aa8002c036720bc8e7da1683fc50",
+    "js/content-safety.js": "6ec05dcfd6bd06e579b8b2e2fa9133f1d6e496aa"
+  },
+  "serverCandidates": {
+    "tools/content-review/institutional-identity/session-control.cjs": "8ac982d2597bc8d4f30c60ca91ac9b79b8cf984f",
+    "tools/content-review/institutional-identity/authority.cjs": "0a7023dc0a693563a777ce51e85dad5801d1a043",
+    "tools/content-review/institutional-identity/jwt-verifier.cjs": "915f4d2612f7dc880043aaab946020309b7ff943",
+    "tools/content-review/institutional-identity/contract.cjs": "5a24048ae9c3ee4d571e03e0eedc17ea2d731cea",
+    "tools/content-review/distributed-checkpoint/stateless.cjs": "ad83b6e38ab3990dbc3dd941cb3f20b07c9648c6",
+    "tools/content-review/distributed-checkpoint/server.cjs": "04ccd0b372bc73055e101c28f97c685692b7e1a0",
+    "tools/content-review/distributed-checkpoint/http-protocol.cjs": "1290bf7b89d4e0099e88724a3c2c63e73695a705",
+    "tools/content-review/shared-queue/server.cjs": "675b3c03a6d7329491febe82d6ea5727b5e3a459",
+    "tools/content-review/review-recovery/server.cjs": "af5500bcae420b1603fd191fa65656e8470da1a6",
+    "tools/content-review/distributed-checkpoint/fetch-boundary.mjs": "64c3f92aedc76cd116df2d6e79fe646838305fed",
+    "tools/content-review/distributed-checkpoint/worker-pg.mjs": "356c54d0e1837961baaae088865ba5b52fc15a1d",
+    "tools/content-review/simulation-scope.cjs": "0ef0d26bf293f0e7e35d9da5e8cea8c15579e4d5",
+    "tools/content-review/editorial-catalogs.cjs": "528ce91cd3274936b0e6ae5366b97d4bed5c358c"
+  },
+  "sharedValidator": {
+    "js/content-safety.js": "84f1d1a275ba86bc79a9a6464b2c7511b32ae274"
+  },
+  "privateAssets": {
+    "tools/admin-center/persistent/index.html": "c6650aae753de3bd5dd5f0fdfd91f1f8bea8adc2",
+    "tools/admin-center/persistent/start.mjs": "ae96dd9c82d036cfb8bdf848596f0766cc7015cf",
+    "tools/admin-center/reviewer/review.css": "67749f807351139d913fc69b08f35cdf0f3416e5"
+  },
+  "dependencyReference": {
+    "tools/runtime-deps/package.json": "fd7061554fe1d1972a86ef8707f9fba22aa215c3",
+    "tools/runtime-deps/package-lock.json": "9c1e050062d1273074c8fb82ec90712d6715aa32"
+  },
+  "builtins": [
+    "node:crypto"
+  ],
+  "excluded": [
+    "tests/",
+    "docs/",
+    "tools/content-review/dev-audit/",
+    "tools/content-review/institutional-identity/http-local.cjs",
+    "tools/content-review/institutional-identity/transport.cjs",
+    "*.sql",
+    "wrangler fixture configurations"
+  ],
+  "requiredBeforeHosted": [
+    "reconcile-public-validator",
+    "real-jwt-jwks-and-authoritative-auth",
+    "transactional-authority-and-human-competence",
+    "session-revocation-provider",
+    "dev-only-entry-and-access",
+    "separate-private-asset-boundary",
+    "hosted-connection-cache-tls",
+    "institutional-migrations-and-suspension",
+    "independent-review",
+    "explicit-write-authorization"
+  ]
+}

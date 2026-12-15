@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "source": "Supabase DEV read-only, 2026-12-15, PR 110 report c1752343ef91aa8e259120564fbae018edc547a5",
+  "postgresVersion": 170012,
+  "routines": {
+    "lcm_private.admin_session_valid": "5cd4c6230356f98278a7f000b5360cfef1876588fc7a2b7a70e07db945a74a18",
+    "lcm_private.audit_profile_change": "1436d8bc1d4c0e80c00e0db1c0ef702f85b8d1e7eac259447700209dcfbce834",
+    "lcm_private.invalidate_profile_sessions": "fb1a1439b6e3cf28b48ee06f858cbefabac25f6ea8b37f5add6b978904db7abf",
+    "lcm_private.is_admin": "c41d8541eb409a27f5eedc2e83f8835dfa7fd1acda7365eda5c2eebfb1eb3c2c",
+    "lcm_private.lock_invite_admin_session": "54ec9493adc614832474f58696ca1e8735e0bd25d51f795fac0642b15bc6421a",
+    "lcm_private.profile_session_valid": "fea2e4dacee366b93553b73f0c14f9b72d0c4e6b30a311d3a546cf014ba01abe",
+    "lcm_private.set_profile_active": "d78c82ff3b58dcfc02dd3cafa679366e0060e286346c81560952b033ecdef3e4",
+    "public.lcm_access_context": "63dfb4f35a9bcc3404885b49b8d3b8cb5968608ee09e108bc9e9850f6ae2108c",
+    "public.lcm_admin_session_valid": "8192b509947425f4e3f3ddb8d3155451a8b8f859ad90f24f3f259cee6df8a703",
+    "public.lcm_complete_invite": "19a0c9300269641976b773501898873c7ebc75c15cafd05d078960b0175e378e",
+    "public.lcm_complete_invite_v2": "d5941247f90941a232a0280c632527123bc6a2de1962fc9c6bbca5aa294af014",
+    "public.lcm_fail_invite": "d79806138d2521a8e6291977cb119dac57226ac6b8f80ec8e6413c21ad9d3cd0",
+    "public.lcm_reserve_invite": "197399e46b2fb5c9743b0cab1717e9b3afa50e99f38ee2e10e73b8f47abd8d7d",
+    "public.lcm_reserve_invite_v2": "d65656c058ec3240f521f6b904a59ce4f67dcd3a1c74c35c5c6313668ab94f5e",
+    "public.lcm_set_profile_active": "c2f153d7afa69a70fcf7207692382a214b44e2f9b0a2a20d163cc4ea288f13e4"
+  },
+  "policies": {
+    "public.lcm_access_audit.lcm_audit_admin_read": "a4e65d1a9dbf45d9dd70fce6c715bc0a5375b73712056123db9e8dd69a33b983",
+    "public.lcm_invite_attempts.lcm_invite_audit_read": "a4e65d1a9dbf45d9dd70fce6c715bc0a5375b73712056123db9e8dd69a33b983",
+    "public.lcm_profiles.lcm_profile_read": "7ef851986e139edcd82c2105ec4d3c195f042a129113daa5157553afeb4738cd"
+  },
+  "index": {
+    "lcm_single_administrator": "abeb8f41abb841a5fc9d4b954fa9bddcee610260196225f6f2aee1b2c6b16470"
+  },
+  "triggers": {
+    "lcm_audit_profile": "11a1ac53ab1cd6c4baffde59620dab65bf842258811d2a7d6d479e147dc8c048",
+    "lcm_profile_session_cutoff": "43556c89276b4c4568e7147e5b48cbfb5bc917d5e1203b76699482c98d089431"
+  }
+}
