@@ -5,6 +5,7 @@ const labels={not_observed:"Sem reserva observada",reserved:"Reserva registrada"
 const reasons={approve:{verified_content:"Conteúdo conferido"},return:{changes_required:"Ajustes necessários",missing_evidence:"Faltam evidências"},reject:{invalid_content:"Conteúdo inválido",policy_conflict:"Incompatibilidade com as normas"}};
 const decisions={approve:"Aprovar",return:"Devolver",reject:"Rejeitar"},results={approve:"Aprovada",return:"Devolvida",reject:"Rejeitada"};
 let key="",generation=0,busy=false,items=[],selected,expiry,sessionTimer,clock=0;
+const uncertain=new Set();
 const dialog=document.querySelector("dialog"),detail=$("detail");
 function clear(){
  clearTimeout(expiry);if(dialog.open)dialog.close();$("summary").textContent="";$("confirm").onclick=null;
@@ -82,6 +83,10 @@ async function open(row){
  }
  for(const [lang,name] of [["pt","Português"],["en","English"],["es","Español"]]){const b=button(name,()=>show(lang));b.lang=lang;group.append(b);}
  detail.append(group,body);show("pt");
+ if(r.checkpoint.state==="reserved"&&uncertain.has(r.checkpoint.attempt)){
+  note("A tentativa anterior não foi confirmada. Consulte o estado; não encaminhe outra decisão nesta interface.");
+  detail.append(button("Consultar estado",()=>void run(()=>open(row)),"primary"));detail.focus();return;
+ }
  if(r.checkpoint.state==="not_observed"){
   detail.append(button("Reservar tentativa",()=>void run(async()=>{
    if(!guard(row))return;
@@ -107,8 +112,8 @@ async function open(row){
    $("confirm").onclick=()=>{if(busy||!guard(row))return;dialog.close();$("confirm").onclick=null;void run(async()=>{
     const attempt=r.checkpoint.attempt;heading("Encaminhando decisão");
     try{await send(ref(row,"write",{attempt,decision:d,reasonCode}));}
-    catch{if(guard(row)){heading("Confirmação pendente");note("A resposta não confirmou a operação. Não reenvie. Consulte o estado persistente.");detail.append(button("Consultar estado",()=>void run(()=>open(row)),"primary"));}return;}
-    if(guard(row))await open(row);
+    catch{if(g===generation&&guard(row)){uncertain.add(attempt);heading("Confirmação pendente");note("A resposta não confirmou a operação. Não reenvie. Consulte o estado persistente.");detail.append(button("Consultar estado",()=>void run(()=>open(row)),"primary"));}return;}
+    if(g===generation&&guard(row))await open(row);
    });};
    dialog.showModal();
   };
