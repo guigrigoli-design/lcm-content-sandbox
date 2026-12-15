@@ -26,8 +26,9 @@ export default {async fetch(request,env){
  if(request.method==="GET"&&request.url===origin+"/")return new Response("READY");
  // Fixed synthetic vector self-test, confined to this workerd fixture.
  if(request.method==="GET"&&request.url===origin+"/jwt-selftest"){
-  try{return Response.json(await exerciseRuntime(),{headers:{"Cache-Control":"no-store"}});}
-  catch{return Response.json({error:"JWT_VECTOR_FAILED"},{status:409,headers:{"Cache-Control":"no-store"}});}
+  let stage="start";
+  try{return Response.json(await exerciseRuntime(value=>{stage=value;}),{headers:{"Cache-Control":"no-store"}});}
+  catch{console.log("03G.7B synthetic crypto self-test failed at "+stage);return Response.json({error:"JWT_VECTOR_FAILED"},{status:409,headers:{"Cache-Control":"no-store"}});}
  }
  const resolver=identity();
  // A fresh resolver and authorization per request; no mutable data shared by isolates.
