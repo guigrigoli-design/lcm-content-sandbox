@@ -1,0 +1,399 @@
+{
+  "schema": 1,
+  "date": "2026-12-15",
+  "scope": "disposable-rehearsal-only",
+  "deployment": "blocked",
+  "independentReview": "pending",
+  "candidate": {
+    "repository": "guigrigoli-design/lcm-content-sandbox",
+    "repositoryId": 1489289295,
+    "pull": 118,
+    "commit": "b9dbcbe10d38f9f93cae9580f27a8c4ae8094d5e",
+    "incrementalBase": "7c80fe924c378e84a9ff32c65c9350c462788e4e",
+    "incrementalCommits": 78,
+    "incrementalFiles": 57,
+    "main": "fe1188dea41866db08af7be0b0d0e63a57c7a0de",
+    "aheadOfMain": 369,
+    "mainComparisonFilesReturned": 300,
+    "mainComparisonExhaustive": false
+  },
+  "site": {
+    "repository": "guigrigoli-design/lcm-eceme",
+    "main": "1d04d278528f770bf098d28b4e778600e14f3c6b",
+    "candidate": "0b674180eadf2b8ccabd66192029bda567bc136a",
+    "pull": 29,
+    "aheadOfMain": 11,
+    "comparisonFiles": 27,
+    "integrated": false
+  },
+  "historical": {
+    "path": "docs/03g7a-release-audit.json",
+    "blob": "dd7afaa34661b8c64fee2a79d5c1e9870c7dadd9",
+    "pinnedCount": 45
+  },
+  "delta": {
+    ".github/workflows/private-browser-worker-pg.yml": {
+      "status": "added",
+      "blob": "a8896d2e4f2eb777b738fd2f7be475690de91d4d"
+    },
+    "docs/03g7e-dev-catalog-fingerprints.json": {
+      "status": "added",
+      "blob": "2cbd63b589fd3425748e3490c03ac52ac5af9f41"
+    },
+    "docs/03g7f-selective-integration.json": {
+      "status": "added",
+      "blob": "caef56f24ef47dfc88ea645327d2ff0c0e7ba22e"
+    },
+    "docs/03g7f5-private-distribution.json": {
+      "status": "added",
+      "blob": "f6b1383378058498e60da075156a70b9f594548c"
+    },
+    "docs/pacote-03g7b-verificacao-jwt.md": {
+      "status": "added",
+      "blob": "2c6b39d8287c0d983797b682709b08fe91063a5c"
+    },
+    "docs/pacote-03g7c-autorizacoes-competencia.md": {
+      "status": "added",
+      "blob": "29a30e49a2e61d98b4410f23c0e3ea5ec5e9594f"
+    },
+    "docs/pacote-03g7d-gerenciamento-sessoes.md": {
+      "status": "added",
+      "blob": "97130f73e5d66707ebdd5dee6bfe8c116e6da415"
+    },
+    "docs/pacote-03g7e-protocolo-auditoria-dev.md": {
+      "status": "added",
+      "blob": "23c43e797c7f69b18b49c335cd2cfebd4e93c90c"
+    },
+    "docs/pacote-03g7e-relatorio-auditoria-dev.md": {
+      "status": "added",
+      "blob": "27fbcf3aededc11621bebfaec434f2d6046302d8"
+    },
+    "docs/pacote-03g7f-integracao-seletiva.md": {
+      "status": "added",
+      "blob": "ce6758adde37f2afd1f4d52ee32f03e9c518a425"
+    },
+    "docs/pacote-03g7f1-fronteira-privada.md": {
+      "status": "added",
+      "blob": "1d1223e36c72867f7e139f83445d4724d820357e"
+    },
+    "docs/pacote-03g7f2-access-criptografico.md": {
+      "status": "added",
+      "blob": "287a90caba60717750ec2fdf2b030409772aa2f8"
+    },
+    "docs/pacote-03g7f3-integracao-identidades.md": {
+      "status": "added",
+      "blob": "1a17995982f432fc279bbcbc5bb09acbdafe685f"
+    },
+    "docs/pacote-03g7f4-registro-persistente.md": {
+      "status": "added",
+      "blob": "d639c5f7aa847b3d95eb23415e1e9d9931c9dc86"
+    },
+    "docs/pacote-03g7f5-distribuicao-privada.md": {
+      "status": "added",
+      "blob": "f8500d9274119038c789451533d7a9a72316b568"
+    },
+    "docs/pacote-03g7g1-suspensao-integrada.md": {
+      "status": "added",
+      "blob": "a8b0bb19018fa7c0042eef1f2f4b5a29ab61172d"
+    },
+    "docs/pacote-03g7g2-cadeia-integrada.md": {
+      "status": "added",
+      "blob": "72d31eafe678bebf95b8e4b08febbbff4df04940"
+    },
+    "tests/access-verifier.test.cjs": {
+      "status": "added",
+      "blob": "5912ab8d79e9af12626dc1d58b5ed93e2c60cefe"
+    },
+    "tests/authority-contract.test.cjs": {
+      "status": "added",
+      "blob": "41cda8448c05e14402c502c58c3730f3ec9a99f0"
+    },
+    "tests/authority-registry-readers.test.cjs": {
+      "status": "added",
+      "blob": "c9f92baa3296d47eac1c6d041c32454309ece4ae"
+    },
+    "tests/extended-suspension.test.cjs": {
+      "status": "added",
+      "blob": "597439e832aa9e1e8fad9f6a915f2fe393c71c9d"
+    },
+    "tests/identity-link.test.cjs": {
+      "status": "added",
+      "blob": "82c1c1dc2d54eeacadb146d8c7d52989a16a8b58"
+    },
+    "tests/integration/access-vectors.mjs": {
+      "status": "added",
+      "blob": "871ef6a4d65dd6c0c7f6e4097ec78198b8bd2ad7"
+    },
+    "tests/integration/authenticated-worker-smoke-run.cjs": {
+      "status": "modified",
+      "blob": "1aee5a6fa40bce657593fca32ef0b9c44e02da06"
+    },
+    "tests/integration/authenticated-worker-smoke.mjs": {
+      "status": "modified",
+      "blob": "0fae3b356feba54206727fd48e34cb4c44cb9745"
+    },
+    "tests/integration/authority-fixture.cjs": {
+      "status": "added",
+      "blob": "d7aa11c112e2aaa7ecac3e6034bf14f1a80a8478"
+    },
+    "tests/integration/authority-pg.cjs": {
+      "status": "added",
+      "blob": "da9b78d3f12a7bcd0e506f41caede5ed423dbf57"
+    },
+    "tests/integration/authority-registry-pg.cjs": {
+      "status": "added",
+      "blob": "2f0787199b09f0fd64b47c30eb19a95a4e73d159"
+    },
+    "tests/integration/extended-suspension-pg.cjs": {
+      "status": "added",
+      "blob": "156d84ee7487a01a4446b4ec41725ec5d06e9618"
+    },
+    "tests/integration/increment-pg.cjs": {
+      "status": "modified",
+      "blob": "c9c8c16a1d22d9ce9f5885fdc634ee4c0975ead4"
+    },
+    "tests/integration/jwt-vectors.mjs": {
+      "status": "added",
+      "blob": "983c580a23922a47009ec7aae1cf85697df4a865"
+    },
+    "tests/integration/private-browser-fixture.sql": {
+      "status": "added",
+      "blob": "89fa31e65d3d32f9ecfadab3a604f1f90e23fcd5"
+    },
+    "tests/integration/private-browser-run.cjs": {
+      "status": "added",
+      "blob": "fe07b3202cb41d20a53e795cb5d6e2bfe761405c"
+    },
+    "tests/integration/private-browser-worker.mjs": {
+      "status": "added",
+      "blob": "9f8d08695341b9338aa6fee837b6287e9ec4cf23"
+    },
+    "tests/integration/recovery-pg.cjs": {
+      "status": "modified",
+      "blob": "020882b86018bdab624309adf6bf6322555c78e2"
+    },
+    "tests/integration/wrangler-private-browser.json": {
+      "status": "added",
+      "blob": "b1fd16da7824c0151817b9f24df290632492ffac"
+    },
+    "tests/jwt-verifier.test.cjs": {
+      "status": "added",
+      "blob": "f552112bc4fca3ce36d5fdb9e55b05ecff401b7c"
+    },
+    "tests/private-distribution.test.cjs": {
+      "status": "added",
+      "blob": "b4c94699fd280ff7de10375188443762111bb981"
+    },
+    "tests/private-rehearsal-boundary.test.cjs": {
+      "status": "added",
+      "blob": "025d35e3bca806c3e04f4123dc992967ec261d2c"
+    },
+    "tests/selective-integration.test.cjs": {
+      "status": "added",
+      "blob": "6ecfbc79c5011c24d5a9ca0556ca4c391527b68f"
+    },
+    "tests/session-control.test.cjs": {
+      "status": "added",
+      "blob": "05b90d96813420b5a156cd0539a5c8219d275aa2"
+    },
+    "tools/admin-center/private-readonly/index.html": {
+      "status": "added",
+      "blob": "807ff9719a73b9a977cc6d619b7a66a75d95f6f7"
+    },
+    "tools/admin-center/private-readonly/start.mjs": {
+      "status": "added",
+      "blob": "9d4ad0606f5aad84504a118ff4311b7dc99f93e9"
+    },
+    "tools/content-review/authority-registry/install.sql": {
+      "status": "added",
+      "blob": "caea2de958e0580efed91c5c1d6c25abe23a3022"
+    },
+    "tools/content-review/authority-registry/readers.cjs": {
+      "status": "added",
+      "blob": "a05a00f1825ded12b040561efb17bb5e178de6b0"
+    },
+    "tools/content-review/authority-registry/suspend.sql": {
+      "status": "added",
+      "blob": "8a087fe8ffdb8f0f7295b5f71b84b850b125287e"
+    },
+    "tools/content-review/dev-audit/metadata-readonly.sql": {
+      "status": "added",
+      "blob": "3c3436d1e68909e0c54d818087165da16b92e8b7"
+    },
+    "tools/content-review/dev-integration/access-verifier.cjs": {
+      "status": "added",
+      "blob": "7d6f1d8cf43b3cd52426db693d4bf9f1be9cf676"
+    },
+    "tools/content-review/dev-integration/identity-link.cjs": {
+      "status": "added",
+      "blob": "00d94808467ebd8476c5ef27e67c80a9d8ebe4df"
+    },
+    "tools/content-review/dev-integration/linked-private-boundary.mjs": {
+      "status": "added",
+      "blob": "4d6b049e3f6aedbd92aad8eb35cbd2d6002f85fd"
+    },
+    "tools/content-review/dev-integration/persistent-private-boundary.mjs": {
+      "status": "added",
+      "blob": "d05381528313237a58f331c401d096d8512e0ad9"
+    },
+    "tools/content-review/dev-integration/private-boundary.mjs": {
+      "status": "added",
+      "blob": "3f35f09623e73fe69587e3f7765b9ee88bcb762a"
+    },
+    "tools/content-review/dev-integration/private-package.cjs": {
+      "status": "added",
+      "blob": "4c9186fbb2d8ce10b1a37909fbb092f9da288784"
+    },
+    "tools/content-review/institutional-identity/authority.cjs": {
+      "status": "added",
+      "blob": "0a7023dc0a693563a777ce51e85dad5801d1a043"
+    },
+    "tools/content-review/institutional-identity/jwt-verifier.cjs": {
+      "status": "added",
+      "blob": "915f4d2612f7dc880043aaab946020309b7ff943"
+    },
+    "tools/content-review/institutional-identity/session-control.cjs": {
+      "status": "added",
+      "blob": "8ac982d2597bc8d4f30c60ca91ac9b79b8cf984f"
+    },
+    "tools/content-review/integrated-suspension/extended.cjs": {
+      "status": "added",
+      "blob": "63173644d51584a7d77e91def9832e66bc14fee9"
+    }
+  },
+  "evidence": {
+    "source": "github-actions-completed-success",
+    "commit": "b9dbcbe10d38f9f93cae9580f27a8c4ae8094d5e",
+    "runs": [
+      {
+        "id": 49598627673,
+        "jobs": {
+          "sandbox-real-driver": 152735436415,
+          "sandbox-journal": 152735437026,
+          "sandbox-core": 152735437036,
+          "sandbox-workerd": 152735437064
+        }
+      },
+      {
+        "id": 49598627659,
+        "jobs": {
+          "private-browser-worker-pg": 152735435243
+        }
+      }
+    ],
+    "core": 632,
+    "postgres": 146,
+    "http": 5,
+    "integratedIncremental": 123,
+    "integratedOverlapsHistorical": true,
+    "markers": [
+      "PRIVATE_BROWSER_WORKER_PG_OK",
+      "EIGHT_COMPONENT_SUSPENSION_OK",
+      "WORKER_PG_TRANSPORT_OK",
+      "WORKER_PG_WRITES_OK",
+      "PERSISTENT_HTTP_UI_OK",
+      "JWT_CRYPTO_WORKERD",
+      "ACCESS_CRYPTO_WORKERD"
+    ],
+    "hostedTested": false,
+    "accessInjectionSimulated": true,
+    "identityProviderFixture": true,
+    "browserReadOnly": true
+  },
+  "devAudit": {
+    "projectRef": "myfgimscxvczmkhxunij",
+    "migrationHashesMatched": 5,
+    "catalogFingerprintsMatched": 21,
+    "confirmed": [
+      "E01",
+      "E02",
+      "E04",
+      "E05",
+      "E06"
+    ],
+    "partial": [
+      "E03",
+      "E12"
+    ],
+    "unverified": [
+      "E07",
+      "E08",
+      "E09",
+      "E10",
+      "E11"
+    ],
+    "securityWarning": "auth_leaked_password_protection"
+  },
+  "gates": [
+    {
+      "id": "G01",
+      "requirement": "JWT and project/application binding",
+      "state": "sandbox-confirmed",
+      "remaining": "Real issuers, audiences, JWKS sources and hosted configuration",
+      "hostedApproved": false
+    },
+    {
+      "id": "G02",
+      "requirement": "Authoritative grants and human authority",
+      "state": "sandbox-partial",
+      "remaining": "Formal human authority, audited issuance and transactional revocation",
+      "hostedApproved": false
+    },
+    {
+      "id": "G03",
+      "requirement": "Institutional session revocation",
+      "state": "sandbox-partial",
+      "remaining": "Real Auth termination/refresh provider and concurrent commit semantics",
+      "hostedApproved": false
+    },
+    {
+      "id": "G04",
+      "requirement": "DEV live baseline read-only",
+      "state": "partial",
+      "remaining": "E03 residual ACL/Data API review; E07–E11 and E12 completion",
+      "hostedApproved": false
+    },
+    {
+      "id": "G05",
+      "requirement": "Hosted TLS/cache/pool/Access and credential isolation",
+      "state": "not-verified",
+      "remaining": "Cloudflare/Hyperdrive evidence and real technical logins",
+      "hostedApproved": false
+    },
+    {
+      "id": "G06",
+      "requirement": "Site release integration and asset exclusion",
+      "state": "sandbox-partial",
+      "remaining": "Validator reconciliation, isolated site candidate and public distribution verification",
+      "hostedApproved": false
+    },
+    {
+      "id": "G07",
+      "requirement": "Migration/suspension authorization",
+      "state": "sandbox-partial",
+      "remaining": "Institutional migration design, backup, drain and explicit DEV write authorization",
+      "hostedApproved": false
+    },
+    {
+      "id": "G08",
+      "requirement": "Browser–Worker–PG and failure rehearsal",
+      "state": "sandbox-confirmed-read-only",
+      "remaining": "Hosted chain, grant revocation during Worker request and transactional writes",
+      "hostedApproved": false
+    },
+    {
+      "id": "G09",
+      "requirement": "Independent review",
+      "state": "pending",
+      "remaining": "Second reviewer attestation bound to immutable candidate",
+      "hostedApproved": false
+    },
+    {
+      "id": "G10",
+      "requirement": "Explicit deployment authorization",
+      "state": "pending",
+      "remaining": "Separate approval after gates, no implicit merge/deploy",
+      "hostedApproved": false
+    }
+  ]
+}
