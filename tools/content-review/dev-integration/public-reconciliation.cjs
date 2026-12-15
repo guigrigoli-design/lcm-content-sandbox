@@ -42,13 +42,23 @@ function prepareFromLocalGit({mode,configuredMarker,sourceDirectory}){
  check(fs.statSync(sourceDirectory).isDirectory(),"source");
  const directory=fs.realpathSync(sourceDirectory);
  // Ignore caller Git overrides, replacement objects and partial-clone lazy fetching.
- // Only cat-file on a pinned commit is allowed, never clone, fetch, checkout or npm.
+ // Only cat-file and ls-tree on a pinned commit are allowed, never clone, fetch, checkout or npm.
  const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^GIT_/i.test(k)));
  Object.assign(env,{GIT_NO_REPLACE_OBJECTS:"1",GIT_NO_LAZY_FETCH:"1",GIT_ALLOW_PROTOCOL:"",GIT_TERMINAL_PROMPT:"0",GIT_OPTIONAL_LOCKS:"0",GIT_CONFIG_NOSYSTEM:"1"});
  const git=args=>execFileSync("git",["-c","protocol.allow=never","-c","core.fsmonitor=false","-C",directory,...args],{env,stdio:["ignore","pipe","pipe"],timeout:10000,maxBuffer:32*1024*1024});
  const commit=plan.source.commit;
  check(git(["cat-file","-t",commit]).toString().trim()==="commit","commit");
- const source=p=>git(["cat-file","blob",commit+":"+p]);
+ const tree=new Map();
+ for(const item of git(["ls-tree","-r","-z",commit]).toString("utf8").split("\0").filter(Boolean)){
+  const m=/^(100644|100755) blob ([a-f0-9]{40})\t(.+)$/.exec(item);
+  if(m){check(!tree.has(m[3]),"duplicate-tree-path");tree.set(m[3],m[2]);}
+ }
+ const source=p=>{
+  check(tree.has(p),"regular-tree-blob:"+p);
+  const bytes=git(["cat-file","blob",commit+":"+p]);
+  check(blob(bytes)===tree.get(p),"tree-integrity:"+p);
+  return bytes;
+ };
  const list=source("scripts/public-assets.json");
  check(blob(list)===plan.source.publicManifestBlob&&blob(read("tests/fixtures/site-03g8a/public-assets.json"))===plan.source.publicManifestBlob&&JSON.stringify(JSON.parse(decode(list)))===JSON.stringify(assets),"manifest");
  check(assets.length===79&&new Set(assets).size===79&&assets.filter(p=>p.endsWith(".png")).length===56,"allowlist");
