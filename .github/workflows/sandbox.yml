@@ -219,3 +219,13 @@ jobs:
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           node tests/integration/dev-worker-smoke-run.cjs || { tail -80 "$RUNNER_TEMP/lcm-workerd.log"; exit 1; }
+
+      - name: Exercise authenticated read-only boundary in local workerd
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.171.1 dev --local --ip 127.0.0.1 --port 18766 --config tests/integration/wrangler-authenticated-smoke.json > "$RUNNER_TEMP/lcm-authenticated-workerd.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          node tests/integration/authenticated-worker-smoke-run.cjs || { tail -80 "$RUNNER_TEMP/lcm-authenticated-workerd.log"; exit 1; }
