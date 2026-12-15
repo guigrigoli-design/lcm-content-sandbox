@@ -170,6 +170,9 @@ module.exports=async function exercise(t,ctx){
    assert.equal((await call(first,aToken,tokens.author,mine)).status,200);
    await withdraw(r);
   }));
+  await t.test("03G.7F.4 persistent registry rehearsal",async group=>{
+   await require("./authority-registry-pg.cjs")(group,{db,transaction,readFile,author,reviewer,head});
+  });
  }finally{
   await transaction(db,readFile("../../tools/content-review/shared-queue/suspend.sql"));
   await Promise.all([queue.end(),receipt.end()]);
