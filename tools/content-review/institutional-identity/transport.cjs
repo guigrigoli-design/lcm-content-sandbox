@@ -59,7 +59,7 @@ function createAuthenticatedTransport({mode,identity,readHead,authorize,createRe
    check(exact(input,"bearer,command")&&typeof input.bearer==="string"&&input.bearer.length>0&&input.bearer.length<=16384);
    const bearer=input.bearer,cmd=structuredClone(input.command);
    // Authorize close by identity alone; revocation need not block local session cleanup.
-   const initial=await identity.resolve(bearer);k=key(initial);
+   const initial=await identity.resolve(bearer);check(uuid(initial?.userId)&&uuid(initial?.sessionId));k=key(initial);
    if(exact(cmd,"action")&&cmd.action==="logout"){
     s=sessions.get(k);check(!s?.busy&&(!s?dead.size+sessions.size<maxSessions:true));
     await close(k,s);return {closed:true};
@@ -73,6 +73,7 @@ function createAuthenticatedTransport({mode,identity,readHead,authorize,createRe
    }
    const ctx=await context(bearer,cmd);check(key(ctx.actor)===k&&same(initial,ctx.actor));
    if(s.ctx)check(stable(s.ctx,ctx));
+   if(s.uncertain)check(!["save","write"].includes(cmd.action));
    else{s.ctx=ctx;if(ctx.role==="reviewer"){
      // Provider receives only a revalidated per-request context, never browser role/identity.
      s.handler=await createReviewer({authorize:async()=>{
@@ -91,7 +92,11 @@ function createAuthenticatedTransport({mode,identity,readHead,authorize,createRe
    return result;
   }catch{
    // No automatic retry: any write dispatched may have committed.
-   if(claimed&&k)await close(k,s);
+   if(claimed&&k){
+    if(started){s.uncertain=true;}
+    else if(s.uncertain){/* preserve read-only recovery; every request still revalidates */}
+    else await close(k,s);
+   }
    throw Error(started?"TRANSPORT_WRITE_UNCONFIRMED":"TRANSPORT_BLOCKED");
   }finally{if(claimed&&s){s.live=null;s.busy=false;}}
  }
