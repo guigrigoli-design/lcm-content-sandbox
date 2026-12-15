@@ -50,6 +50,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),{spa
   await require("./received-flow.cjs")(browser);
   await require("./supervision-flow.cjs")(browser);
   await require("./unified-central-flow.cjs")(browser);
+  await require("./authenticated-http-flow.cjs")(browser);
   await require("./central-pg-flow.cjs")(browser,async()=>{
     await login("admin");await $("queue-list").click();await wait("queue-status","proposta(s)");
     const id=await $("queue-choice").locator("option").evaluateAll((opts,known)=>opts.find(o=>o.value&&!known.includes(o.value)&&o.textContent.includes("Enviada · Editorial")&&!o.textContent.includes("desatualizada"))?.value,[editorial,event]);

@@ -182,6 +182,8 @@ jobs:
         env:
           NODE_PATH: ${{ github.workspace }}/tools/runtime-deps/node_modules
         run: node --test tests/integration/local-pg.test.cjs
+      - name: Verify authenticated loopback HTTP boundary
+        run: node --test tests/integration/authenticated-http.test.cjs
       - name: Install browser for disposable database integration
         run: |
           npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1 alpinejs@3.13.3
