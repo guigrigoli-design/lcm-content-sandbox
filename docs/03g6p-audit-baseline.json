@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "scope": "disposable-rehearsal-only",
+  "site": {
+    "repository": "guigrigoli-design/lcm-eceme",
+    "main": "1d04d278528f770bf098d28b4e778600e14f3c6b",
+    "candidate": "0b674180eadf2b8ccabd66192029bda567bc136a",
+    "pull": 29
+  },
+  "sandbox": {
+    "repository": "guigrigoli-design/lcm-content-sandbox",
+    "main": "fe1188dea41866db08af7be0b0d0e63a57c7a0de",
+    "candidate": "7d7effeae4b3eaf918d979e185c4f095cc4b8257",
+    "pull": 94,
+    "comparisonBase": "45b9a6deedf916db0d73c4a8b68d98cba7753b83",
+    "ahead": 60,
+    "files": 87,
+    "ci": 49460446492,
+    "core": 557,
+    "integration": 102
+  },
+  "shared": {
+    "approval-contract.cjs": "db614f69fe1d1aa30b5f7ba7420e0c6c823499d9",
+    "editorial-simulation-local.cjs": "c390103c7541aca9ea388d7f7625bee134d8f0ea",
+    "local-simulation-journal.cjs": "241dbf9ef64fe1c8e9ddd77999333bb7789bb8e8",
+    "simulation-governance.cjs": "e4df84a99830fd9bb4307e61f85f750940e6e428",
+    "simulation-reconciliation.cjs": "75e30e7e41a60c0b3ce2c7546b4f9bf75f809f2b"
+  },
+  "different": {
+    "simulation-scope.cjs": {
+      "sandbox": "0ef0d26bf293f0e7e35d9da5e8cea8c15579e4d5",
+      "site": "79627a90ade3113a48d6066dc7afefb7303a7c5b"
+    },
+    "gate.cjs": {
+      "sandbox": "39a176cf57fcc9f11e13a84ebdce35a7bad2270b",
+      "site": "7c8b6a72515c8fef7a8f4f46be083fa37e4c3977"
+    },
+    "simulate-approved.cjs": {
+      "sandbox": "7506de8618eca4814d7f9dc38979db0c41ad6369",
+      "site": "284d36fd83b748a130aa052219857ef9ed1dd053"
+    }
+  },
+  "fixtures": {
+    "20261206000100_access_foundation.sql": "a3089e64b7e08d85d3a0228c5d0ccebff8789ec5",
+    "20261207041000_single_admin_invite_audit.sql": "c4de225ea0dd963ff6e868434f1fba04c7cc09ad",
+    "20261207042000_admin_profile_management.sql": "48b9c2b42a9acd9ac58007c84114abfa6f9b1895",
+    "20261207043000_session_cutoff.sql": "c7721222f5a49566918eb6031c37ea7bde83d0d0",
+    "20261208024413_invite_session_binding.sql": "44a60f07a044d53e0396a488fa4b6ab5cc779583"
+  },
+  "installationOrder": [
+    "preview-increment",
+    "review-mandate",
+    "review-recovery",
+    "shared-queue",
+    "mandate-continuity",
+    "mandate-supervision"
+  ],
+  "deployment": "blocked",
+  "blockers": [
+    "independent-review",
+    "institutional-issuer-identity",
+    "dev-live-baseline",
+    "unified-real-transport",
+    "candidate-migration-and-rollback",
+    "joint-suspension-rehearsal",
+    "site-compatibility-and-distribution"
+  ]
+}
