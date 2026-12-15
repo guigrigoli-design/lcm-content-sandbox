@@ -23,9 +23,9 @@ function createPgQueueLoader(server,pool){
    const {rows}=await c.query("select lcm_review_queue.scoped_queue($1,$2,$3,$4) as value",[ctx.userId,ctx.sessionId,ctx.role,ctx.head]);
    check(rows.length===1&&rows[0].value?.head===ctx.head&&Array.isArray(rows[0].value.rows)&&rows[0].value.rows.length<=500);
    const value=rows[0].value;
-   await c.query("rollback");c.release();c=null;
+   await c.query("rollback");await c.release();c=null;
    return value;
-  }catch{if(c)c.release(true);throw Error("QUEUE_UNAVAILABLE");}
+  }catch{if(c)await c.release(true);throw Error("QUEUE_UNAVAILABLE");}
  };
 }
 module.exports={createPgQueueLoader};
