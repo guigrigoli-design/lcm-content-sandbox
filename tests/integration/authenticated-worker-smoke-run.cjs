@@ -35,6 +35,10 @@ async function run(){
  assert.equal((await call(list,{method:"OPTIONS"})).status,405);
  const mixed=await Promise.all(Array.from({length:12},(_,i)=>i%2?call():call({action:"list",page:"mine"},{token:"author"})));
  for(let i=0;i<mixed.length;i++){assert.equal(mixed[i].status,200);assert.equal("mandate" in mixed[i].body.items[0],i%2===1);}
+ const cryptographic=await fetch(origin+"/jwt-selftest",{redirect:"error",signal:AbortSignal.timeout(30000)});
+ assert.equal(cryptographic.status,200);assert.equal(cryptographic.headers.get("cache-control"),"no-store");
+ assert.deepEqual(await cryptographic.json(),{algorithms:["ES256","RS256"],rotation:true,identity:true});
+ console.log("PASS | JWT_CRYPTO_WORKERD | ES256, RS256, removed key and authoritative identity");
  console.log("PASS | AUTHENTICATED_WORKERD_BOUNDARY | scoped reads, denied mutations, origin and size, parallel role isolation");
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});
