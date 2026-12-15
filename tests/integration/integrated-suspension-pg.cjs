@@ -9,7 +9,7 @@ const passwords={lcm_preview_login:"synthetic-local-reader-only",lcm_nomination_
 const expected={
  lcm_preview_reader:["approved_preview"],
  lcm_nomination_login:["mandate_history","nominate","release_preview","renew_mandate","renewal_status","supervision_page","withdraw"],
- lcm_assessment_login:["assess_recorded"],lcm_receipt_login:["recover_receipt"],lcm_queue_login:["scoped_queue"]
+ lcm_assessment_login:["claim_distributed","distributed_view","record_distributed","reserve_distributed"],lcm_receipt_login:["distributed_status","recover_receipt"],lcm_queue_login:["scoped_queue"]
 };
 const schemas=["lcm_admin_drafts","lcm_content_reservation","lcm_review_queue"];
 // Restore only the exact grants removed by the three individual suspension
@@ -28,7 +28,7 @@ module.exports=async function exercise(t,{db,root,transaction,local,database,rea
  assert.equal(database,"lcm_local_increment");
  assert.equal(process.env.GITHUB_REPOSITORY_ID,"1489289295");
  assert.equal(process.env.PGHOST,"127.0.0.1");
- assert.deepEqual(order,[...audit.installationOrder].reverse());
+ assert.deepEqual(order,[...audit.installationOrder,"distributed-checkpoint"].reverse());
  const body=suspensionBody();
  const query=async(sql,args=[]) => (await db.query(sql,args)).rows;
  const evidence=async()=>{
@@ -96,14 +96,14 @@ module.exports=async function exercise(t,{db,root,transaction,local,database,rea
   }finally{if(c)c.release(true);await pool.end();}
  };
  let prior,before;
- await t.test("03G.6Q restore only fixture grants and verify all six components are active",async()=>{
+ await t.test("03G.6Q restore only fixture grants and verify all seven components are active",async()=>{
   await drained();
   const partial=await access();
   assert(!partial.functions.some(r=>["scoped_queue","renew_mandate","renewal_status","supervision_page"].includes(r.name)));
   await transaction(db,restoreFixture);
   prior=await access();assertActive(prior);
   before=await evidence();
-  for(const table of ["lcm_review_queue.decisions","lcm_review_queue.receipts","lcm_review_queue.mandates","lcm_review_queue.mandate_successions","lcm_review_queue.preview_permissions","lcm_admin_drafts.versions"]){
+  for(const table of ["lcm_review_queue.distributed_checkpoints","lcm_review_queue.decisions","lcm_review_queue.receipts","lcm_review_queue.mandates","lcm_review_queue.mandate_successions","lcm_review_queue.preview_permissions","lcm_admin_drafts.versions"]){
    assert(before[table]?.length>0,table);
   }
   const {submission_id,prior_id}=before["lcm_review_queue.mandate_successions"][0];
@@ -153,8 +153,8 @@ module.exports=async function exercise(t,{db,root,transaction,local,database,rea
   await assert.rejects(read(),/PREVIEW_UNAVAILABLE/);
   const commands={
    lcm_nomination_login:["nominate(null,null,null,null,null,null)","release_preview(null,null,null,null)","withdraw(null,null)","mandate_history(null)","renew_mandate(null,null,null,null,null,null)","renewal_status(null,null)","supervision_page(null,null,1)"],
-   lcm_assessment_login:["assess(null,null,null,null,null,null,null,null)","assess_recorded(null,null,null,null,null,null,null,null,null)"],
-   lcm_receipt_login:["recover_receipt(null,null,null,null,null,null)"],
+   lcm_assessment_login:["assess(null,null,null,null,null,null,null,null)","assess_recorded(null,null,null,null,null,null,null,null,null)","distributed_view(null,null,null,null,null)","reserve_distributed(null,null,null,null,null,null,null)","claim_distributed(null,null,null,null,null,null,null,null,null)","record_distributed(null,null,null,null,null,null,null)"],
+   lcm_receipt_login:["recover_receipt(null,null,null,null,null,null)","distributed_status(null,null,null,null,null)"],
    lcm_queue_login:["scoped_queue(null,null,null,null)"],
    lcm_preview_login:["approved_preview(null,null,null,null,null,null)"]
   };
