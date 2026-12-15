@@ -2,6 +2,7 @@
 import {createWorkerBoundary} from "../../tools/content-review/institutional-identity/worker-boundary.mjs";
 import identityModule from "../../tools/content-review/institutional-identity/contract.cjs";
 import {exerciseRuntime} from "./jwt-vectors.mjs";
+import {exerciseAccessRuntime} from "./access-vectors.mjs";
 const {createIdentityContract}=identityModule;
 const origin="http://127.0.0.1:18766";
 const id=n=>"00000000-0000-4000-8000-"+String(n).padStart(12,"0");
@@ -29,6 +30,10 @@ export default {async fetch(request,env){
   let stage="start";
   try{return Response.json(await exerciseRuntime(value=>{stage=value;}),{headers:{"Cache-Control":"no-store"}});}
   catch{console.log("03G.7B synthetic crypto self-test failed at "+stage);return Response.json({error:"JWT_VECTOR_FAILED"},{status:409,headers:{"Cache-Control":"no-store"}});}
+ }
+ if(request.method==="GET"&&request.url===origin+"/access-selftest"){
+  try{return Response.json(await exerciseAccessRuntime(),{headers:{"Cache-Control":"no-store"}});}
+  catch{console.log("03G.7F.2 Access fixture self-test failed");return Response.json({error:"ACCESS_VECTOR_FAILED"},{status:409,headers:{"Cache-Control":"no-store"}});}
  }
  const resolver=identity();
  // A fresh resolver and authorization per request; no mutable data shared by isolates.
