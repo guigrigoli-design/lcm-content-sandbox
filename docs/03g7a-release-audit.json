@@ -1,0 +1,183 @@
+{
+  "schema": 1,
+  "scope": "disposable-rehearsal-only",
+  "date": "2026-12-15",
+  "site": {
+    "repository": "guigrigoli-design/lcm-eceme",
+    "main": "1d04d278528f770bf098d28b4e778600e14f3c6b",
+    "candidate": "0b674180eadf2b8ccabd66192029bda567bc136a",
+    "pull": 29,
+    "wranglerBlob": "01d51acdded8aa8002c036720bc8e7da1683fc50",
+    "aheadOfMain": 11,
+    "comparisonFiles": 27,
+    "distribution": "static-dist"
+  },
+  "sandbox": {
+    "repository": "guigrigoli-design/lcm-content-sandbox",
+    "main": "fe1188dea41866db08af7be0b0d0e63a57c7a0de",
+    "candidate": "523bcbab84c1bf8b51639f6b5eeba9f87faeb15f",
+    "pull": 105,
+    "ci": 49555095516,
+    "aheadOfMain": 288,
+    "mainComparisonFilesReturned": 300,
+    "mainComparisonExhaustive": false,
+    "anchor": "45b9a6deedf916db0d73c4a8b68d98cba7753b83",
+    "anchorAhead": 148,
+    "anchorFiles": 141,
+    "previousAudit": "7d7effeae4b3eaf918d979e185c4f095cc4b8257",
+    "previousAuditAhead": 88,
+    "previousAuditFiles": 60
+  },
+  "evidence": {
+    "jobs": {
+      "sandbox-core": 152579400815,
+      "sandbox-journal": 152579401351,
+      "sandbox-workerd": 152579401372,
+      "sandbox-real-driver": 152579401495
+    },
+    "core": 586,
+    "postgres": 129,
+    "http": 5,
+    "markers": [
+      "WORKER_PG_TRANSPORT_OK",
+      "WORKER_PG_WRITES_OK",
+      "PERSISTENT_HTTP_UI_OK"
+    ],
+    "source": "github-actions-completed-success",
+    "browserUsesSyntheticStore": true,
+    "workerUsesSyntheticIdentity": true,
+    "hostedHyperdriveTested": false
+  },
+  "installationOrder": [
+    "preview-increment",
+    "review-mandate",
+    "review-recovery",
+    "shared-queue",
+    "mandate-continuity",
+    "mandate-supervision",
+    "distributed-checkpoint"
+  ],
+  "suspensionOrder": [
+    "distributed-checkpoint",
+    "mandate-supervision",
+    "mandate-continuity",
+    "shared-queue",
+    "review-recovery",
+    "review-mandate",
+    "preview-increment"
+  ],
+  "sql": {
+    "tools/content-review/preview-increment/install.sql": "b04cc07aeea2e5b98d5d99d0631d6419f920cc28",
+    "tools/content-review/preview-increment/suspend.sql": "9c23ad66e272821e209d8b9bfdc76b1a0a3f3f23",
+    "tools/content-review/review-mandate/install.sql": "60b73303f87ea2c723a345d42b6ab659e94e9f87",
+    "tools/content-review/review-mandate/suspend.sql": "ca862055a21f6dec4a6df7bf0d3866ab5354dc64",
+    "tools/content-review/review-recovery/install.sql": "dabba827e8af269223f43499431c9b14ba3691d5",
+    "tools/content-review/review-recovery/suspend.sql": "bb2d369d0f288729295fa15db47bc52ec88fcedc",
+    "tools/content-review/shared-queue/install.sql": "01b0918e05de5b8f26b48c0e98823e86b53024b9",
+    "tools/content-review/shared-queue/suspend.sql": "6cee2fec353859cc559cc9293689865b4f1a896b",
+    "tools/content-review/mandate-continuity/install.sql": "22c4280cf9fc71e3f51faef8e6a3fc1b4e706012",
+    "tools/content-review/mandate-continuity/suspend.sql": "fb6704eba67b532faf21059626035a6d5eb407e6",
+    "tools/content-review/mandate-supervision/install.sql": "d92f85f2db7631e227cd83cbde63897bd2371524",
+    "tools/content-review/mandate-supervision/suspend.sql": "d713adedd0565e86a0c8c5cdbd25dd8c8e8a8eb8",
+    "tools/content-review/distributed-checkpoint/install.sql": "26a3f00662b1e223c342c574feac0abb44946778",
+    "tools/content-review/distributed-checkpoint/suspend.sql": "0042dea6afe8039ad0e1c97a6948619bbd608bec"
+  },
+  "criticalBlobs": {
+    "tools/content-review/integrated-suspension/plan.cjs": "e881ccd103dbe1e2485264fb2ced61483f4bd459",
+    "tools/content-review/institutional-identity/contract.cjs": "5a24048ae9c3ee4d571e03e0eedc17ea2d731cea",
+    "tools/content-review/institutional-identity/transport.cjs": "d35c9f69d930d7846242d16512111e5296c47edc",
+    "tools/content-review/distributed-checkpoint/server.cjs": "04ccd0b372bc73055e101c28f97c685692b7e1a0",
+    "tools/content-review/distributed-checkpoint/stateless.cjs": "ad83b6e38ab3990dbc3dd941cb3f20b07c9648c6",
+    "tools/content-review/distributed-checkpoint/http-protocol.cjs": "1290bf7b89d4e0099e88724a3c2c63e73695a705",
+    "tools/content-review/distributed-checkpoint/fetch-boundary.mjs": "64c3f92aedc76cd116df2d6e79fe646838305fed",
+    "tools/content-review/distributed-checkpoint/worker-pg.mjs": "356c54d0e1837961baaae088865ba5b52fc15a1d",
+    "tools/content-review/shared-queue/server.cjs": "675b3c03a6d7329491febe82d6ea5727b5e3a459",
+    "tools/content-review/review-recovery/server.cjs": "af5500bcae420b1603fd191fa65656e8470da1a6",
+    "tools/admin-center/persistent/index.html": "c6650aae753de3bd5dd5f0fdfd91f1f8bea8adc2",
+    "tools/admin-center/persistent/start.mjs": "ae96dd9c82d036cfb8bdf848596f0766cc7015cf",
+    "tools/content-review/institutional-identity/http-local.cjs": "f22fbf7d570238218822425426a6738297fc6c69",
+    "js/content-safety.js": "84f1d1a275ba86bc79a9a6464b2c7511b32ae274",
+    "tests/integration/worker-pg-write-smoke.mjs": "41cebfd8076fbe4737025a997cdfcdc27ae9f953",
+    "tests/integration/worker-pg-write-run.cjs": "d55921531a4d48e7e514d1ae37c3cab2e99e291a",
+    "tests/integration/wrangler-worker-pg-write-a.json": "d63f272c786b89db6fb78a2af8b9a15fc50f0e11",
+    "tests/integration/wrangler-worker-pg-write-b.json": "3f4242a9fb02ba96fcb0709d24ed875402be4842",
+    "tests/integration/integrated-suspension-pg.cjs": "107b4b5d9f42d38afb27f6485c3485e2edd3c281",
+    "tests/browser/persistent-http-flow.cjs": "3c63759209c687b78b8d2c8a348e78efcb982132",
+    ".github/workflows/sandbox.yml": "774b2a9996403c6c60896a450f1738b8be7eaefb",
+    "tools/runtime-deps/package-lock.json": "9c1e050062d1273074c8fb82ec90712d6715aa32",
+    "tests/integration/worker-pg-smoke.mjs": "a45789bdac8b128a9f4b7603878ca4fd023305c2",
+    "tests/integration/worker-pg-smoke-run.cjs": "dd540d2fb8d7aed8f748f0e7059141776468b4fe",
+    "tests/integration/stateless-service-pg.cjs": "ea02d9861c364287e17324e2c81a6d40a78a36be",
+    "tests/integration/distributed-checkpoint-pg.cjs": "4c4432e73f6bb1452f50a68be69dbe34d191c5e3"
+  },
+  "fixtureBlobs": {
+    "20261206000100_access_foundation.sql": "a3089e64b7e08d85d3a0228c5d0ccebff8789ec5",
+    "20261207041000_single_admin_invite_audit.sql": "c4de225ea0dd963ff6e868434f1fba04c7cc09ad",
+    "20261207042000_admin_profile_management.sql": "48b9c2b42a9acd9ac58007c84114abfa6f9b1895",
+    "20261207043000_session_cutoff.sql": "c7721222f5a49566918eb6031c37ea7bde83d0d0",
+    "20261208024413_invite_session_binding.sql": "44a60f07a044d53e0396a488fa4b6ab5cc779583"
+  },
+  "deployment": "blocked",
+  "gates": [
+    {
+      "id": "G01",
+      "requirement": "cryptographic-identity-and-project-binding",
+      "state": "pending",
+      "next": "03G.7B"
+    },
+    {
+      "id": "G02",
+      "requirement": "authoritative-grants-and-human-authority",
+      "state": "pending",
+      "next": "03G.7C"
+    },
+    {
+      "id": "G03",
+      "requirement": "institutional-session-revocation",
+      "state": "pending",
+      "next": "03G.7D"
+    },
+    {
+      "id": "G04",
+      "requirement": "dev-live-baseline-read-only",
+      "state": "not-verified",
+      "next": "03G.7E"
+    },
+    {
+      "id": "G05",
+      "requirement": "hosted-tls-cache-pool-access-and-credential-isolation",
+      "state": "not-verified",
+      "next": "03G.7F"
+    },
+    {
+      "id": "G06",
+      "requirement": "site-release-integration-and-asset-exclusion",
+      "state": "pending",
+      "next": "03G.7F"
+    },
+    {
+      "id": "G07",
+      "requirement": "candidate-migration-and-suspension-authorization",
+      "state": "pending",
+      "next": "03G.7F"
+    },
+    {
+      "id": "G08",
+      "requirement": "browser-worker-pg-end-to-end-and-failure-rehearsal",
+      "state": "partial",
+      "next": "03G.7G"
+    },
+    {
+      "id": "G09",
+      "requirement": "independent-review-of-pinned-candidate",
+      "state": "pending",
+      "next": "03G.7G"
+    },
+    {
+      "id": "G10",
+      "requirement": "explicit-deployment-authorization",
+      "state": "pending",
+      "next": "03G.7H"
+    }
+  ]
+}
