@@ -42,3 +42,23 @@ test("03G.6Y failed connect or query never exposes provider diagnostics or retri
  await assert.rejects(c.query("select 1"),/^Error: WORKER_PG_UNAVAILABLE$/);
  await c.release(true);assert.equal(starts,2);assert.equal(queries,1);assert.equal(ends,2);
 });
+
+test("03G.6Y local Hyperdrive synthetic aliases preserve role and database fences",async()=>{
+ const {createWorkerPgAdapters}=await import("../tools/content-review/distributed-checkpoint/worker-pg.mjs");
+ const synthetic=(user,n)=>{
+  const host=n.repeat(32)+".hyperdrive.local",password="fixture-only";
+  return {host,port:5432,user,database:"lcm_local_increment",password,
+   connectionString:"postgresql://"+user+":"+password+"@"+host+":5432/lcm_local_increment?sslmode=disable"};
+ };
+ const local={queue:synthetic("lcm_queue_login","a"),receipt:synthetic("lcm_receipt_login","b"),assessment:synthetic("lcm_assessment_login","c")};
+ const clients=[];class Client{constructor(o){clients.push(o);}on(){}async connect(){}async end(){}}
+ const p=createWorkerPgAdapters({mode:"local-test",bindings:local,Client});
+ for(const k of Object.keys(local)){const c=await p[k].connect();await c.release();}
+ assert.equal(clients.length,3);
+ for(const x of [{...local.queue,host:"wrong.hyperdrive.local"},{...local.queue,user:"postgres"},{...local.queue,port:6432},
+  {...local.queue,database:"postgres"},{...local.queue,password:"other"},{...local.queue,connectionString:local.queue.connectionString+"&user=postgres"},
+  {...local.queue,connectionString:local.queue.connectionString.replace("sslmode=disable","sslmode=require")},
+  {...local.queue,connectionString:local.queue.connectionString.replace(".hyperdrive.local",".example.invalid")}])
+  assert.throws(()=>createWorkerPgAdapters({mode:"local-test",bindings:{...local,queue:x},Client}),/^Error: WORKER_PG_UNAVAILABLE$/);
+ assert.equal(clients.length,3);
+});
