@@ -4,6 +4,7 @@ const http=require("node:http");
 const {readFileSync}=require("node:fs"),{join}=require("node:path");
 const {repository}=require("../simulation-scope.cjs");
 const {project}=require("./http-protocol.cjs");
+const persistent=require("../distributed-checkpoint/http-protocol.cjs");
 const LIMIT=8192,RESPONSE_LIMIT=300000;
 const assets=Object.freeze({
  "/":["../../admin-center/reviewer/index.html","text/html"],
@@ -14,11 +15,12 @@ const assets=Object.freeze({
 });
 const check=ok=>{if(!ok)throw Error("HTTP_BOUNDARY_BLOCKED");};
 const int=Number.isSafeInteger;
-async function serveAuthenticatedLocal({mode,transport,ttlMs=300000,maxInflight=8}){
+const persistentAssets=Object.freeze({"/":["../../admin-center/persistent/index.html","text/html"],"/review.css":["../../admin-center/reviewer/review.css","text/css"],"/start.mjs":["../../admin-center/persistent/start.mjs","text/javascript"]});
+async function serveLocal({mode,transport,ttlMs=300000,maxInflight=8},isPersistent){
  check(mode==="local-test"&&repository==="guigrigoli-design/lcm-content-sandbox"&&typeof transport?.dispatch==="function"&&
   int(ttlMs)&&ttlMs>=1000&&ttlMs<=300000&&int(maxInflight)&&maxInflight>=1&&maxInflight<=16);
  const expires=Date.now()+ttlMs;let origin,closed=false,inflight=0;
- const files=new Map(Object.entries(assets).map(([url,[path,type]])=>[url,[readFileSync(join(__dirname,path)),type]]));
+ const files=new Map(Object.entries(isPersistent?persistentAssets:assets).map(([url,[path,type]])=>[url,[readFileSync(join(__dirname,path)),type]]));
  const server=http.createServer({maxHeaderSize:24000},async(req,res)=>{
   res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
   res.setHeader("Referrer-Policy","no-referrer");res.setHeader("Cross-Origin-Resource-Policy","same-origin");
@@ -50,19 +52,20 @@ async function serveAuthenticatedLocal({mode,transport,ttlMs=300000,maxInflight=
    if(!req.complete||closed||Date.now()>=expires)return send(403,{error:"BLOCKED"});
    let cmd;
    try{cmd=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(chunks)));}catch{return send(400,{error:"BLOCKED"});}
-   if(!cmd||typeof cmd!=="object"||Array.isArray(cmd)||!["list","open","save","write","read","logout"].includes(cmd.action)||
+   if(!cmd||typeof cmd!=="object"||Array.isArray(cmd)||!(isPersistent?["list","open","status","save","write","read"]:["list","open","save","write","read","logout"]).includes(cmd.action)||
     Object.keys(cmd).some(k=>!["action","page","id","mandate","attempt","binding","decision","reasonCode"].includes(k)))return send(400,{error:"BLOCKED"});
    // Router still checks exact command shapes and authorization. Reject non-scalar inputs before dispatch.
    if(Object.values(cmd).some(v=>typeof v!=="string"||v.length>260))return send(400,{error:"BLOCKED"});
-   write=cmd.action==="write";dispatched=true;
+   if(isPersistent){try{persistent.command(cmd);}catch{return send(400,{error:"BLOCKED"});}}
+   write=cmd.action==="write"||isPersistent&&cmd.action==="save";dispatched=true;
    const result=await transport.dispatch({bearer:req.headers.authorization.slice(7),command:cmd});
    if(closed||Date.now()>=expires)throw Error("EXPIRED");
    // Snapshot once; validate the exact JSON representation that will be sent.
    const encoded=JSON.stringify(result);
    if(typeof encoded!=="string"||Buffer.byteLength(encoded)>RESPONSE_LIMIT)throw Error("RESPONSE_LIMIT");
-   project(cmd,JSON.parse(encoded));
+   (isPersistent?persistent.project:project)(cmd,JSON.parse(encoded));
    if(!res.destroyed&&!res.writableEnded){res.writeHead(200,{"Content-Type":"application/json; charset=utf-8"});res.end(encoded);}
-  }catch{send(409,{error:write&&dispatched?"WRITE_UNCONFIRMED":"BLOCKED",mayRetry:false});}
+  }catch{send(409,{error:write&&dispatched?(isPersistent?"MUTATION_UNCONFIRMED":"WRITE_UNCONFIRMED"):"BLOCKED",mayRetry:false});}
   finally{if(claimed)inflight--;}
  });
  server.requestTimeout=10000;server.headersTimeout=5000;server.setTimeout(15000,s=>s.destroy());
@@ -72,4 +75,6 @@ async function serveAuthenticatedLocal({mode,transport,ttlMs=300000,maxInflight=
  const timer=setTimeout(()=>{void close();},Math.max(1,expires-Date.now()));timer.unref();
  return Object.freeze({origin,close});
 }
-module.exports={serveAuthenticatedLocal,project};
+const serveAuthenticatedLocal=opts=>serveLocal(opts,false);
+const servePersistentLocal=opts=>serveLocal(opts,true);
+module.exports={serveAuthenticatedLocal,servePersistentLocal,project};
