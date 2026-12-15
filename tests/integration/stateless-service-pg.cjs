@@ -137,6 +137,9 @@ module.exports=async function exercise(t,ctx){
   await t.test("03G.6Y local workerd with real segregated PostgreSQL transport",async()=>{
    await require("./worker-pg-smoke-run.cjs")({...ctx,receipt});
   });
+  await t.test("03G.6Z transactional mutations through two local workerd processes",async group=>{
+   await require("./worker-pg-write-run.cjs")(group,ctx);
+  });
  }finally{
   await transaction(db,readFile("../../tools/content-review/shared-queue/suspend.sql"));
   await Promise.all([queue.end(),receipt.end(),other.end()]);

@@ -16,9 +16,11 @@ async function readBounded(request){
   return bytes;
  }finally{reader.releaseLock();}
 }
-export function createPersistentFetchBoundary({mode,origin,dispatch}){
+function createBoundary({mode,origin,dispatch},mutations){
  if(mode!=="local-test"||!/^http:\/\/127\.0\.0\.1:[0-9]{1,5}$/.test(origin)||typeof dispatch!=="function")throw Error("PERSISTENT_FETCH_BLOCKED");
  return async request=>{
+  let dispatchedMutation=false;
+  const failure=()=>dispatchedMutation?response(409,{error:"MUTATION_UNCONFIRMED",mayRetry:false}):deny(409);
   try{
    const url=new URL(request.url),h=request.headers;
    if(url.origin!==origin||h.get("host")!==url.host||h.has("cookie"))return deny(403);
@@ -33,13 +35,22 @@ export function createPersistentFetchBoundary({mode,origin,dispatch}){
    const bytes=await readBounded(request);if(!bytes)return deny(413);
    let cmd;try{cmd=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));}catch{return deny(400);}
    try{command(cmd);}catch{return deny(400);}
-   // In workerd this remains a read-only rehearsal; Node tests exercise mutations.
-   if(["save","write"].includes(cmd.action))return deny(403);
+   const mutation=["save","write"].includes(cmd.action);
+   if(mutation&&!mutations)return deny(403);
+   dispatchedMutation=mutation;
    // Dispatch must revalidate live authorization and scope; this boundary is not an identity provider.
    const result=await dispatch({bearer:auth.slice(7),command:cmd});
-   const encoded=JSON.stringify(result);if(typeof encoded!=="string"||encoder.encode(encoded).length>OUT)return deny(409);
+   const encoded=JSON.stringify(result);if(typeof encoded!=="string"||encoder.encode(encoded).length>OUT)return failure();
    project(cmd,JSON.parse(encoded));
    return new Response(encoded,{status:200,headers});
-  }catch{return deny(409);}
+  }catch{return failure();}
  };
+}
+
+// Existing read-only entry remains unchanged, even if passed extra options.
+export function createPersistentFetchBoundary(options){return createBoundary(options,false);}
+// Only the disposable test entrypoint calls this factory. Never configure it in the institutional Worker.
+export function createPersistentWriteRehearsalBoundary(options){
+ if(options?.marker!=="03g6z-local-only"||!["http://127.0.0.1:18769","http://127.0.0.1:18770"].includes(options.origin))throw Error("PERSISTENT_FETCH_BLOCKED");
+ return createBoundary(options,true);
 }
