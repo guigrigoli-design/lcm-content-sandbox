@@ -171,7 +171,8 @@ module.exports=async function exercise(t,ctx){
    await withdraw(r);
   }));
   await t.test("03G.7F.4 persistent registry rehearsal",async group=>{
-   await require("./authority-registry-pg.cjs")(group,{db,transaction,readFile,author,reviewer,head});
+   await require("./authority-registry-pg.cjs")(group,{db,transaction,readFile,author,reviewer,head,identity,tokens,request,withdraw,receiptCount,
+    makeAdapters:async bound=>({loadSnapshot:createPgQueueLoader(bound,queue),checkpoint:createDistributedCheckpoint(bound,reviewers,receipt),recover:createRecovery(bound,receipt).recover})});
   });
  }finally{
   await transaction(db,readFile("../../tools/content-review/shared-queue/suspend.sql"));
