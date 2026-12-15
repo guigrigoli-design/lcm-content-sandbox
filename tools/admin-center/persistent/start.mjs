@@ -60,7 +60,8 @@ function updateRow(row,s){
 async function open(row){
  clear();selected=row;
  if(!guard(row)){lock(row,"A autorização expirou. Atualize a fila.");return;}
- expiry=setTimeout(()=>{if(guard(row))return;lock(row,"A autorização expirou. Atualize a fila.");},Math.max(1,row.expiresAt-Date.now()-clock+10));
+ const g0=generation;
+ expiry=setTimeout(()=>{if(generation===g0&&selected===row)lock(row,"A autorização expirou. Atualize a fila.");},Math.max(1,row.expiresAt-Date.now()-clock));
  const g=generation,r=await send(ref(row,"open"));if(g!==generation||!guard(row))return;
  updateRow(row,r.checkpoint);heading(labels[r.checkpoint.state]);
  detail.append(el("p",row.title+" · versão "+row.version,"label"));
@@ -86,8 +87,8 @@ async function open(row){
    if(!guard(row))return;
    const attempt=crypto.randomUUID();detail.replaceChildren();heading("Registrando reserva");
    try{await send(ref(row,"save",{attempt,binding:v.binding}));}
-   catch{lock(row,"A reserva não foi confirmada. Consulte a fila; não reenvie a reserva.");return;}
-   await open(row);
+   catch{if(g===generation&&guard(row))lock(row,"A reserva não foi confirmada. Consulte a fila; não reenvie a reserva.");return;}
+   if(g===generation&&guard(row))await open(row);
   }),"primary"));
  }else{
   note("Reserva persistida. A primeira decisão exige nova confirmação explícita.");
