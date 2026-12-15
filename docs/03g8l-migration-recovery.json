@@ -1,0 +1,152 @@
+{
+  "schema": 1,
+  "stage": "03g8l-recovery-local-only",
+  "scope": "local-test",
+  "decision": "NO_GO",
+  "deployment": "blocked",
+  "base": "0138d17bc960c87d115fb662a7e1c60835cced7b",
+  "source": {
+    "repository": "guigrigoli-design/lcm-content-sandbox",
+    "repositoryId": 1489289295
+  },
+  "historical": [
+    {
+      "git": "20261206000100",
+      "dev": "20261207033352",
+      "name": "access_foundation",
+      "sha256": "4748e765eb587dbb97ee212de8c6f3b174557f8cfe74d98b81d78c20ae6ece90"
+    },
+    {
+      "git": "20261207041000",
+      "dev": "20261207040903",
+      "name": "single_admin_invite_audit",
+      "sha256": "a680095c97b96c2f4c926a1d3143e1aa264478124007a25387a92e10714996af"
+    },
+    {
+      "git": "20261207042000",
+      "dev": "20261207041608",
+      "name": "admin_profile_management",
+      "sha256": "53e83ff928fc838b384e5cefc73b423c7f8b7f7f54cf18604812a0d6a5047a51"
+    },
+    {
+      "git": "20261207043000",
+      "dev": "20261207042031",
+      "name": "session_cutoff",
+      "sha256": "38fa0736622d120b4e9f9721f28dff789a0893c4e7170018519c4eb677e083dd"
+    },
+    {
+      "git": "20261208024413",
+      "dev": "20261208032138",
+      "name": "invite_session_binding",
+      "sha256": "867cf266036296e542a454f4624bc0db4327d5713aed43168f15ae81861557c9"
+    }
+  ],
+  "baseline": {
+    "catalogFingerprints": 21,
+    "historyRows": 5,
+    "verifiedHistorically": true,
+    "freshHostedVerification": false,
+    "reapply": false
+  },
+  "install": [
+    "preview-increment",
+    "review-mandate",
+    "review-recovery",
+    "shared-queue",
+    "mandate-continuity",
+    "mandate-supervision",
+    "distributed-checkpoint",
+    "authority-registry"
+  ],
+  "suspend": [
+    "authority-registry",
+    "distributed-checkpoint",
+    "mandate-supervision",
+    "mandate-continuity",
+    "shared-queue",
+    "review-recovery",
+    "review-mandate",
+    "preview-increment"
+  ],
+  "pins": {
+    "tools/content-review/preview-increment/install.sql": "b04cc07aeea2e5b98d5d99d0631d6419f920cc28",
+    "tools/content-review/preview-increment/suspend.sql": "9c23ad66e272821e209d8b9bfdc76b1a0a3f3f23",
+    "tools/content-review/review-mandate/install.sql": "60b73303f87ea2c723a345d42b6ab659e94e9f87",
+    "tools/content-review/review-mandate/suspend.sql": "ca862055a21f6dec4a6df7bf0d3866ab5354dc64",
+    "tools/content-review/review-recovery/install.sql": "dabba827e8af269223f43499431c9b14ba3691d5",
+    "tools/content-review/review-recovery/suspend.sql": "bb2d369d0f288729295fa15db47bc52ec88fcedc",
+    "tools/content-review/shared-queue/install.sql": "01b0918e05de5b8f26b48c0e98823e86b53024b9",
+    "tools/content-review/shared-queue/suspend.sql": "6cee2fec353859cc559cc9293689865b4f1a896b",
+    "tools/content-review/mandate-continuity/install.sql": "22c4280cf9fc71e3f51faef8e6a3fc1b4e706012",
+    "tools/content-review/mandate-continuity/suspend.sql": "fb6704eba67b532faf21059626035a6d5eb407e6",
+    "tools/content-review/mandate-supervision/install.sql": "d92f85f2db7631e227cd83cbde63897bd2371524",
+    "tools/content-review/mandate-supervision/suspend.sql": "d713adedd0565e86a0c8c5cdbd25dd8c8e8a8eb8",
+    "tools/content-review/distributed-checkpoint/install.sql": "26a3f00662b1e223c342c574feac0abb44946778",
+    "tools/content-review/distributed-checkpoint/suspend.sql": "0042dea6afe8039ad0e1c97a6948619bbd608bec",
+    "tools/content-review/authority-registry/install.sql": "caea2de958e0580efed91c5c1d6c25abe23a3022",
+    "tools/content-review/authority-registry/suspend.sql": "8a087fe8ffdb8f0f7295b5f71b84b850b125287e",
+    "tests/fixtures/access-03g6d/20261206000100_access_foundation.sql": "a3089e64b7e08d85d3a0228c5d0ccebff8789ec5",
+    "tests/fixtures/access-03g6d/20261207041000_single_admin_invite_audit.sql": "c4de225ea0dd963ff6e868434f1fba04c7cc09ad",
+    "tests/fixtures/access-03g6d/20261207042000_admin_profile_management.sql": "48b9c2b42a9acd9ac58007c84114abfa6f9b1895",
+    "tests/fixtures/access-03g6d/20261207043000_session_cutoff.sql": "c7721222f5a49566918eb6031c37ea7bde83d0d0",
+    "tests/fixtures/access-03g6d/20261208024413_invite_session_binding.sql": "44a60f07a044d53e0396a488fa4b6ab5cc779583",
+    "tools/content-review/access-history-03g6b.json": "2c90ee0ffceec1670e9f6e00093bdeac27f21e7a",
+    "docs/03g7e-dev-catalog-fingerprints.json": "2cbd63b589fd3425748e3490c03ac52ac5af9f41",
+    "docs/03g7h-deployment-readiness.json": "220b718c4a0f8f5a69e68911f4f606c28b4cb005",
+    "tools/content-review/integrated-suspension/extended.cjs": "63173644d51584a7d77e91def9832e66bc14fee9",
+    "tools/content-review/integrated-suspension/plan.cjs": "e881ccd103dbe1e2485264fb2ced61483f4bd459",
+    "tests/integration/increment-pg.cjs": "c9c8c16a1d22d9ce9f5885fdc634ee4c0975ead4",
+    "tests/integration/extended-suspension-pg.cjs": "156d84ee7487a01a4446b4ec41725ec5d06e9618",
+    "tools/rehearsal-deps/package-lock.json": "597630a31acef98134e2ae40cc333e223b6af115"
+  },
+  "rehearsal": {
+    "source": "lcm_local_increment",
+    "destination": "lcm_local_recovery_copy",
+    "cluster": "disposable-ci-only",
+    "port": 5432,
+    "syntheticDataOnly": true,
+    "suspendedSource": true,
+    "restoreSameCluster": true,
+    "restoreGlobals": false,
+    "hostedRecoveryVerified": false
+  },
+  "institutional": {
+    "project": "DEV",
+    "authorization": null,
+    "migrationFiles": null,
+    "approvedRpo": null,
+    "approvedRto": null,
+    "backupReference": null,
+    "changeWindow": null,
+    "roles": null,
+    "automaticRetry": false,
+    "automaticRollback": false,
+    "invitesEnabled": false,
+    "editorialMutationsEnabled": false,
+    "productionExcluded": true
+  },
+  "sequence": [
+    "verify-baseline-and-scope",
+    "authorize-and-record-change",
+    "contain-private-admission",
+    "drain-and-reconcile",
+    "verify-backup-and-recovery",
+    "apply-only-reviewed-dev-migrations",
+    "verify-privileges-and-catalog",
+    "validate-private-and-public-boundaries",
+    "independent-acceptance",
+    "separate-release-authorization"
+  ],
+  "stop": [
+    "wrong-target",
+    "baseline-drift",
+    "missing-authorization",
+    "failed-backup-or-recovery",
+    "undrained-transaction",
+    "unknown-outcome",
+    "unexpected-acl-or-data",
+    "invite-or-mutation-enabled",
+    "missing-evidence"
+  ],
+  "result": null
+}
