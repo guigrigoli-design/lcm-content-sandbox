@@ -133,6 +133,43 @@ module.exports=async function exercise(t,ctx){
    assert.deepEqual(await b({action:"session-status"}),{state:"ended",mayRetry:false});
    await withdraw(r);
   }));
+  await t.test("03G.7F.3 two cryptographic identities, explicit link and live PostgreSQL read-only boundary",async()=>session(async()=>{
+   const {createLinkedPrivateBoundary}=await import("../../tools/content-review/dev-integration/linked-private-boundary.mjs");
+   const {createIdentityLink}=require("../../tools/content-review/dev-integration/identity-link.cjs");
+   const {createAccessVerifier}=require("../../tools/content-review/dev-integration/access-verifier.cjs");
+   const vectors=await import("./access-vectors.mjs"),accessKey=await key("RS256","linked-access");
+   const access=createAccessVerifier({mode:"local-test",expectedIssuer:vectors.issuer,expectedAudience:vectors.audience,loadKeys:async()=>({issuer:vectors.issuer,keys:[accessKey.jwk]})});
+   const makeToken=subject=>sign(accessKey,vectors.claims({sub:subject,iat:stamp-1,exp:stamp+300}));
+   const aSubject=randomUUID(),rSubject=randomUUID(),aToken=await makeToken(aSubject),rToken=await makeToken(rSubject);
+   const revision="7".repeat(40),rows=[{accessSubject:aSubject,userId:author.userId},{accessSubject:rSubject,userId:reviewer.userId}].map(x=>({...x,id:randomUUID(),accessIssuer:vectors.issuer,accessAudience:vectors.audience,authIssuer:issuer,policyRevision:revision,revokedAt:null,validFrom:Date.now()-1000,validUntil:Date.now()+240000}));
+   const link=createIdentityLink({mode:"local-test",policyRevision:revision,readLinks:async q=>rows.filter(x=>x.accessSubject===q.accessSubject||x.userId===q.userId)});
+   const r=await request(),reg=registry();
+   for(const c of [list,ref(r,"open"),ref(r,"save")])reg.seed(reviewer,scope(reviewer,c));
+   reg.seed(author,scope(author,mine));
+   let loaded=0,afterLoad=()=>{};
+   const makeBoundary=()=>createLinkedPrivateBoundary({mode:"local-test",configuredOrigin:vectors.origin,configuredMarker:"03g7f3-local-only",access,identity,link,authority:reg.contract,readHead:async()=>head,
+    loadAsset:async()=>"PRIVATE FIXTURE",createAdapters:async bound=>{
+     const load=createPgQueueLoader(bound,queue);
+     return {loadSnapshot:async x=>{loaded++;const v=await load(x);await afterLoad();return v;},checkpoint:createDistributedCheckpoint(bound,reviewers,receipt),recover:createRecovery(bound,receipt).recover};
+    }});
+   const first=makeBoundary(),second=makeBoundary();
+   const call=(boundary,token,bearer,command)=>boundary(vectors.request("/console",token,{method:"POST",headers:{Origin:vectors.origin,Authorization:"Bearer "+bearer,"Content-Type":"application/json"},body:JSON.stringify(command)}));
+   const rejected=async p=>{const x=await p;assert([403,409].includes(x.status));assert(!JSON.stringify(await x.text()).includes(r.id));};
+   await rejected(call(first,aToken,tokens.reviewer,list));await rejected(call(second,rToken,tokens.author,mine));assert.equal(loaded,0);
+   const a=await call(first,aToken,tokens.author,mine),b=await call(second,rToken,tokens.reviewer,list);
+   assert.equal(a.status,200);assert.equal(b.status,200);assert((await b.json()).items.some(x=>x.id===r.id));
+   const opened=await call(second,rToken,tokens.reviewer,ref(r,"open"));assert.equal(opened.status,200);
+   const v=await opened.json();assert.equal((await call(second,rToken,tokens.reviewer,ref(r,"save",{attempt:randomUUID(),binding:v.view.binding}))).status,403);
+   assert.equal(await receiptCount(r.id),0);
+   afterLoad=()=>{rows[1].revokedAt=Date.now();};
+   await rejected(call(second,rToken,tokens.reviewer,list));afterLoad=()=>{};
+   await rejected(call(first,rToken,tokens.reviewer,list));
+   rows[1].revokedAt=null; // fixture restoration, not a supported reactivation operation
+   await sessionProviders().terminateSelf({userId:reviewer.userId,sessionId:reviewer.sessionId,createdAt:reviewer.createdAt});
+   await rejected(call(second,rToken,tokens.reviewer,list));
+   assert.equal((await call(first,aToken,tokens.author,mine)).status,200);
+   await withdraw(r);
+  }));
  }finally{
   await transaction(db,readFile("../../tools/content-review/shared-queue/suspend.sql"));
   await Promise.all([queue.end(),receipt.end()]);
