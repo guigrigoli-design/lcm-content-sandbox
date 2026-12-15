@@ -210,5 +210,8 @@ module.exports=async function exercise(t,ctx){
    assert.equal(history.items[1].mandate,r.mandate);
    for(const row of history.items)assert.deepEqual(Object.keys(row).sort(),["expiresAt","grantedAt","mandate","revokedAt","state"]);
   });
+  await t.test("03G.6K shared queue in disposable PostgreSQL",async group=>{
+   await require("./shared-queue-pg.cjs")(group,{...ctx,recover});
+  });
  }finally{await receipts.end();}
 };
