@@ -69,6 +69,9 @@ end $$;
 create trigger links_retire before update or delete on lcm_identity_registry.links for each row execute function lcm_identity_registry.retire_only();
 create trigger authorities_retire before update or delete on lcm_identity_registry.authorities for each row execute function lcm_identity_registry.retire_only();
 create trigger grants_retire before update or delete on lcm_identity_registry.grants for each row execute function lcm_identity_registry.retire_only();
+create trigger links_no_truncate before truncate on lcm_identity_registry.links for each statement execute function lcm_identity_registry.retire_only();
+create trigger authorities_no_truncate before truncate on lcm_identity_registry.authorities for each statement execute function lcm_identity_registry.retire_only();
+create trigger grants_no_truncate before truncate on lcm_identity_registry.grants for each statement execute function lcm_identity_registry.retire_only();
 -- RLS with no client policies; only the isolated NOLOGIN owner may read/write.
 alter table lcm_identity_registry.links enable row level security;
 alter table lcm_identity_registry.authorities enable row level security;
