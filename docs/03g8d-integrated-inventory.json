@@ -1,0 +1,179 @@
+{
+  "schema": 1,
+  "stage": "03g8d-inventory-only",
+  "deployment": "blocked",
+  "hostedEntrypoint": null,
+  "scope": "local-test",
+  "source": {
+    "repository": "guigrigoli-design/lcm-content-sandbox",
+    "commit": "f932029b9ff8af68435d8459889e9f2b752d3bf1"
+  },
+  "public": {
+    "repository": "guigrigoli-design/lcm-eceme",
+    "commit": "1d04d278528f770bf098d28b4e778600e14f3c6b",
+    "paths": 79,
+    "changes": [
+      "data_publications.json",
+      "js/content-safety.js"
+    ],
+    "candidateDistributionHash": null,
+    "sharedValidator": "84f1d1a275ba86bc79a9a6464b2c7511b32ae274"
+  },
+  "privateAssets": {
+    "/": {
+      "path": "tools/admin-center/private-readonly/index.html",
+      "gitBlob": "807ff9719a73b9a977cc6d619b7a66a75d95f6f7"
+    },
+    "/start.mjs": {
+      "path": "tools/admin-center/private-readonly/start.mjs",
+      "gitBlob": "9d4ad0606f5aad84504a118ff4311b7dc99f93e9"
+    },
+    "/review.css": {
+      "path": "tools/admin-center/reviewer/review.css",
+      "gitBlob": "67749f807351139d913fc69b08f35cdf0f3416e5"
+    }
+  },
+  "server": {
+    "roots": [
+      "tools/content-review/dev-integration/persistent-private-boundary.mjs",
+      "tools/content-review/dev-integration/access-verifier.cjs",
+      "tools/content-review/institutional-identity/jwt-verifier.cjs",
+      "tools/content-review/institutional-identity/contract.cjs",
+      "tools/content-review/distributed-checkpoint/worker-pg.mjs",
+      "tools/content-review/shared-queue/server.cjs",
+      "tools/content-review/distributed-checkpoint/server.cjs",
+      "tools/content-review/review-recovery/server.cjs"
+    ],
+    "modules": {
+      "js/content-safety.js": "84f1d1a275ba86bc79a9a6464b2c7511b32ae274",
+      "tools/content-review/authority-registry/readers.cjs": "a05a00f1825ded12b040561efb17bb5e178de6b0",
+      "tools/content-review/dev-integration/access-verifier.cjs": "7d6f1d8cf43b3cd52426db693d4bf9f1be9cf676",
+      "tools/content-review/dev-integration/identity-link.cjs": "00d94808467ebd8476c5ef27e67c80a9d8ebe4df",
+      "tools/content-review/dev-integration/linked-private-boundary.mjs": "4d6b049e3f6aedbd92aad8eb35cbd2d6002f85fd",
+      "tools/content-review/dev-integration/persistent-private-boundary.mjs": "d05381528313237a58f331c401d096d8512e0ad9",
+      "tools/content-review/dev-integration/private-boundary.mjs": "3f35f09623e73fe69587e3f7765b9ee88bcb762a",
+      "tools/content-review/distributed-checkpoint/fetch-boundary.mjs": "64c3f92aedc76cd116df2d6e79fe646838305fed",
+      "tools/content-review/distributed-checkpoint/http-protocol.cjs": "1290bf7b89d4e0099e88724a3c2c63e73695a705",
+      "tools/content-review/distributed-checkpoint/server.cjs": "04ccd0b372bc73055e101c28f97c685692b7e1a0",
+      "tools/content-review/distributed-checkpoint/stateless.cjs": "ad83b6e38ab3990dbc3dd941cb3f20b07c9648c6",
+      "tools/content-review/distributed-checkpoint/worker-pg.mjs": "356c54d0e1837961baaae088865ba5b52fc15a1d",
+      "tools/content-review/editorial-catalogs.cjs": "528ce91cd3274936b0e6ae5366b97d4bed5c358c",
+      "tools/content-review/institutional-identity/authority.cjs": "0a7023dc0a693563a777ce51e85dad5801d1a043",
+      "tools/content-review/institutional-identity/contract.cjs": "5a24048ae9c3ee4d571e03e0eedc17ea2d731cea",
+      "tools/content-review/institutional-identity/jwt-verifier.cjs": "915f4d2612f7dc880043aaab946020309b7ff943",
+      "tools/content-review/review-recovery/server.cjs": "af5500bcae420b1603fd191fa65656e8470da1a6",
+      "tools/content-review/shared-queue/server.cjs": "675b3c03a6d7329491febe82d6ea5727b5e3a459",
+      "tools/content-review/simulation-scope.cjs": "0ef0d26bf293f0e7e35d9da5e8cea8c15579e4d5"
+    },
+    "builtins": [
+      "node:crypto"
+    ],
+    "adapter": "injected-local-only"
+  },
+  "npm": {
+    "references": {
+      "tools/runtime-deps/package.json": "fd7061554fe1d1972a86ef8707f9fba22aa215c3",
+      "tools/runtime-deps/package-lock.json": "9c1e050062d1273074c8fb82ec90712d6715aa32"
+    },
+    "direct": "pg@8.16.3",
+    "packages": {
+      "node_modules/pg": {
+        "version": "8.16.3",
+        "integrity": "sha512-enxc1h0jA/aq5oSDMvqyW3q89ra6XIIDZgCX9vkMrnz5DFTw/Ny3Li2lFQ+pt3L6MCgm/5o2o8HW9hiJji+xvw==",
+        "resolved": "https://registry.npmjs.org/pg/-/pg-8.16.3.tgz"
+      },
+      "node_modules/pg-cloudflare": {
+        "version": "1.4.1",
+        "integrity": "sha512-6PQbsFWZcp9EmJEwy5cGQ2La+AMWpP46lgbb8X+U/XsHIUweYDNCpeuKck5RxL2MdVFi7krbbEi5nX4Zh7JhrQ==",
+        "resolved": "https://registry.npmjs.org/pg-cloudflare/-/pg-cloudflare-1.4.1.tgz"
+      },
+      "node_modules/pg-connection-string": {
+        "version": "2.14.1",
+        "integrity": "sha512-qR3kGNPBLpCNtz0evbKA0Y/MRFXwSSdT+pTJvYp/bXTcReZbvX1kzF0IyTc1QnxqF7AZbOeBhNL8R5mYQZV/MA==",
+        "resolved": "https://registry.npmjs.org/pg-connection-string/-/pg-connection-string-2.14.1.tgz"
+      },
+      "node_modules/pg-int8": {
+        "version": "1.0.1",
+        "integrity": "sha512-WCtabS6t3c8SkpDBUlb1kjOs7l66xsGdKpIPZsg4wR+B3+u9UAum2odSsF9tnvxg80h4ZxLWMy4pRjOsFIqQpw==",
+        "resolved": "https://registry.npmjs.org/pg-int8/-/pg-int8-1.0.1.tgz"
+      },
+      "node_modules/pg-pool": {
+        "version": "3.14.0",
+        "integrity": "sha512-gKtPkFdQPU3DksooVLi9LsjZxrsBUZIpa+7aVx+LV5pNh0KzP4Zleud2po+ConrxbuXGBJ6Hfer6hdgpIBpBaw==",
+        "resolved": "https://registry.npmjs.org/pg-pool/-/pg-pool-3.14.0.tgz"
+      },
+      "node_modules/pg-protocol": {
+        "version": "1.16.1",
+        "integrity": "sha512-p9VOFMiHB/ZbJATetbg+99PxssTVSQRnyuPSQ67mN1+1KBOjZaZ83ZQzltnxPhJwSsC3nwVjJ10DVJlerbFzLg==",
+        "resolved": "https://registry.npmjs.org/pg-protocol/-/pg-protocol-1.16.1.tgz"
+      },
+      "node_modules/pg-types": {
+        "version": "2.2.0",
+        "integrity": "sha512-qTAAlrEsl8s4OiEQY69wDvcMIdQN6wdz5ojQiOy6YRMuynxenON0O5oCpJI6lshc6scgAY8qvJ2On/p+CXY0GA==",
+        "resolved": "https://registry.npmjs.org/pg-types/-/pg-types-2.2.0.tgz"
+      },
+      "node_modules/pgpass": {
+        "version": "1.0.5",
+        "integrity": "sha512-FdW9r/jQZhSeohs1Z3sI1yxFQNFvMcnmfuj4WBMUTxOrAyLMaTcE1aAMBiTlbMNaXvBCQuVi0R7hd8udDSP7ug==",
+        "resolved": "https://registry.npmjs.org/pgpass/-/pgpass-1.0.5.tgz"
+      },
+      "node_modules/postgres-array": {
+        "version": "2.0.0",
+        "integrity": "sha512-VpZrUqU5A69eQyW2c5CA1jtLecCsN2U/bD6VilrFDWq5+5UIEVO7nazS3TEcHf1zuPYO/sqGvUvW62g86RXZuA==",
+        "resolved": "https://registry.npmjs.org/postgres-array/-/postgres-array-2.0.0.tgz"
+      },
+      "node_modules/postgres-bytea": {
+        "version": "1.0.1",
+        "integrity": "sha512-5+5HqXnsZPE65IJZSMkZtURARZelel2oXUEO8rH83VS/hxH5vv1uHquPg5wZs8yMAfdv971IU+kcPUczi7NVBQ==",
+        "resolved": "https://registry.npmjs.org/postgres-bytea/-/postgres-bytea-1.0.1.tgz"
+      },
+      "node_modules/postgres-date": {
+        "version": "1.0.7",
+        "integrity": "sha512-suDmjLVQg78nMK2UZ454hAG+OAW+HQPZ6n++TNDUX+L0+uUlLywnoxJKDou51Zm+zTCjrCl0Nq6J9C5hP9vK/Q==",
+        "resolved": "https://registry.npmjs.org/postgres-date/-/postgres-date-1.0.7.tgz"
+      },
+      "node_modules/postgres-interval": {
+        "version": "1.2.0",
+        "integrity": "sha512-9ZhXKM/rw350N1ovuWHbGxnGh/SNJ4cnxHiM0rxE4VN41wsg8P8zWn9hv/buK00RP4WvlOyr/RBDiptyxVbkZQ==",
+        "resolved": "https://registry.npmjs.org/postgres-interval/-/postgres-interval-1.2.0.tgz"
+      },
+      "node_modules/split2": {
+        "version": "4.2.0",
+        "integrity": "sha512-UcjcJOWknrNkF6PLX83qcHM6KHgVKNkV62Y8a5uYDVv9ydGQVwAHMKqHdJje1VTWpljG0WYpCDhrCdAOYH4TWg==",
+        "resolved": "https://registry.npmjs.org/split2/-/split2-4.2.0.tgz"
+      },
+      "node_modules/xtend": {
+        "version": "4.0.2",
+        "integrity": "sha512-LKYU1iAXJXUgAXn9URjiu+MWhyUXHsvfp7mcuYm9dSUKK0/CjtrUwFAxD82/mCWbtLsGjFIad0wIsod4zrTAEQ==",
+        "resolved": "https://registry.npmjs.org/xtend/-/xtend-4.0.2.tgz"
+      }
+    },
+    "optionalPeerNotInstalled": "pg-native",
+    "installedTreeVerified": false
+  },
+  "evidenceOnly": {
+    "docs/03g8a-public-reconciliation.json": "8edd64ce92903f26da82ba84271d16abc0f7fad0",
+    "docs/03g8b-public-asset-pins.json": "af1f762f973a0b3e979b09183bec6917c597468a",
+    "docs/03g7f5-private-distribution.json": "f6b1383378058498e60da075156a70b9f594548c",
+    "docs/03g7h-deployment-readiness.json": "220b718c4a0f8f5a69e68911f4f606c28b4cb005",
+    "tools/content-review/dev-integration/selective-composition.cjs": "38112bfbf7cf0aeae922827824b7351c2c35ff60",
+    "tests/fixtures/site-03g8a/public-assets.json": "658c55a07aac0876aecb549aa5acf158366324d2",
+    "tests/integration/private-browser-worker.mjs": "9f8d08695341b9338aa6fee837b6287e9ec4cf23"
+  },
+  "excludedPrefixes": [
+    "docs/",
+    "tests/",
+    "tools/admin-center/persistent/",
+    "tools/content-review/dev-audit/",
+    "tools/runtime-deps/node_modules/"
+  ],
+  "gates": {
+    "literalImportClosure": "inventory",
+    "bundlerClosure": "pending",
+    "hostedProviders": "pending",
+    "privateUi": "synthetic-only",
+    "publicAssembly": "pending",
+    "publicBrowser": "pending",
+    "independentReview": "pending"
+  }
+}
