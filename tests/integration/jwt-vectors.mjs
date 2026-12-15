@@ -11,7 +11,12 @@ export async function key(alg,kid){
  const ec=alg==="ES256";
  const pair=await crypto.subtle.generateKey(ec?{name:"ECDSA",namedCurve:"P-256"}:
   {name:"RSASSA-PKCS1-v1_5",modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:"SHA-256"},true,["sign","verify"]);
- const jwk={...await crypto.subtle.exportKey("jwk",pair.publicKey),kid,alg,use:"sig"};
+ // Model the JSON JWKS wire representation, not workerd's native dictionary.
+ // workerd#6892: exportKey can enumerate absent fields as undefined.
+ // JSON serialization removes only those absent fields; real private members
+ // remain visible to the strict verifier and must still be rejected.
+ const exported=await crypto.subtle.exportKey("jwk",pair.publicKey);
+ const jwk={...JSON.parse(JSON.stringify(exported)),kid,alg,use:"sig"};
  return {alg,kid,jwk,privateKey:pair.privateKey};
 }
 export function claims(extra={}){
@@ -32,22 +37,23 @@ export async function denied(fn){
  try{await fn();}catch(e){check(e.message==="JWT_UNAVAILABLE"||e.message==="IDENTITY_UNAVAILABLE","generic-error");return;}
  throw Error("VECTOR_FAILED:unexpected-acceptance");
 }
-export async function exerciseRuntime(){
- const ec=await key("ES256","ec-a"),rsa=await key("RS256","rsa-b"),f=fixture([ec,rsa]);
- const one=await sign(ec),two=await sign(rsa);
- for(const token of [one,two]){
-  const a=await f.verify(token);
+export async function exerciseRuntime(report=()=>{}){
+ report("generate-ec");const ec=await key("ES256","ec-a");
+ report("generate-rsa");const rsa=await key("RS256","rsa-b"),f=fixture([ec,rsa]);
+ report("sign");const one=await sign(ec),two=await sign(rsa);
+ for(const [label,token] of [["verify-es256",one],["verify-rs256",two]]){
+  report(label);const a=await f.verify(token);
   check(Object.keys(a).sort().join(",")==="aal,expiresAt,sessionId,userId","projection");
   check(a.userId===id(1)&&a.sessionId===id(2)&&a.expiresAt===stamp+300000,"verified-claims");
  }
- await denied(()=>f.verify(one.slice(0,one.lastIndexOf(".")+1)+b64(new Uint8Array(64))));
+ report("negative-vectors");await denied(()=>f.verify(one.slice(0,one.lastIndexOf(".")+1)+b64(new Uint8Array(64))));
  await denied(async()=>f.verify(await sign(ec,claims({iss:"https://other.invalid/auth/v1"}))));
  await denied(async()=>f.verify(await sign(ec,claims({aal:"aal1"}))));
- f.state.keys=[rsa.jwk];await denied(()=>f.verify(one));await f.verify(two);
+ report("rotation");f.state.keys=[rsa.jwk];await denied(()=>f.verify(one));await f.verify(two);
  f.state.keys=[ec.jwk,rsa.jwk];
  const row={userId:id(1),sessionId:id(2),role:"researcher",domainId:1,active:true,aal:"aal2",
   createdAt:stamp-100000,refreshedAt:stamp-1000,cutoff:null,notAfter:null,sessionCount:1,deleted:false,anonymous:false,bannedUntil:null};
- const contract=createIdentityContract({mode:"local-test",verifyToken:f.verify,readCurrent:async()=>row,now:()=>f.state.now,
+ report("identity-contract");const contract=createIdentityContract({mode:"local-test",verifyToken:f.verify,readCurrent:async()=>row,now:()=>f.state.now,
   policy:{maxAgeSeconds:3600,idleSeconds:600,singleSession:true}});
  const token=await sign(ec,claims({user_metadata:{role:"administrator"},app_metadata:{role:"issuer"}}));
  const a=await contract.resolve(token);
