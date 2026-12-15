@@ -103,7 +103,7 @@ function createStatelessService({mode,identity,authorize,readHead,createAdapters
     if(c.action==="status")result={checkpoint:s};
     else if(c.action==="open"){
      if(s.state==="not_observed"&&!r.decided||s.state==="reserved"&&!r.decided){
-      const v=await a.checkpoint.view(request);check(v.id===r.id&&v.version===r.version&&binding(v.binding)&&Array.isArray(v.content));
+      const v=await a.checkpoint.view(request);check(exact(v,"binding,content,id,version")&&v.id===r.id&&v.version===r.version&&binding(v.binding)&&Array.isArray(v.content));
       result={view:v,checkpoint:s};
      }else{check(s.state!=="not_observed");result={checkpoint:s};}
     }else if(c.action==="save"){
@@ -117,7 +117,12 @@ function createStatelessService({mode,identity,authorize,readHead,createAdapters
      result={result:v};
     }else{
      check(["claimed","recorded"].includes(s.state)&&s.attempt===c.attempt);
-     result={result:await a.recover({...request,attempt:c.attempt})};
+     const v=await a.recover({...request,attempt:c.attempt});
+     check(v?.mayRetry===false&&((exact(v,"mayRetry,state")&&["not_visible","unmatched"].includes(v.state))||
+      (exact(v,"attempt,decidedAt,decision,decisionId,id,mayRetry,reasonCode,state")&&v.state==="confirmed"&&v.id===c.id&&
+       v.attempt===c.attempt&&uuid(v.decisionId)&&typeof v.decidedAt==="string"&&Number.isFinite(Date.parse(v.decidedAt))&&
+       typeof v.decision==="string"&&Object.hasOwn(decisions,v.decision)&&decisions[v.decision].includes(v.reasonCode))));
+     result={result:v};
     }
    }
    // Fresh visibility before release; compare only metadata unrelated to the requested mutation.
