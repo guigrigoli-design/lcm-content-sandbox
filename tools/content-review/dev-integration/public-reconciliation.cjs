@@ -5,6 +5,7 @@ const fs=require("node:fs"),path=require("node:path"),{execFileSync}=require("no
 const root=path.resolve(__dirname,"../../..");
 const plan=require("../../../docs/03g8a-public-reconciliation.json");
 const assets=require("../../../tests/fixtures/site-03g8a/public-assets.json");
+const pins=require("../../../docs/03g8b-public-asset-pins.json");
 const old=require("../../../tests/fixtures/site-03g8a/content-safety.cjs"),next=require("../../../js/content-safety.js");
 const {candidate}=require("../../migration/prepare-approved.cjs");
 const check=(ok,reason)=>{if(!ok)throw Error("PUBLIC_RECONCILIATION_BLOCKED:"+reason);};
@@ -65,14 +66,15 @@ function prepareFromLocalGit({mode,configuredMarker,sourceDirectory}){
  check(blob(read("tests/fixtures/site-03g8a/content-safety.cjs"))===plan.validator.institutional,"legacy-validator");
  const replacement=read("js/content-safety.js");
  check(blob(replacement)===plan.validator.sandbox&&blob(read(plan.approvedClassification.path))===plan.approvedClassification.blob,"candidate-pin");
- const output=new Map(),before={};let total=0;
+ check(pins.sourceCommit===commit&&pins.publicManifestBlob===plan.source.publicManifestBlob&&Object.keys(pins.blobs).length===79&&assets.every(p=>/^[a-f0-9]{40}$/.test(pins.blobs[p])),"complete-pins");
+ const output=new Map(),baseline=new Map(),before={};let total=0;
  for(const p of assets){
   check(/^(?:index\.html|data_[a-z_]+\.json|[a-z0-9_-]+\.png|js\/(?:app_core|content-safety|modules\/view_[a-z_]+)\.js)$/.test(p)&&!["data_access.json","data_projects.json","js/modules/view_researcher_area.js"].includes(p),"asset");
-  const b=source(p);total+=b.length;check(b.length>0&&total<=512*1024*1024,"size");
+  const b=source(p);check(blob(b)===pins.blobs[p],"independent-pin:"+p);total+=b.length;check(b.length>0&&total<=512*1024*1024,"size");
   if(p.endsWith(".png"))check(b.subarray(0,8).equals(png),"image-format");
   else check(Object.hasOwn(plan.source.textBlobs,p)&&blob(b)===plan.source.textBlobs[p],"source-pin:"+p);
   if(p.endsWith(".json"))before[p]=JSON.parse(decode(b));
-  output.set(p,b);
+  output.set(p,b);baseline.set(p,b);
  }
  const migrated=candidate(output.get("data_publications.json"));
  check(migrated.recordCount===65&&JSON.stringify(migrated.domainCounts)===JSON.stringify(plan.approvedClassification.counts),"approved-classification");
@@ -82,7 +84,7 @@ function prepareFromLocalGit({mode,configuredMarker,sourceDirectory}){
  const summary=Object.freeze({mode,sourceCommit:commit,assets:output.size,changes:[...plan.changes],publicationCount:migrated.recordCount,domainCounts:migrated.domainCounts,
   deployment:"blocked",requiresIndependentReview:true});
  // Buffers are copied on retrieval. No public/remote entrypoint.
- return Object.freeze({summary,paths:Object.freeze([...output.keys()]),readAsset(p){const b=output.get(p);return b?Buffer.from(b):undefined;}});
+ return Object.freeze({summary,paths:Object.freeze([...output.keys()]),readAsset(p){const b=output.get(p);return b?Buffer.from(b):undefined;},readOriginal(p){const b=baseline.get(p);return b?Buffer.from(b):undefined;}});
 }
 module.exports={validateTransition,prepareFromLocalGit};
 if(require.main===module){
