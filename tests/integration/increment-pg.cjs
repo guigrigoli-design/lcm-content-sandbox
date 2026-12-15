@@ -200,7 +200,7 @@ test("03G.6D incremental rehearsal on the five pinned site migrations",async t=>
    try{return await preview(server,pool,database,{id,bearer:"synthetic"});}
    finally{await pool.end();}
   };
-  await t.test("03G.6Q six-component integrated suspension",async group=>{
+  await t.test("03G.6V seven-component integrated suspension",async group=>{
    await require("./integrated-suspension-pg.cjs")(group,{db,root,transaction,local,database,read:freshRead,state,original,author,reviewer,head});
   });
   await t.test("suspended incremental schema cannot be silently reinstalled",async()=>{

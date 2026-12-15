@@ -219,5 +219,8 @@ module.exports=async function exercise(t,ctx){
   await t.test("03G.6M issuer supervision in disposable PostgreSQL",async group=>{
    await require("./mandate-supervision-pg.cjs")(group,{...ctx,recover});
   });
+  await t.test("03G.6V distributed checkpoints in disposable PostgreSQL",async group=>{
+   await require("./distributed-checkpoint-pg.cjs")(group,{...ctx,recover});
+  });
  }finally{await receipts.end();}
 };
