@@ -11,7 +11,6 @@ jobs:
     timeout-minutes: 12
     env:
       LCM_PUBLIC_HOMOLOGATION_CI: 'yes'
-      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/lcm-public-browsers
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,11 +40,11 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --prefix "$RUNNER_TEMP/lcm-public-site" --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
-          "$RUNNER_TEMP/lcm-public-site/node_modules/.bin/playwright" install chromium
+          PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/lcm-public-browsers" "$RUNNER_TEMP/lcm-public-site/node_modules/.bin/playwright" install chromium
       - name: Run pinned native and Chromium comparisons in separate network namespace
         run: |
           set -euo pipefail
-          sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --init-groups -- env -i PATH="$PATH" HOME="$HOME" RUNNER_TEMP="$RUNNER_TEMP" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" LCM_PUBLIC_HOMOLOGATION_CI=yes PLAYWRIGHT_BROWSERS_PATH="$PLAYWRIGHT_BROWSERS_PATH" node tools/content-review/dev-integration/public-homologation.cjs
+          sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --init-groups -- env -i PATH="$PATH" HOME="$HOME" RUNNER_TEMP="$RUNNER_TEMP" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" LCM_PUBLIC_HOMOLOGATION_CI=yes PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/lcm-public-browsers" node tools/content-review/dev-integration/public-homologation.cjs
           git diff --exit-code
       - name: Remove temporary Git objects and browser installation
         if: always()
