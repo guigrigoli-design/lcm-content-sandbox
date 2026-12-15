@@ -24,8 +24,8 @@ function createDistributedCheckpoint(server,assessment,receipts){
    const q=await c.query("select current_database()='lcm_local_increment' and session_user=$1 and current_user=session_user and inet_server_port()=5432 and not exists(select from pg_auth_members where member=current_user::regrole) and not (rolinherit or rolsuper or rolbypassrls or rolcreatedb or rolcreaterole or rolreplication) as ok from pg_roles where rolname=current_user",[role]);
    check(q.rows.length===1&&q.rows[0].ok===true);
    const result=await fn(c);
-   await c.query(readOnly?"rollback":"commit");c.release();c=null;return result;
-  }catch{if(c){await c.query("rollback").catch(()=>{});c.release(true);}throw Error("CHECKPOINT_UNAVAILABLE");}
+   await c.query(readOnly?"rollback":"commit");await c.release();c=null;return result;
+  }catch{if(c){await c.query("rollback").catch(()=>{});await c.release(true);}throw Error("CHECKPOINT_UNAVAILABLE");}
  }
  const invoke=async(c,name,args)=>(await c.query("select lcm_review_queue."+name+"("+args.map((_,i)=>"$"+(i+1)).join(",")+") as value",args)).rows[0].value;
  async function prepare(input,op){
