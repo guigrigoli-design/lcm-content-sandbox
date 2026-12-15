@@ -47,7 +47,8 @@ function run(options){
  const records={runtime:verifyLock(root,plan.locks.runtime),site:verifyLock(site,plan.locks.site)};
  check(blob(fs.readFileSync(path.join(runtime,"package-lock.json")))===plan.locks.runtime.gitBlob,"runtime-copy");
  const toolLock=fs.readFileSync(path.join(tools,"package-lock.json")),tl=JSON.parse(toolLock);
- check(same(tl.packages[""].dependencies,JSON.parse(fs.readFileSync(path.join(tools,"package.json"))).dependencies)&&Object.entries(plan.tools.direct).every(([n,v])=>tl.packages[""].dependencies[n]===v),"tool-versions");
+ const declared=JSON.parse(fs.readFileSync(path.join(tools,"package.json"))).dependencies,locked=tl.packages[""].dependencies;
+ check([declared,locked].every(d=>d&&Object.keys(d).length===Object.keys(plan.tools.direct).length&&Object.entries(plan.tools.direct).every(([n,v])=>d[n]===v))&&Object.entries(plan.tools.direct).every(([n,v])=>tl.packages["node_modules/"+n]?.version===v),"tool-versions");
  // Tool lock is resolved for this run only; no claim of historical transitive identity.
  const toolBom=createBom(tl,"lcm-rehearsal-tools");
  records.tools={packages:toolBom.components.length,lockSha256:sha(toolLock),sbomSha256:sha(JSON.stringify(toolBom)),transitiveLockCommitted:false};
