@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LCM · Supervisão administrativa</title><link rel="stylesheet" href="/supervision.css"><script defer src="/supervision.js"></script></head>
+<body><a class="skip" href="#main">Ir ao conteúdo</a><header><div class="wrap bar"><strong>LCM / Supervisão administrativa</strong><button id="logout" hidden>Encerrar sessão</button></div></header>
+<main class="wrap" id="main"><p class="tag">AMBIENTE LOCAL · SOMENTE LEITURA</p><h1>Supervisão das designações</h1>
+<p>Controle administrativo, sem alteração de propostas ou publicação.</p>
+<form id="login"><label for="key">Código da sessão de teste</label><input id="key" type="password" autocomplete="off" maxlength="128" required><button>Entrar</button></form>
+<p id="status" role="status" tabindex="-1"></p>
+<section id="workspace" hidden aria-labelledby="page-title">
+<div class="bar"><h2 id="page-title" tabindex="-1">Inventário editorial</h2><button id="refresh">Atualizar desde o início</button></div>
+<p id="stamp"></p><p>Indicadores e filtros desta página, não do inventário completo.</p>
+<div id="counts" class="counts"></div>
+<label for="filter">Filtrar esta página</label><select id="filter"><option value="all">Todas as propostas</option><option value="administrativeAttention">Atenção administrativa</option><option value="reviewInProgress">Em revisão</option><option value="terminal">Decisões definitivas</option></select>
+<div id="items" class="items"></div><div class="bar"><button id="first">Primeira página</button><button id="next">Próxima página</button></div>
+<section id="history" hidden aria-labelledby="history-title"><h2 id="history-title" tabindex="-1">Histórico de designações</h2><p id="history-note"></p><div id="history-items"></div><button id="close-history">Fechar histórico</button></section>
+<aside><h2>Operações sensíveis</h2><p>Renovação e revogação não estão habilitadas. Exigem identidade institucional e confirmação expressa.</p><div class="bar"><button disabled>Renovar designação</button><button disabled>Revogar designação</button></div><p>O registro de comprovante não confirma o recebimento pelo navegador. Não repita operações sem reconciliação.</p></aside>
+</section></main></body></html>
