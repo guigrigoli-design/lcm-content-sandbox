@@ -8,6 +8,7 @@ const newsUrl="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=
 const fallbacks={"https://via.placeholder.com/150":"vendor/placeholder.svg","https://via.placeholder.com/150?text=Ausente":"vendor/placeholder.svg","https://via.placeholder.com/800x400?text=LCM+Imagem+Ausente":"vendor/placeholder.svg"};
 const replaceFallback=s=>Object.keys(fallbacks).sort((a,b)=>b.length-a.length).reduce((a,u)=>a.split(u).join(fallbacks[u]),s);
 const normalizeMedia=s=>replaceFallback(s).split(newsUrl).join(newsPath).split(newsUrl.replaceAll("&","&amp;")).join(newsPath);
+function isTailwindReference(value){try{return new URL(value).href==="https://cdn.tailwindcss.com/";}catch{return false;}}
 function rewriteIndex(s){
  const tag='<script src="https://cdn.tailwindcss.com"></script>';
  check(s.split(tag).length===2,"tailwind-tag");
@@ -57,7 +58,7 @@ async function compare(b,browser){
     else {
      if(u.origin==="https://www.google.com"&&u.pathname==="/maps/embed"){external.add("google-map-blocked");return route.abort();}
      if(localMode){unexpected.push({kind:"external",origin:u.hostname,resource:req.resourceType(),pathHash:sha(u.pathname).slice(0,16)});return route.abort();}
-     if(req.url()==="https://cdn.tailwindcss.com"){return route.fulfill({contentType:"text/javascript",body:"{const s=document.createElement('style');s.textContent="+JSON.stringify(b.local.get("vendor/tailwind.css").toString())+";document.head.appendChild(s);}"});}
+     if(isTailwindReference(req.url())){return route.fulfill({contentType:"text/javascript",body:"{const s=document.createElement('style');s.textContent="+JSON.stringify(b.local.get("vendor/tailwind.css").toString())+";document.head.appendChild(s);}"});}
      k=(req.url()===newsUrl?newsPath:null)||urls[req.url()]||fallbacks[req.url()]||(u.origin==="https://cdnjs.cloudflare.com"&&u.pathname.startsWith("/ajax/libs/font-awesome/6.4.2/webfonts/")?"vendor/fontawesome/webfonts/"+u.pathname.split("/").pop():null);
      if(k)bytes=b.local.get(k);
     }
@@ -106,5 +107,5 @@ async function run(){
  const b=await build(bundle,directory,flagDir),browser=await b.chromium.launch({headless:true,args:["--disable-background-networking"]});let evidence;try{evidence=await compare(b,browser);}finally{await browser.close();}
  return {stage:p.stage,baseAssets:79,candidateAssets:b.local.size,changed:b.changed,added:[...b.local.keys()].filter(k=>!b.baseline.has(k)).sort(),vendorHashes:Object.fromEntries([...b.local].filter(([k])=>k.startsWith("vendor/")).map(([k,v])=>[k,sha(v)])),licenseEvidence:b.licenses,licenseRedistributionApproved:false,baseVmComparisons:original.renderComparisons,...evidence,distributionSha256:digest(b.local),flagPermanentPins:false,newsPermanentPin:false,newsRedistributionApproved:false,hostedVerified:false,deployment:"blocked"};
 }
-module.exports={scope,rewriteIndex,replaceFallback,digest};
+module.exports={scope,rewriteIndex,replaceFallback,digest,isTailwindReference};
 if(require.main===module)run().then(r=>console.log("LOCAL_PUBLIC_ASSETS_V3_EVIDENCE "+JSON.stringify(r)),e=>{console.error(e.message);process.exitCode=1;});
