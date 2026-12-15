@@ -90,6 +90,27 @@ test("03G.6D incremental rehearsal on the five pinned site migrations",async t=>
   const original=await state(db);
   assert.equal(original.audit.length,2);
   assert.equal(original.invites,0);
+  await t.test("03G.7E metadata-only audit rehearsed against the disposable institutional baseline",async()=>{
+   const sql=readFile("../../tools/content-review/dev-audit/metadata-readonly.sql");
+   const client=await db.connect();
+   try{
+    const result=await client.query(sql);
+    const selects=result.filter(x=>x.command==="SELECT");
+    assert.equal(selects.length,9);
+    const [env,relations,routines,policies,index,triggers,columns,roles,aggregate]=selects.map(x=>x.rows);
+    assert.equal(env[0].read_only,true);assert(env[0].postgres_version>=170000);
+    assert.equal(relations.length,3);assert(relations.every(x=>x.rls===true&&x.anon_read===false));
+    assert.equal(routines.length,15);assert(routines.every(x=>/^[a-f0-9]{64}$/.test(x.definition_sha256)));
+    assert(policies.length>=3);assert(policies.every(x=>/^[a-f0-9]{64}$/.test(x.expression_sha256)));
+    assert.equal(index.length,1);assert(index[0].indisunique&&index[0].indisvalid&&index[0].indisready);
+    assert(triggers.some(x=>x.trigger_name==="lcm_profile_session_cutoff"));
+    assert.equal(columns.length,10);
+    assert(roles.every(x=>!x.rolsuper&&!x.rolbypassrls));
+    assert.deepEqual(aggregate,[{at_most_one_admin:true,one_active_admin:true}]);
+    assert.equal(result.at(-1).command,"ROLLBACK");
+   }finally{try{await client.query("rollback");}finally{client.release();}}
+   assert.deepEqual(await state(db),original);
+  });
   await t.test("wrong target or absent transaction marker stops before DDL",async()=>{
    await assert.rejects(transaction(root,install),/destination/);
    await assert.rejects(transaction(db,install,false),/destination/);
