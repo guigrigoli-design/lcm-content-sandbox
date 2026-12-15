@@ -1,0 +1,27 @@
+{
+  "name": "lcm-worker-pg-rehearsal",
+  "main": "worker-pg-smoke.mjs",
+  "compatibility_date": "2026-12-07",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "LCM_REHEARSAL": "03g6y-local-only"
+  },
+  "hyperdrive": [
+    {
+      "binding": "QUEUE",
+      "id": "11111111111111111111111111111111"
+    },
+    {
+      "binding": "RECEIPT",
+      "id": "22222222222222222222222222222222"
+    },
+    {
+      "binding": "ASSESSMENT",
+      "id": "33333333333333333333333333333333"
+    }
+  ]
+}
