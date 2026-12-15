@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "stage": "03g8k1-local-only",
+  "scope": "local-test",
+  "deployment": "blocked",
+  "decision": "NO_GO",
+  "base": "ba957eadc28f79a0bba3559602401e9d01307df3",
+  "audit": {
+    "run": 49637699006,
+    "job": 152875774286,
+    "date": "2026-12-15",
+    "conclusion": "success",
+    "evidence": {
+      "stage": "03g8k-supply-chain-only",
+      "records": {
+        "runtime": {
+          "packages": 14,
+          "sbomSha256": "49841139b3fc71eeec8347e7939364c3f447cc615a2c8e62be2fe72da5802903",
+          "licenses": {
+            "MIT": 12,
+            "ISC": 2
+          },
+          "lockSha256": "b693db880731390d798f8a5b99f956822f475e3e04f133ab52d855d929d59fae"
+        },
+        "site": {
+          "packages": 89,
+          "sbomSha256": "060af00bc77b1cc82be32690e24d5ed75c6db80220c4046f5faef7d5ed5ea71e",
+          "licenses": {
+            "MIT": 74,
+            "(CC-BY-4.0 AND OFL-1.1 AND MIT)": 1,
+            "Apache-2.0": 5,
+            "ISC": 7,
+            "BSD-3-Clause": 1,
+            "0BSD": 1
+          },
+          "lockSha256": "01b78af239fae9f6b41825852468181181a6f25719b9e50de133ac9204361ec9"
+        },
+        "tools": {
+          "packages": 163,
+          "lockSha256": "8b417adc1fd501e5f2ef71431134f40a1d33d215aa5c265dd7739bf9b8891d0a",
+          "sbomSha256": "327aff07b5ba18b4302c491fc89b5e43ed818234e00bad9c66a73998ceb0d2ce",
+          "transitiveLockCommitted": false
+        }
+      },
+      "audits": {
+        "runtime": {
+          "counts": {
+            "info": 0,
+            "low": 0,
+            "moderate": 0,
+            "high": 0,
+            "critical": 0,
+            "total": 0
+          },
+          "packages": [],
+          "securityGate": "no-known-npm-findings"
+        },
+        "site": {
+          "counts": {
+            "info": 0,
+            "low": 0,
+            "moderate": 0,
+            "high": 0,
+            "critical": 0,
+            "total": 0
+          },
+          "packages": [],
+          "securityGate": "no-known-npm-findings"
+        },
+        "tools": {
+          "counts": {
+            "info": 0,
+            "low": 0,
+            "moderate": 0,
+            "high": 0,
+            "critical": 0,
+            "total": 0
+          },
+          "packages": [],
+          "securityGate": "no-known-npm-findings"
+        }
+      },
+      "externalBrowserResources": 4,
+      "externalBrowserAudited": false,
+      "toolLockCommitted": false,
+      "automaticUpdate": false,
+      "hostedVerified": false,
+      "deployment": "blocked"
+    }
+  },
+  "tools": {
+    "direct": {
+      "esbuild": "0.25.12",
+      "wrangler": "4.171.1",
+      "playwright": "1.56.1"
+    },
+    "lockCommitted": false,
+    "lockSha256": null
+  },
+  "residual": [
+    {
+      "id": "S01",
+      "subject": "Tool transitive lock",
+      "state": "pending-capture",
+      "gate": "before-release"
+    },
+    {
+      "id": "S02",
+      "subject": "Unversioned Tailwind CDN and flag images",
+      "state": "pending",
+      "gate": "before-release"
+    },
+    {
+      "id": "S03",
+      "subject": "Versioned Alpine and Font Awesome CDN integrity",
+      "state": "pending",
+      "gate": "before-release"
+    },
+    {
+      "id": "S04",
+      "subject": "License texts and attribution",
+      "state": "pending",
+      "gate": "before-release"
+    },
+    {
+      "id": "S05",
+      "subject": "Installed package bytes, browser binaries and CI actions",
+      "state": "pending",
+      "gate": "before-release"
+    },
+    {
+      "id": "S06",
+      "subject": "Fresh registry advisory audit at release review",
+      "state": "pending",
+      "gate": "before-release"
+    }
+  ],
+  "hostedVerified": false,
+  "independentReview": "pending",
+  "automaticUpdate": false
+}
