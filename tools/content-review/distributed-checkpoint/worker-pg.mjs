@@ -7,11 +7,18 @@ export function createWorkerPgAdapters({mode,bindings,Client}){
  if(mode!=="local-test"||typeof Client!=="function"||!bindings)throw fail();
  const specs=Object.entries(roles).map(([name,role])=>{
   try{
-   const value=bindings[name]?.connectionString;
+   const b=bindings[name],value=b?.connectionString;
    if(typeof value!=="string"||value.length>1024)throw fail();
    const u=new URL(value);
-   if(!["postgres:","postgresql:"].includes(u.protocol)||u.hostname!=="127.0.0.1"||u.port!=="5432"||
-    u.pathname!=="/lcm_local_increment"||u.username!==role||!u.password||u.search||u.hash)throw fail();
+   // workerd registers a synthetic DNS/socket alias for each local Hyperdrive binding.
+   // The runner still pins the origin DSN to loopback. SQL adapters independently
+   // check current_database/session_user/current_user and the origin server port.
+   const direct=u.hostname==="127.0.0.1"&&u.search==="";
+   const synthetic=/^[a-f0-9]{32}\.hyperdrive\.local$/.test(u.hostname)&&u.search==="?sslmode=disable"&&
+    b.host===u.hostname&&b.port===5432&&b.user===role&&b.database==="lcm_local_increment"&&
+    b.password===decodeURIComponent(u.password);
+   if(!["postgres:","postgresql:"].includes(u.protocol)||(!direct&&!synthetic)||u.port!=="5432"||
+    u.pathname!=="/lcm_local_increment"||u.username!==role||!u.password||u.hash)throw fail();
    return [name,value];
   }catch{throw fail();}
  });
