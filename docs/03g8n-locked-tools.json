@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "stage": "03g8n-locked-tools-only",
+  "scope": "local-test",
+  "deployment": "blocked",
+  "decision": "NO_GO",
+  "base": "98f2f7b2772e1ea578aee676b960bce54aab5157",
+  "pins": {
+    "tools/rehearsal-deps/package-lock.json": "597630a31acef98134e2ae40cc333e223b6af115",
+    "tools/rehearsal-deps/package.json": "ca520c8ebeda689b931eaa6952e13bfdf67f8052",
+    "tools/content-review/dev-integration/private-bundle.cjs": "9ee58da0deec3907bdc105839b190b49c7ef8663",
+    "tools/content-review/dev-integration/workerd-parity.cjs": "fa70022be7d77c608ac67f7a555dcdfafe76f2dd",
+    "tests/integration/private-browser-run.cjs": "fe07b3202cb41d20a53e795cb5d6e2bfe761405c",
+    "tests/integration/worker-pg-smoke-run.cjs": "dd540d2fb8d7aed8f748f0e7059141776468b4fe",
+    "tests/integration/worker-pg-write-run.cjs": "d55921531a4d48e7e514d1ae37c3cab2e99e291a",
+    "tests/integration/wrangler-private-browser.json": "b1fd16da7824c0151817b9f24df290632492ffac",
+    "tests/integration/wrangler-worker-pg-smoke.json": "6a2a3f346ece156352607852b4efca61504507b7",
+    "tests/integration/wrangler-worker-pg-write-a.json": "d63f272c786b89db6fb78a2af8b9a15fc50f0e11",
+    "tests/integration/wrangler-worker-pg-write-b.json": "3f4242a9fb02ba96fcb0709d24ed875402be4842",
+    "tools/content-review/dev-integration/migration-recovery-v2.cjs": "4f2ac66907a84fce61df5abf586f1ac348453a05"
+  },
+  "lockSha256": "8b417adc1fd501e5f2ef71431134f40a1d33d215aa5c265dd7739bf9b8891d0a",
+  "entries": 163,
+  "versions": {
+    "esbuild": "0.25.12",
+    "wrangler": "4.171.1",
+    "playwright": "1.56.1"
+  },
+  "bundleReference": "3b14832054fea29d235298167ac5749cc87504af9055ff1b06e36749a90f6655",
+  "recovery": {
+    "run": 49645117283,
+    "job": 152902301791,
+    "tables": 19,
+    "backupSha256": "baf04a59d8da9ce9fcfa58aabe2e82ee44668974026656457453324cf3c7c194",
+    "sourceUnchanged": true,
+    "hostedVerified": false
+  },
+  "result": null,
+  "hostedVerified": false,
+  "independentReview": "pending"
+}
