@@ -85,6 +85,9 @@ module.exports=async function exercise(t,context){
    const opened=await call(second,tokens.reviewer,open);assert.equal(opened.status,200);
    const view=await opened.json();
    assert.equal((await call(second,tokens.reviewer,{...open,action:"save",attempt:randomUUID(),binding:view.view.binding})).status,403);
+   if(process.env.LCM_PRIVATE_BROWSER_CI==="yes"){
+    await require("./private-browser-run.cjs")({db,transaction,readFile,author,reviewer,head,aid,subject,rev,r,receiptCount});
+   }
    afterLoad=async()=>{await db.query("update lcm_identity_registry.grants set revoked_at=$1 where id=$2",[Date.now(),openId]);};
    await denied(call(second,tokens.reviewer,open));afterLoad=()=>{};
    await denied(call(first,tokens.reviewer,open));
