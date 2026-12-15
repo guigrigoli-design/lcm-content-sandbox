@@ -15,8 +15,8 @@ function createIssuerCentral({mode,dispatch}){
    if(exact(cmd,"action")&&cmd.action==="logout"){
     closed=true;section=false;await dispatch({action:"logout"});return {closed:true};
    }
-   if(exact(cmd,"action,page")&&cmd.action==="list"&&["home","supervision"].includes(cmd.page)||
-      exact(cmd,"action,after,page")&&cmd.action==="list"&&cmd.page==="supervision"&&uuid(cmd.after)){
+   if((exact(cmd,"action,page")&&cmd.action==="list"&&["home","supervision"].includes(cmd.page))||
+      (section&&exact(cmd,"action,after,page")&&cmd.action==="list"&&cmd.page==="supervision"&&uuid(cmd.after))){
     section=false;
     const {page}=await dispatch({action:"list",after:cmd.after??null,limit:10});
     section=cmd.page==="supervision";
