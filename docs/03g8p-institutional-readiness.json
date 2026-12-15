@@ -1,0 +1,728 @@
+{
+  "schema": 1,
+  "stage": "03g8p-institutional-planning-only",
+  "mode": "local-test",
+  "decision": "NO_GO",
+  "deployment": "blocked",
+  "base": "86fe78a3e24bdd5f271c2ef25d35b794de0de8e9",
+  "pins": {
+    "docs/03g7h-deployment-readiness.json": "220b718c4a0f8f5a69e68911f4f606c28b4cb005",
+    "docs/03g7g3-review-candidate.json": "e8f36826db88d25934c3362e1df9500193599d15",
+    "docs/03g8j-release-boundary.json": "e107a9e5fc0c4604933a77968afaf0e282016a21",
+    "docs/03g8m-review-supplement.json": "b6a80878a431831eb94e24d4ee2f7936bc1baaa4",
+    "docs/03g8o4-vendor-integrity.json": "d51e4cf2f21792640f25d9d348b040c62869e43d",
+    "docs/03g8o5-responsive-license.json": "b0a194feaede8cf7388d137ab7b44b3d28ef48d0",
+    "docs/03g8o6-visual-stability.json": "1e96f732a96cf39ad870e64ba9e0be6845d8215e",
+    "docs/03g8l-migration-recovery.json": "31773c9f3ef7190f403a37e8b2d724efd4046821",
+    "docs/03g8k1-audit-consolidation.json": "d02818af57bfcf43d9d91eb9b9666487077f16e1"
+  },
+  "target": {
+    "environment": "DEV",
+    "worker": "lcm-eceme-dev",
+    "projectRef": "myfgimscxvczmkhxunij",
+    "hostedChangesAuthorized": false,
+    "productionExcluded": true
+  },
+  "canonicalPrerequisites": [
+    {
+      "id": "P01",
+      "canonicalState": "pending",
+      "progress": "awaiting-independent-review",
+      "remaining": "R01–R22 and post-supplement delta; exact signed conclusion in authorized channel",
+      "proposedOwner": "Second reviewer",
+      "phase": "H1"
+    },
+    {
+      "id": "P02",
+      "canonicalState": "pending",
+      "progress": "historical-partial",
+      "remaining": "Reconfirm DEV identity and five historical migrations/21 catalog fingerprints; complete E03/E07–E12 and warning treatment; no invitation issued",
+      "proposedOwner": "Supabase DEV and Cloudflare DEV custodians",
+      "phase": "H1"
+    },
+    {
+      "id": "P03",
+      "canonicalState": "pending",
+      "progress": "designation-pending",
+      "remaining": "Formal designation and separation of duties; grant/link lifecycle, revocation, audit responsibilities",
+      "proposedOwner": "Institutional authority",
+      "phase": "H1"
+    },
+    {
+      "id": "P04",
+      "canonicalState": "pending",
+      "progress": "local-only",
+      "remaining": "Real DEV issuers/audiences/JWKS, session and AAL2, revocation and scoped identity lookup verified in read-only evidence; no fixture keys",
+      "proposedOwner": "Identity and security custodians",
+      "phase": "H2"
+    },
+    {
+      "id": "P05",
+      "canonicalState": "pending",
+      "progress": "design-pending",
+      "remaining": "DEV-only Access route coverage, distinct technical logins, TLS, cache/pool, binding inventory and exclusion of PROD",
+      "proposedOwner": "Supabase and Cloudflare custodians",
+      "phase": "H2"
+    },
+    {
+      "id": "P06",
+      "canonicalState": "pending",
+      "progress": "local-only",
+      "remaining": "Choose 79 or 95 public projection, review risk/rights and visual evidence if 95; create exact isolated hosted candidate, allowlist and hash; no PROD pipeline",
+      "proposedOwner": "Site technical lead",
+      "phase": "H2"
+    },
+    {
+      "id": "P07",
+      "canonicalState": "pending",
+      "progress": "local-only",
+      "remaining": "Reviewed DEV-specific migration and suspension scripts; backup capability, RPO/RTO, restore in authorized isolated copy and drain plan; preserve historical migrations",
+      "proposedOwner": "DB custodian and incident lead",
+      "phase": "H2"
+    },
+    {
+      "id": "P08",
+      "canonicalState": "pending",
+      "progress": "awaiting-candidate-and-review",
+      "remaining": "Review exact integrated candidate/migration hashes, resolve material findings, approved roles and change window",
+      "proposedOwner": "Independent reviewer and institutional authority",
+      "phase": "H2"
+    },
+    {
+      "id": "P09",
+      "canonicalState": "pending",
+      "progress": "authorization-pending",
+      "remaining": "Explicit authorization for H3 only: exact DEV target, SHA, hashes, test audience, permitted operations and contingency",
+      "proposedOwner": "Institutional authority",
+      "phase": "H3-entry"
+    },
+    {
+      "id": "P10",
+      "canonicalState": "pending",
+      "progress": "not-run-hosted",
+      "remaining": "Actual T01–T11 evidence in isolated authorized DEV; no real-user modification or invitations",
+      "proposedOwner": "Authorized technical custodians",
+      "phase": "H3-output"
+    },
+    {
+      "id": "P11",
+      "canonicalState": "pending",
+      "progress": "awaiting-hosted-evidence",
+      "remaining": "Separate independent acceptance of exact H3 evidence and resolution of findings",
+      "proposedOwner": "Independent reviewer",
+      "phase": "H4-entry"
+    },
+    {
+      "id": "P12",
+      "canonicalState": "pending",
+      "progress": "authorization-pending",
+      "remaining": "Separate release permission for exact validated DEV candidate and named restricted audience",
+      "proposedOwner": "Institutional authority",
+      "phase": "H4-entry"
+    }
+  ],
+  "acceptanceChecks": [
+    {
+      "id": "T01",
+      "state": "not-run"
+    },
+    {
+      "id": "T02",
+      "state": "not-run"
+    },
+    {
+      "id": "T03",
+      "state": "not-run"
+    },
+    {
+      "id": "T04",
+      "state": "not-run"
+    },
+    {
+      "id": "T05",
+      "state": "not-run"
+    },
+    {
+      "id": "T06",
+      "state": "not-run"
+    },
+    {
+      "id": "T07",
+      "state": "not-run"
+    },
+    {
+      "id": "T08",
+      "state": "not-run"
+    },
+    {
+      "id": "T09",
+      "state": "not-run"
+    },
+    {
+      "id": "T10",
+      "state": "not-run"
+    },
+    {
+      "id": "T11",
+      "state": "not-run"
+    },
+    {
+      "id": "T12",
+      "state": "not-run"
+    }
+  ],
+  "phases": [
+    {
+      "id": "H0",
+      "state": "in-progress"
+    },
+    {
+      "id": "H1",
+      "state": "blocked"
+    },
+    {
+      "id": "H2",
+      "state": "blocked"
+    },
+    {
+      "id": "H3",
+      "state": "blocked"
+    },
+    {
+      "id": "H4",
+      "state": "blocked"
+    },
+    {
+      "id": "H5",
+      "state": "excluded"
+    }
+  ],
+  "historicalAudit": {
+    "projectRef": "myfgimscxvczmkhxunij",
+    "migrationHashesMatched": 5,
+    "catalogFingerprintsMatched": 21,
+    "confirmed": [
+      "E01",
+      "E02",
+      "E04",
+      "E05",
+      "E06"
+    ],
+    "partial": [
+      "E03",
+      "E12"
+    ],
+    "unverified": [
+      "E07",
+      "E08",
+      "E09",
+      "E10",
+      "E11"
+    ],
+    "securityWarning": "auth_leaked_password_protection"
+  },
+  "evidence": {
+    "core": {
+      "run": 49650359088,
+      "tests": 699,
+      "jobs": [
+        {
+          "name": "sandbox-real-driver",
+          "id": 152921148062,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "sandbox-journal",
+          "id": 152921148750,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "sandbox-workerd",
+          "id": 152921148753,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "sandbox-core",
+          "id": 152921148834,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "recovery": {
+      "run": 49645117283,
+      "job": 152902301791,
+      "result": {
+        "stage": "03g8l1-recovery-diagnostics",
+        "tables": 19,
+        "dataSha256": "1005a3d4bfa36d9ab1c54efe5130e6fc0327f242e4abb8c94dccfde4c0b8f862",
+        "catalogSha256": "ed5341287348620c70725fe46fd913df22e5cc57fabe007131c101065a891e8e",
+        "invariantsSha256": "b0fcfc41a6b1fa6d7a6e7460ef6d95a5c6fdd402444ba268849b2eee3deea918",
+        "backupSha256": "baf04a59d8da9ce9fcfa58aabe2e82ee44668974026656457453324cf3c7c194",
+        "backupBytes": 147306,
+        "elapsedMs": 2749,
+        "restored": true,
+        "sourceUnchanged": true,
+        "suspendedInvariants": true,
+        "sameDisposableCluster": true,
+        "globalsRestored": false,
+        "hostedVerified": false,
+        "deployment": "blocked"
+      }
+    },
+    "private": {
+      "run": 49648770527,
+      "job": 152915440931,
+      "result": {
+        "stage": "03g8n-locked-tools-only",
+        "installed": 86,
+        "omittedOptional": 77,
+        "lockEntries": 163,
+        "lockSha256": "8b417adc1fd501e5f2ef71431134f40a1d33d215aa5c265dd7739bf9b8891d0a",
+        "versions": {
+          "esbuild": "0.25.12",
+          "wrangler": "4.171.1",
+          "playwright": "1.56.1"
+        },
+        "bundleSha256": "3b14832054fea29d235298167ac5749cc87504af9055ff1b06e36749a90f6655",
+        "assetByteParity": true,
+        "integratedTests": 123,
+        "localWranglerInvocations": 5,
+        "allFourFixtures": true,
+        "hostedVerified": false,
+        "deployment": "blocked"
+      }
+    },
+    "public": {
+      "run": 49649250872,
+      "job": 152917159902,
+      "integrity": {
+        "assets": 95,
+        "vendorPins": 16,
+        "changed": 6,
+        "editorialJsonUnchanged": true,
+        "distributionSha256": "c6cceaac8b39d70dc3badf0e5536aabf808fe84e2b34f2e67234959bf2de565f",
+        "licenseRedistributionApproved": false
+      }
+    },
+    "visual": {
+      "run": 49650359086,
+      "job": 152921147954,
+      "status": "completed",
+      "conclusion": "failure",
+      "marker": null,
+      "viewports": [
+        {
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "browserComparisons": 42,
+          "layoutComparisons": 9,
+          "visual": {
+            "pairs": 9,
+            "matching": 9,
+            "differences": []
+          },
+          "overflowGroups": [],
+          "newOverflow": [],
+          "referenceCaptures": {
+            "pt/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "pt/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "pt/contact": {
+              "attempts": 2,
+              "images": 4
+            },
+            "en/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "en/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "en/contact": {
+              "attempts": 2,
+              "images": 4
+            },
+            "es/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "es/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "es/contact": {
+              "attempts": 2,
+              "images": 4
+            }
+          },
+          "candidateCaptures": {
+            "pt/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "pt/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "pt/contact": {
+              "attempts": 2,
+              "images": 4
+            },
+            "en/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "en/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "en/contact": {
+              "attempts": 2,
+              "images": 4
+            },
+            "es/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "es/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "es/contact": {
+              "attempts": 2,
+              "images": 4
+            }
+          }
+        },
+        {
+          "viewport": {
+            "width": 768,
+            "height": 1024
+          },
+          "browserComparisons": 42,
+          "layoutComparisons": 9,
+          "visual": {
+            "pairs": 9,
+            "matching": 9,
+            "differences": []
+          },
+          "overflowGroups": [],
+          "newOverflow": [],
+          "referenceCaptures": {
+            "pt/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "pt/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "pt/contact": {
+              "attempts": 2,
+              "images": 4
+            },
+            "en/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "en/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "en/contact": {
+              "attempts": 2,
+              "images": 4
+            },
+            "es/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "es/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "es/contact": {
+              "attempts": 2,
+              "images": 4
+            }
+          },
+          "candidateCaptures": {
+            "pt/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "pt/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "pt/contact": {
+              "attempts": 2,
+              "images": 4
+            },
+            "en/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "en/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "en/contact": {
+              "attempts": 2,
+              "images": 4
+            },
+            "es/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "es/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "es/contact": {
+              "attempts": 2,
+              "images": 4
+            }
+          }
+        },
+        {
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "browserComparisons": 42,
+          "layoutComparisons": 9,
+          "visual": {
+            "pairs": 9,
+            "matching": 8,
+            "differences": [
+              "en/publications"
+            ]
+          },
+          "overflowGroups": [],
+          "newOverflow": [],
+          "referenceCaptures": {
+            "pt/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "pt/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "pt/contact": {
+              "attempts": 2,
+              "images": 4
+            },
+            "en/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "en/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "en/contact": {
+              "attempts": 2,
+              "images": 4
+            },
+            "es/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "es/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "es/contact": {
+              "attempts": 2,
+              "images": 4
+            }
+          },
+          "candidateCaptures": {
+            "pt/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "pt/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "pt/contact": {
+              "attempts": 2,
+              "images": 4
+            },
+            "en/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "en/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "en/contact": {
+              "attempts": 2,
+              "images": 4
+            },
+            "es/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "es/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "es/contact": {
+              "attempts": 2,
+              "images": 4
+            }
+          }
+        },
+        {
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "browserComparisons": 42,
+          "layoutComparisons": 9,
+          "visual": {
+            "pairs": 9,
+            "matching": 9,
+            "differences": []
+          },
+          "overflowGroups": [],
+          "newOverflow": [],
+          "referenceCaptures": {
+            "pt/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "pt/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "pt/contact": {
+              "attempts": 2,
+              "images": 4
+            },
+            "en/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "en/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "en/contact": {
+              "attempts": 2,
+              "images": 4
+            },
+            "es/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "es/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "es/contact": {
+              "attempts": 2,
+              "images": 4
+            }
+          },
+          "candidateCaptures": {
+            "pt/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "pt/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "pt/contact": {
+              "attempts": 2,
+              "images": 4
+            },
+            "en/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "en/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "en/contact": {
+              "attempts": 2,
+              "images": 4
+            },
+            "es/domains": {
+              "attempts": 2,
+              "images": 7
+            },
+            "es/publications": {
+              "attempts": 2,
+              "images": 4
+            },
+            "es/contact": {
+              "attempts": 2,
+              "images": 4
+            }
+          }
+        }
+      ]
+    }
+  },
+  "publicOptions": [
+    {
+      "id": "baseline-79",
+      "assets": 79,
+      "digest": "87d38dbea5fc1ec77ed8fada6d7c3a45f98416a710e2e31abbd033788a6446ec",
+      "status": "local-reference-only",
+      "residual": "External CDN and media risks require explicit review; no automatic release."
+    },
+    {
+      "id": "localized-95",
+      "assets": 95,
+      "digest": "c6cceaac8b39d70dc3badf0e5536aabf808fe84e2b34f2e67234959bf2de565f",
+      "status": "local-reference-only",
+      "residual": "Responsive verdict, photo provenance, rights acceptance, notice integration, allowlist and revalidation."
+    }
+  ],
+  "selectedPublicOption": null,
+  "integratedRelease": null,
+  "reviewerConclusion": null,
+  "hostedAuthorization": null,
+  "hostedEvidence": null,
+  "restrictedReleaseAuthorization": null,
+  "independentReview": "pending",
+  "hostedPrerequisitesSatisfied": 0,
+  "hostedChecksRun": 0,
+  "actionsAllowedNow": [
+    "documentary-sandbox",
+    "read-only-evidence-plan",
+    "independent-review-preparation"
+  ],
+  "actionsExcluded": [
+    "hosted-write",
+    "prod-access",
+    "merge",
+    "deploy",
+    "invite",
+    "editorial-mutation",
+    "real-user-change",
+    "automatic-rollback"
+  ],
+  "result": null
+}

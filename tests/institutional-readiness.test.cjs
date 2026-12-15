@@ -1,0 +1,5 @@
+"use strict";
+const {test}=require("node:test"),assert=require("node:assert/strict"),p=require("../docs/03g8p-institutional-readiness.json"),{verifyReadiness}=require("../tools/content-review/dev-integration/institutional-readiness.cjs");
+const opts={mode:"local-test",configuredMarker:p.stage};
+test("03G.8P institutional ledger preserves twelve pending prerequisites and both unselected public options",()=>assert.deepEqual(verifyReadiness(opts),{stage:p.stage,prerequisites:12,hostedSatisfied:0,hostedChecksRun:0,publicOptions:2,visualObserved:p.evidence.visual.status,decision:"NO_GO"}));
+test("03G.8P local evidence cannot substitute hosted authorization or reviewer acceptance",()=>{for(const patch of [{decision:"GO"},{selectedPublicOption:"baseline-79"},{hostedAuthorization:"yes"},{reviewerConclusion:"approved"},{hostedPrerequisitesSatisfied:12},{canonicalPrerequisites:p.canonicalPrerequisites.map(x=>({...x,canonicalState:"approved"}))}])assert.throws(()=>verifyReadiness({...opts,snapshot:{...p,...patch}}),/scope/);assert.throws(()=>verifyReadiness({...opts,mode:"production"}),/scope/);});
