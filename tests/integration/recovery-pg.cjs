@@ -216,5 +216,8 @@ module.exports=async function exercise(t,ctx){
   await t.test("03G.6L mandate continuity in disposable PostgreSQL",async group=>{
    await require("./mandate-continuity-pg.cjs")(group,{...ctx,recover});
   });
+  await t.test("03G.6M issuer supervision in disposable PostgreSQL",async group=>{
+   await require("./mandate-supervision-pg.cjs")(group,{...ctx,recover});
+  });
  }finally{await receipts.end();}
 };
