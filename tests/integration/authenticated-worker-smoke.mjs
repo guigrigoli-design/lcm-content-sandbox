@@ -1,6 +1,7 @@
 // Disposable workerd test entry only; not referenced by the site distribution.
 import {createWorkerBoundary} from "../../tools/content-review/institutional-identity/worker-boundary.mjs";
 import identityModule from "../../tools/content-review/institutional-identity/contract.cjs";
+import {exerciseRuntime} from "./jwt-vectors.mjs";
 const {createIdentityContract}=identityModule;
 const origin="http://127.0.0.1:18766";
 const id=n=>"00000000-0000-4000-8000-"+String(n).padStart(12,"0");
@@ -23,6 +24,12 @@ function identity(){
 export default {async fetch(request,env){
  if(env.LCM_REHEARSAL!=="03g6u-local-only"||new URL(request.url).origin!==origin)return new Response("BLOCKED",{status:403});
  if(request.method==="GET"&&request.url===origin+"/")return new Response("READY");
+ // Fixed synthetic vector self-test, confined to this workerd fixture.
+ if(request.method==="GET"&&request.url===origin+"/jwt-selftest"){
+  let stage="start";
+  try{return Response.json(await exerciseRuntime(value=>{stage=value;}),{headers:{"Cache-Control":"no-store"}});}
+  catch{console.log("03G.7B synthetic crypto self-test failed at "+stage);return Response.json({error:"JWT_VECTOR_FAILED"},{status:409,headers:{"Cache-Control":"no-store"}});}
+ }
  const resolver=identity();
  // A fresh resolver and authorization per request; no mutable data shared by isolates.
  const boundary=createWorkerBoundary({mode:"local-test",origin,dispatch:async({bearer,command:c})=>{
