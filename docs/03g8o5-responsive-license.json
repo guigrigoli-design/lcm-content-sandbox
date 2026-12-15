@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "stage": "03g8o5-responsive-license-local-only",
+  "mode": "local-test",
+  "deployment": "blocked",
+  "decision": "NO_GO",
+  "base": "f706a1e7ecbef7ffc979c7770e57c8f4823d1cc4",
+  "source": {
+    "repository": "guigrigoli-design/lcm-content-sandbox",
+    "repositoryId": 1489289295,
+    "builderBlob": "517da0c7646eb91e37545a041af93aff4be50b8c",
+    "integrityManifestBlob": "d51e4cf2f21792640f25d9d348b040c62869e43d"
+  },
+  "evidence": {
+    "run": 49649250872,
+    "job": 152917159902,
+    "conclusion": "success",
+    "distributionSha256": "c6cceaac8b39d70dc3badf0e5536aabf808fe84e2b34f2e67234959bf2de565f",
+    "assets": 95,
+    "vendorPins": 16,
+    "mediaPins": 4
+  },
+  "licenses": [
+    {
+      "name": "alpinejs",
+      "version": "3.13.3",
+      "repository": "alpinejs/alpine",
+      "tag": "v3.13.3",
+      "path": "LICENSE.md",
+      "localPath": "docs/third-party/03g8o5-alpine-LICENSE.md",
+      "expression": "MIT",
+      "gitBlob": "c3cc2ddc7574d9a9ccc7004236e2e174a97e60d2",
+      "state": "source-text-recovered-not-release-approved"
+    },
+    {
+      "name": "tailwindcss",
+      "version": "3.4.17",
+      "repository": "tailwindlabs/tailwindcss",
+      "tag": "v3.4.17",
+      "path": "LICENSE",
+      "localPath": "docs/third-party/03g8o5-tailwind-LICENSE.txt",
+      "expression": "MIT",
+      "gitBlob": "d6a82290738a9f78946cbcb4594535d6984086dd",
+      "state": "source-text-recovered-not-release-approved"
+    },
+    {
+      "name": "@fortawesome/fontawesome-free",
+      "version": "6.4.2",
+      "repository": "FortAwesome/Font-Awesome",
+      "tag": "6.4.2",
+      "path": "LICENSE.txt",
+      "localPath": "docs/third-party/03g8o5-fontawesome-LICENSE.txt",
+      "expression": "MIT AND OFL-1.1 AND CC-BY-4.0",
+      "gitBlob": "39e18e3d30767f5a321f87d338f911906aa88da9",
+      "state": "source-text-recovered-not-release-approved"
+    }
+  ],
+  "media": [
+    {
+      "name": "flags",
+      "source": "https://flagpedia.net/about",
+      "terms": "https://flagpedia.net/terms",
+      "state": "provider-declares-public-domain",
+      "rightsReview": "pending-institutional-symbol-use"
+    },
+    {
+      "name": "news-image",
+      "source": "https://unsplash.com/license",
+      "terms": "https://unsplash.com/terms",
+      "state": "general-license-identified-exact-photo-page-unverified",
+      "rightsReview": "pending-provenance-and-third-party-rights"
+    },
+    {
+      "name": "placeholder",
+      "state": "project-generated",
+      "rightsReview": "pending-institutional-acceptance"
+    }
+  ],
+  "viewports": [
+    {
+      "width": 390,
+      "height": 844
+    },
+    {
+      "width": 768,
+      "height": 1024
+    },
+    {
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "width": 1920,
+      "height": 1080
+    }
+  ],
+  "visualSections": [
+    "domains",
+    "publications",
+    "contact"
+  ],
+  "languages": [
+    "pt",
+    "en",
+    "es"
+  ],
+  "expected": {
+    "domPairs": 168,
+    "geometryPairs": 36,
+    "screenshotPairs": 36
+  },
+  "licenseRedistributionApproved": false,
+  "mediaBytesCommitted": false,
+  "hostedVerified": false,
+  "independentReview": "pending",
+  "result": null
+}
