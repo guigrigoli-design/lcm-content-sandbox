@@ -1,0 +1,3 @@
+"use strict";
+const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+test("03G.8N.2 isolated context fixture preserves origin restriction and does not rewrite request headers",()=>{const s=fs.readFileSync(path.join(__dirname,"integration/private-browser-context-run.cjs"),"utf8");assert(s.includes('extraHTTPHeaders:{"cf-access-jwt-assertion":access}'));assert(s.includes('if(new URL(route.request().url()).origin!==origin)return route.abort()'));assert(s.includes('return route.continue();'));assert(!s.includes('route.continue({headers:'));assert(s.includes('await page.locator("#refresh").click()'));});
