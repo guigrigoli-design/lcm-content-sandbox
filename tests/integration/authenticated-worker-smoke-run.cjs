@@ -39,6 +39,10 @@ async function run(){
  assert.equal(cryptographic.status,200);assert.equal(cryptographic.headers.get("cache-control"),"no-store");
  assert.deepEqual(await cryptographic.json(),{algorithms:["ES256","RS256"],rotation:true,identity:true});
  console.log("PASS | JWT_CRYPTO_WORKERD | ES256, RS256, removed key and authoritative identity");
+ const access=await fetch(origin+"/access-selftest",{redirect:"error",signal:AbortSignal.timeout(30000)});
+ assert.equal(access.status,200);assert.equal(access.headers.get("cache-control"),"no-store");
+ assert.deepEqual(await access.json(),{algorithm:"RS256",privateBoundary:true,rotation:true,separateBearer:true});
+ console.log("PASS | ACCESS_CRYPTO_WORKERD | private boundary, RS256, audience, key rotation, separate bearer");
  console.log("PASS | AUTHENTICATED_WORKERD_BOUNDARY | scoped reads, denied mutations, origin and size, parallel role isolation");
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});
