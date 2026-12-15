@@ -1,0 +1,148 @@
+{
+  "schema": 1,
+  "stage": "03g8i-composition-local-only",
+  "mode": "local-test",
+  "deployment": "blocked",
+  "decision": "NO_GO",
+  "source": {
+    "repository": "guigrigoli-design/lcm-content-sandbox",
+    "repositoryId": 1489289295,
+    "base": "2d563cc3f99c7bb47adebfbdf1f3a8703003ff45",
+    "commit": "abda79d2236750a1c85c5894ee8bc8b4f86a8348",
+    "tree": "99d7f69f50a0b15dc84d08a635268c5633438ffa",
+    "ahead": 20,
+    "behind": 0,
+    "delta": {
+      ".github/workflows/private-bundle-rehearsal.yml": "587600ea352b2ae2fcb9415d981de90b0634cde1",
+      ".github/workflows/private-workerd-compatibility.yml": "4e3d2b3b3264ba89b97e16cff0f854fbb7abd818",
+      ".github/workflows/public-homologation.yml": "316091fae6777e6e2018944f631caad78826d247",
+      "docs/03g8a-public-reconciliation.json": "8edd64ce92903f26da82ba84271d16abc0f7fad0",
+      "docs/03g8b-public-asset-pins.json": "af1f762f973a0b3e979b09183bec6917c597468a",
+      "docs/03g8d-integrated-inventory.json": "c2fddd066003d264cc0567233ec6a3e1d4e6e79d",
+      "docs/03g8f-workerd-parity.json": "dae33e0569814078d9598b6abd722fa993ad72bc",
+      "docs/03g8g-candidate-evidence.json": "3d916287f89e1c152cb97270c7a1cc53516ffa41",
+      "docs/03g8h-public-homologation.json": "0357071b66211aa432cc29321a485d0fa12a67cc",
+      "docs/pacote-03g8a-reconciliacao-publica.md": "6ae36b2a02cbe851db2bc72042ddba93ada0a766",
+      "docs/pacote-03g8b-regressao-publica.md": "763c06e173acb59fde6779ce69d4f000931d4abf",
+      "docs/pacote-03g8c-composicao-seletiva.md": "d24e6905c0e5922fad91d44331a37e11fd11867f",
+      "docs/pacote-03g8d-inventario-integrado.md": "92d84032da7437f2433bee462ec3fafb37d43d4e",
+      "docs/pacote-03g8e-bundle-privado.md": "d8a729b6aaa9f63f3d2d7084e1a6132c06c71218",
+      "docs/pacote-03g8f-workerd.md": "2c7be8ec2a8957109c1f0f8ed8a9136053002586",
+      "docs/pacote-03g8g-dossie-integrado.md": "d20d14a617ea2afe96995459b64e534e92f3d610",
+      "docs/pacote-03g8h-homologacao-publica.md": "b91a1e2cd62e7a3c2dba462b3ec0030d4f3a708c",
+      "tests/candidate-evidence.test.cjs": "760a3bbb86e9fb03bedc4aa60c2f9c5da9acd9f9",
+      "tests/fixtures/site-03g8a/content-safety.cjs": "6ec05dcfd6bd06e579b8b2e2fa9133f1d6e496aa",
+      "tests/fixtures/site-03g8a/public-assets.json": "658c55a07aac0876aecb549aa5acf158366324d2",
+      "tests/integrated-inventory.test.cjs": "af16f219cb965ff168a18c3397e48ab69299cc8c",
+      "tests/private-bundle.test.cjs": "a5b0f3e4ac8498faf4c64d837ba4803c67337a4c",
+      "tests/public-homologation.test.cjs": "42c1584ef6bc8fa3f844ce37f95afd431822122c",
+      "tests/public-reconciliation.test.cjs": "e016f7542353bfee254e2f45c3aeea5b261577c1",
+      "tests/public-regression.test.cjs": "f6291dd0bd56bb1f13cf34af417e57e0a79af5ff",
+      "tests/selective-composition.test.cjs": "17508171346c9c127cf8d841e745dd54ea53f2cc",
+      "tests/workerd-parity.test.cjs": "851c53302c5ece0e8d5e01648c0916fe77ccfa13",
+      "tools/content-review/dev-integration/candidate-evidence.cjs": "3ba35ff4fa8989df94a8c89ca53305f43c2a1489",
+      "tools/content-review/dev-integration/integrated-inventory.cjs": "613873ee7a1842f6ae2f696223ebaecd76d73528",
+      "tools/content-review/dev-integration/private-bundle.cjs": "9ee58da0deec3907bdc105839b190b49c7ef8663",
+      "tools/content-review/dev-integration/public-browser-regression.cjs": "e48dc343c5106c2aece919bafe71c23366c5ae37",
+      "tools/content-review/dev-integration/public-homologation.cjs": "86a33a8dd1368eb75dac7444675dd62a0caee4b9",
+      "tools/content-review/dev-integration/public-reconciliation.cjs": "a69d152d5edca9e19fa4bfde2238fb672544e722",
+      "tools/content-review/dev-integration/public-regression.cjs": "4219f16e7d39de32628414a16d541a3b87677e34",
+      "tools/content-review/dev-integration/selective-composition.cjs": "38112bfbf7cf0aeae922827824b7351c2c35ff60",
+      "tools/content-review/dev-integration/workerd-parity.cjs": "fa70022be7d77c608ac67f7a555dcdfafe76f2dd"
+    }
+  },
+  "public": {
+    "run": 49633012841,
+    "job": 152858976736,
+    "conclusion": "success",
+    "evidence": {
+      "stage": "03g8h-public-local-only",
+      "commit": "1d04d278528f770bf098d28b4e778600e14f3c6b",
+      "assets": 79,
+      "changed": [
+        "data_publications.json",
+        "js/content-safety.js"
+      ],
+      "baselineSha256": "31ef2b85448afd8463922073d01ac42b8c2035c22be5aa739768adfa8b61e1cb",
+      "candidateSha256": "87d38dbea5fc1ec77ed8fada6d7c3a45f98416a710e2e31abbd033788a6446ec",
+      "digestSchema": "sha256-json-sorted-path-byteLength-sha256-v1",
+      "counts": {
+        "publications": 65,
+        "researchers": 43,
+        "students": 2,
+        "loggedIn": false
+      },
+      "buckets": 10,
+      "languages": 3,
+      "vm": 45,
+      "browser": 42,
+      "legacyLoginDisabled": true,
+      "alpine": "3.13.3",
+      "playwright": "1.58.2",
+      "alpineSha256": "c8fa8ff457abdcd212f37a07ef2f292c999011dffabcaa577fb1e1e0076ca658",
+      "networkNamespace": true,
+      "visualLayoutVerified": false,
+      "hostedVerified": false,
+      "deployment": "blocked"
+    }
+  },
+  "private": {
+    "node": {
+      "run": 49625587970,
+      "job": 152832355946,
+      "sha256": "3b14832054fea29d235298167ac5749cc87504af9055ff1b06e36749a90f6655"
+    },
+    "workerd": {
+      "run": 49627543215,
+      "job": 152839386122,
+      "tests": 123,
+      "assetParity": true,
+      "bundleSha256": null
+    },
+    "assets": {
+      "/": "7fd3d3c683bd0fcf9b92fb29f84f8c34a719c92e82ee0f45c99049640cd59b6a",
+      "/start.mjs": "79c148a26fe7a85a7181c53318dc4a5c887102d90f468a8047876634d811c9ff",
+      "/review.css": "9f7cbaa80a016cb078f04d74391f466f8da3960571c1ab9f9c0dde07eb947812"
+    }
+  },
+  "additionalCi": [
+    {
+      "pull": 127,
+      "commit": "a6d2685159317ac7520683dd7e763d9520fe98c3",
+      "run": 49632107997,
+      "core": 662,
+      "conclusion": "success"
+    },
+    {
+      "pull": 128,
+      "commit": "abda79d2236750a1c85c5894ee8bc8b4f86a8348",
+      "run": 49633012863,
+      "core": 665,
+      "conclusion": "success"
+    }
+  ],
+  "gates": {
+    "P01": "pending-independent-review",
+    "P02": "partial-historical-baseline",
+    "P03": "partial-local-governance",
+    "P04": "partial-local-providers",
+    "P05": "partial-local-connections",
+    "P06": "public-functional-approved-private-local-approved-hosted-release-pending",
+    "P07": "partial-local-recovery",
+    "P08": "pending-candidate-review",
+    "P09": "pending-explicit-authorization",
+    "P10": "not-run-hosted",
+    "P11": "not-run-hosted",
+    "P12": "pending-explicit-authorization"
+  },
+  "acceptance": {
+    "T02": "public-functional-approved-private-local-exclusion-approved-hosted-not-run"
+  },
+  "hostedPrerequisitesSatisfied": 0,
+  "hostedChecksRun": 0,
+  "independentReview": "pending",
+  "hostedEntrypoint": null,
+  "integratedRelease": null,
+  "authorization": null,
+  "compositionResult": null
+}
