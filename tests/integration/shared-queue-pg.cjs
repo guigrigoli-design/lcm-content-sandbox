@@ -14,7 +14,7 @@ module.exports=async function exercise(t,ctx){
  const loadSnapshot=createPgQueueLoader(server,pool);
  const head=await server.readHead();
  const config={mode:"local-test",readHead:server.readHead,loadSnapshot,checkpoints,verifySession:async token=>{
-  if(token==="other")return {...reviewer,userId:randomUUID(),sessionId:randomUUID(),aal:"aal2",role:"reviewer"};
+  if(token==="other")return {...reviewer,userId:"00000000-0000-4000-8000-000000009998",sessionId:"00000000-0000-4000-8000-000000009997",aal:"aal2",role:"reviewer"};
   if(token==="replacement")return {...reviewer,sessionId:"00000000-0000-4000-8000-000000009999",aal:"aal2",role:"reviewer"};
   return {...await server.verifySession(token),role:token==="author"?"author":"reviewer"};
  }};
