@@ -1,6 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),{randomUUID}=require("node:crypto");
 const {registry}=require("./authority-fixture.cjs");
+const {createSessionAwareReviewService}=require("../../tools/content-review/institutional-identity/session-control.cjs");
 const {createAuthorizedReviewService}=require("../../tools/content-review/institutional-identity/authority.cjs");
 const {createIdentityContract}=require("../../tools/content-review/institutional-identity/contract.cjs");
 const {createJwtVerifier}=require("../../tools/content-review/institutional-identity/jwt-verifier.cjs");
@@ -35,11 +36,12 @@ module.exports=async function exercise(t,ctx){
  const list={action:"list",page:"received"},mine={action:"list",page:"mine"};
  const ref=(r,action,extra={})=>({action,page:"received",id:r.id,mandate:r.mandate,...extra});
  const scope=(a,c)=>({userId:a.userId,sessionId:a.sessionId,role:a.eligibleFor[0],head,action:c.action,page:c.page,proposal:c.id??null,mandate:c.mandate??null});
- const make=(r,onLoad=()=>{})=>{
-  const service=createAuthorizedReviewService({mode:"local-test",identity,authority:r.contract,readHead:async()=>head,
+ const make=(r,onLoad=()=>{},session=null)=>{
+  const factory=session?createSessionAwareReviewService:createAuthorizedReviewService;
+  const service=factory({mode:"local-test",identity,authority:r.contract,readHead:async()=>head,...(session||{}),
    createAdapters:async bound=>{
     const load=createPgQueueLoader(bound,queue);
-    return {loadSnapshot:async x=>{const v=await load(x);onLoad();return v;},
+    return {loadSnapshot:async x=>{const v=await load(x);await onLoad();return v;},
      checkpoint:createDistributedCheckpoint(bound,reviewers,receipt),recover:createRecovery(bound,receipt).recover};
    }});
   return (command,who="reviewer")=>service.dispatch({bearer:tokens[who],command});
@@ -76,6 +78,61 @@ module.exports=async function exercise(t,ctx){
    await deny(make(other,()=>{h.id=randomUUID();})(list));
    assert.equal(await receiptCount(r.id),0);await withdraw(r);
   });
+  // Disposable-only provider: expire precisely one existing synthetic Auth row.
+  // Not a Supabase signOut implementation, no real refresh-token revocation.
+  const sessionProviders=(lost=false)=>{
+   let changes=0;
+   return {verifyToken,readTermination:async({userId,sessionId})=>{
+    const {rows}=await db.query(`select user_id as "userId",id as "sessionId",
+     floor(extract(epoch from created_at)*1000)::float8 as "createdAt",
+     case when not_after<=statement_timestamp() then 'ended' else 'active' end as state
+     from auth.sessions where user_id=$1 and id=$2`,[userId,sessionId]);return rows[0]??null;
+   },terminateSelf:async({userId,sessionId,createdAt})=>{
+    assert.equal(process.env.GITHUB_REPOSITORY,"guigrigoli-design/lcm-content-sandbox");
+    assert.equal(process.env.GITHUB_REPOSITORY_ID,"1489289295");assert.equal(process.env.PGHOST,"127.0.0.1");
+    const r=await db.query(`update auth.sessions set not_after=clock_timestamp()
+     where current_database()='lcm_local_increment' and inet_server_port()=5432
+     and user_id=$1 and id=$2 and floor(extract(epoch from created_at)*1000)=$3
+     and (not_after is null or not_after>statement_timestamp())`,[userId,sessionId,createdAt]);
+    if(r.rowCount!==1)throw Error("fixture denied");changes++;
+    if(lost)throw Error("fixture lost acknowledgement");return {terminated:true};
+   },changes:()=>changes};
+  };
+  const session=async fn=>{
+   const original=(await db.query("select not_after from auth.sessions where id=$1",[reviewer.sessionId])).rows[0].not_after;
+   try{await fn();}finally{await db.query("update auth.sessions set not_after=$2 where id=$1",[reviewer.sessionId,original]);}
+  };
+  await t.test("03G.7D independent service instances deny signed JWT and grants after self logout",async()=>session(async()=>{
+   const r=await request(),reg=registry(),providers=sessionProviders(),a=make(reg,()=>{},providers),b=make(reg,()=>{},providers);
+   const open=ref(r,"open"),attempt=randomUUID();
+   for(const c of [list,open,ref(r,"save"),ref(r,"write")])reg.seed(reviewer,scope(reviewer,c));
+   reg.seed(author,scope(author,mine));
+   const v=await a(open);await a(ref(r,"save",{attempt,binding:v.view.binding}));
+   assert.deepEqual(await a({action:"logout"}),{state:"ended",mayRetry:false});
+   assert.deepEqual(await b({action:"session-status"}),{state:"ended",mayRetry:false});
+   assert.equal((await verifyToken(tokens.reviewer)).sessionId,reviewer.sessionId);
+   await deny(b(list));await deny(b(open));await deny(b(ref(r,"write",{attempt,decision:"approve",reasonCode:"verified_content"})));
+   // Even the previous adapter with its synthetic verifier hits the live SQL guard.
+   await assert.rejects(createDistributedCheckpoint(server,reviewers,receipt).status(r),/CHECKPOINT_UNAVAILABLE/);
+   await assert.rejects(b({action:"logout"}),/SESSION_BLOCKED/);assert.equal(providers.changes(),1);
+   assert.equal(await receiptCount(r.id),0);assert.equal((await identity.resolve(tokens.author)).userId,author.userId);
+   await withdraw(r);
+  }));
+  await t.test("03G.7D lost termination response is confirmed only by a separate observation",async()=>session(async()=>{
+   const reg=registry(),providers=sessionProviders(true),a=make(reg,()=>{},providers),b=make(reg,()=>{},providers);
+   reg.seed(reviewer,scope(reviewer,list));await a(list);
+   await assert.rejects(a({action:"logout"}),/SESSION_TERMINATION_UNCONFIRMED/);
+   assert.deepEqual(await b({action:"session-status"}),{state:"ended",mayRetry:false});
+   await deny(b(list));assert.equal(providers.changes(),1);
+  }));
+  await t.test("03G.7D session ends during queue read; no stale response leaves the service",async()=>session(async()=>{
+   const r=await request(),reg=registry(),providers=sessionProviders(),b=make(reg,()=>{},providers);
+   reg.seed(reviewer,scope(reviewer,list));let ended=false;
+   const a=make(reg,async()=>{if(!ended){ended=true;await b({action:"logout"});}},providers);
+   await deny(a(list));assert.equal(ended,true);assert.equal(providers.changes(),1);
+   assert.deepEqual(await b({action:"session-status"}),{state:"ended",mayRetry:false});
+   await withdraw(r);
+  }));
  }finally{
   await transaction(db,readFile("../../tools/content-review/shared-queue/suspend.sql"));
   await Promise.all([queue.end(),receipt.end()]);
