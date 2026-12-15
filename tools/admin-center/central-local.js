@@ -32,7 +32,7 @@
   }
   function reset(){
     generation++;clearTimeout(timer);clear();page="home";token=section=$("key").value="";
-    $("checking")?.remove();$("history").textContent="Histórico administrativo";
+    $("checking")?.remove();$("history").hidden=false;$("history").textContent="Histórico administrativo";
     $("profile").textContent=$("section").textContent="";
     $("logout").hidden=$("central").hidden=true;$("access").hidden=false;
     $("message").textContent="Sessão encerrada.";
@@ -54,12 +54,13 @@
     try{focus=await fn()||focus;}
     catch{
       if(id===generation){
-        clear();$("message").textContent="Não foi possível confirmar. Verifique o acesso e atualize o painel para consultar o resultado.";
+        if(section==="supervision"){reset();$("message").textContent="Consulta indisponível. Confira o acesso e inicie uma nova sessão.";$("key").focus();}
+        else{clear();$("message").textContent="Não foi possível confirmar. Verifique o acesso e atualize o painel para consultar o resultado.";}
         focus="message";
       }
     }finally{
       busy=false;$("access").inert=$("central").inert=$("logout").disabled=false;
-      if(id===generation)$(focus).focus();
+      if(id===generation)$(focus).focus();else if(!$("access").hidden)$("key").focus();
     }
   }
   const fields={title:"Título",desc:"Descrição",image:"Imagem",id:"Código",active:"Ativo",day:"Dia",month:"Mês",type:"Tipo",time:"Horário",material_link:"Material",
@@ -395,12 +396,71 @@
         return call({...op,page:target});
       }});
   }
-  async function show(target,note){
+  const issuerStates={unassigned:"Sem designação",revoked:"Revogada",expired:"Expirada",not_yet_valid:"Ainda não vigente",
+    ineligible:"Inelegível",expiring:"Próxima da expiração",active:"Vigente",undecided:"Pendente",decided:"Concluída",
+    recorded:"Registrado",decision_without_receipt:"Decisão sem comprovante",not_observed:"Não observado"};
+  const issuerGroups={administrativeAttention:"Atenção administrativa",reviewInProgress:"Em revisão",terminal:"Decisões definitivas"};
+  function issuerFacts(parent,pairs){
+    const d=add(parent,"dl","");
+    for(const [k,v] of pairs){add(d,"dt",k);add(d,"dd",String(v));}
+  }
+  function showIssuer(target,snapshot,after){
+    $("message").textContent="Somente leitura. Indicadores desta página; confirmação local não avaliada.";
+    $("title").textContent=target==="home"?"Painel geral":"Supervisão das designações";
+    const stamp=add($("items"),"p","Fotografia de "+date(snapshot.asOf)+" · Indicadores desta página.");
+    stamp.id="issuer-stamp";
+    for(const [key,name] of Object.entries(issuerGroups)){
+      const b=button($("cards"),name,()=>show("supervision"));add(b,"strong",String(snapshot.counts[key]));
+    }
+    if(target==="home"){button($("items"),"Consultar inventário",()=>show("supervision"));return;}
+    const caption=add($("items"),"label","Filtrar esta página");caption.htmlFor="issuer-filter";
+    const select=add($("items"),"select","");select.id="issuer-filter";
+    select.add(new Option("Todas as propostas","all"));
+    for(const [k,v] of Object.entries(issuerGroups))select.add(new Option(v,k));
+    const list=add($("items"),"div","");list.id="issuer-items";
+    const navigation=add($("items"),"div","");navigation.className="bar";
+    const first=button(navigation,"Primeira página",()=>show("supervision"));first.disabled=after===null;
+    const next=button(navigation,"Próxima página",()=>show("supervision",null,snapshot.next));next.disabled=snapshot.next===null;
+    const actions=add($("items"),"div","");actions.id="issuer-actions";
+    add(actions,"h3","Operações sensíveis");
+    add(actions,"p","Renovação e revogação dependem de identidade institucional e confirmação expressa.");
+    for(const name of ["Renovar designação","Revogar designação"]){
+      const b=add(actions,"button",name);b.type="button";b.disabled=true;
+    }
+    const time=v=>v===null?"Não se aplica":date(v);
+    function render(){
+      list.replaceChildren();$("detail").replaceChildren();
+      const rows=snapshot.items.filter(r=>select.value==="all"||r.category===select.value);
+      for(const r of rows){
+        const a=add(list,"article","");add(a,"h3",({news:"Notícia",events:"Evento",unknown:"Categoria não identificada"}[r.kind])+" · v"+r.version);
+        add(a,"p",r.id);
+        issuerFacts(a,[["Designação",issuerStates[r.mandateState]],["Vencimento",time(r.expiresAt)],
+          ["Editorial",issuerStates[r.editorialState]],["Comprovante",issuerStates[r.receiptState]],["Renovações",r.renewals]]);
+        const b=button(a,"Consultar histórico",async()=>{
+          const {history}=await call({action:"history",id:r.id});
+          const d=$("detail");d.replaceChildren();
+          const h=add(d,"h3","Histórico de designações");h.id="issuer-history-title";h.tabIndex=-1;
+          add(d,"p",r.id+(history.truncated?" · Últimos 50 registros.":""));
+          for(const x of history.items)issuerFacts(d,[["Designação",x.mandate],["Estado",issuerStates[x.state]],
+            ["Início",time(x.grantedAt)],["Vencimento",time(x.expiresAt)],["Revogação",time(x.revokedAt)]]);
+          if(!history.items.length)add(d,"p","Nenhuma designação registrada.");
+          const close=add(d,"button","Fechar histórico");close.type="button";close.onclick=()=>{d.replaceChildren();b.focus();};
+          return "issuer-history-title";
+        });
+        b.setAttribute("aria-label","Consultar histórico da proposta "+r.id);
+      }
+      if(!rows.length)add(list,"p","Nenhuma proposta neste filtro.");
+    }
+    select.onchange=render;render();
+  }
+  async function show(target,note,after=null){
     clear();page=target;
-    const m=await call({action:"list"});
+    const m=await call({action:"list",...(after===null?{}:{after})});
     section=m.section;$("section").textContent=m.title;
     $("access").hidden=true;$("logout").hidden=$("central").hidden=false;
     $("profile").textContent="Perfil · "+m.profile;
+    const issuer=section==="supervision"&&m.profile==="Emissor";
+    $("history").hidden=issuer;
     const desk=section==="received"&&m.profile==="Revisor";
     if(desk&&!$("checking")){
       const pending=button($("history").parentNode,"Confirmações pendentes",()=>show("checking"));
@@ -413,6 +473,7 @@
     }
     $("message").textContent=note||"Dados desta sessão de teste. Atualize para consultar alterações de outros perfis.";
     $("title").textContent=page==="home"?"Painel geral":page==="history"?"Histórico administrativo":m.title;
+    if(issuer)return showIssuer(target,m.supervision,after);
     if(desk)return showDesk(target,m);
     const migrationTitle=section==="mine"?"Migração de alunos":"Revisar migrações";
     if(page==="home"){

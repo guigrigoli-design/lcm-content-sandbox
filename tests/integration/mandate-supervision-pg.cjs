@@ -118,6 +118,18 @@ module.exports=async function exercise(t,ctx){
   await console({action:"logout"});
   await assert.rejects(console({action:"list",after:null,limit:10}),/SUPERVISION_BLOCKED/);
   await assert.rejects(createMandateHistoryReader(server,reviewers)(r.id),/HISTORY_UNAVAILABLE/);
+  const {createIssuerCentral}=require("../../tools/admin-center/supervision/central.cjs");
+  const unified=createIssuerCentral({mode:"local-test",dispatch:createSupervisionConsole({mode:"local-test",authorize:async()=>actor,read,history})});
+  const h=await unified({page:"home",action:"list"});
+  assert.equal(h.profile,"Emissor");assert.equal(h.supervision.countsScope,"page");
+  await assert.rejects(unified({page:"management",action:"list"}),/ISSUER_CENTRAL_BLOCKED/);
+  let current=await unified({page:"supervision",action:"list"});
+  while(!current.supervision.items.some(x=>x.id===r.id)&&current.supervision.next){
+   current=await unified({page:"supervision",action:"list",after:current.supervision.next});
+  }
+  assert(current.supervision.items.some(x=>x.id===r.id));
+  assert((await unified({page:"supervision",action:"history",id:r.id})).history.items.some(x=>x.mandate===r.mandate));
+  await unified({action:"logout"});
   await withdraw(r);
  });
  await t.test("03G.6M suspension preserves evidence and existing issuer service",async()=>{

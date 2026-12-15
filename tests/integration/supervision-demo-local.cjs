@@ -2,7 +2,7 @@
 const {createSupervisionConsole}=require("../../tools/admin-center/supervision/console.cjs");
 const {serveSupervision}=require("../../tools/admin-center/serve-executor-local.cjs");
 const uid=n=>"00000000-0000-4000-8000-"+String(n).padStart(12,"0");
-async function demo(){
+function fixture(){
  const now=Date.now(),state={role:"issuer",aal:"aal2",userId:uid(90),sessionId:uid(91)};
  const items=Array.from({length:12},(_,i)=>{
   const mandateState=["unassigned","active","revoked","expired"][i%4],terminal=i%4===2;
@@ -20,10 +20,13 @@ async function demo(){
   history:async id=>({truncated:false,items:items.find(x=>x.id===id).mandate?[{mandate:items.find(x=>x.id===id).mandate,state:"active",grantedAt:new Date(now).toISOString(),expiresAt:new Date(now+60000).toISOString(),revokedAt:null}]:[]})
  });
 
- const s=await serveSupervision(dispatch);
- return {...s,state};
+ return {dispatch,state};
 }
-module.exports={demo};
+async function demo(){
+ const {dispatch,state}=fixture();
+ const s=await serveSupervision(dispatch);return {...s,state};
+}
+module.exports={demo,fixture};
 if(require.main===module){
  if(!process.stdout.isTTY||process.env.CI)throw Error("INTERACTIVE_LOCAL_TEST_ONLY");
  demo().then(s=>{
