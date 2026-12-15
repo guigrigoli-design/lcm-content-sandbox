@@ -14,7 +14,11 @@ const expected={
 const schemas=["lcm_admin_drafts","lcm_content_reservation","lcm_review_queue"];
 // Restore only the exact grants removed by the three individual suspension
 // tests, for the next disposable test. This is not a resumption procedure.
-const restoreFixture=`set local role lcm_preview_owner;
+const restoreFixture=`do $gate$ begin
+ if current_database()<>'lcm_local_increment' or current_setting('lcm.preview_stage',true) is distinct from 'rehearsal'
+ or not pg_try_advisory_xact_lock(306,614) then raise exception 'fixture destination unavailable'; end if;
+end $gate$;
+set local role lcm_preview_owner;
 grant usage on schema lcm_review_queue to lcm_queue_login;
 grant execute on function lcm_review_queue.scoped_queue(uuid,uuid,text,text) to lcm_queue_login;
 grant execute on function lcm_review_queue.renew_mandate(uuid,uuid,uuid,text,integer,text),
@@ -49,14 +53,20 @@ module.exports=async function exercise(t,{db,root,transaction,local,database,rea
    where n.nspname=any($2::text[]) and c.relkind in ('r','p','v','m','f') and
    (has_any_column_privilege(r.role::name,c.oid,'SELECT,INSERT,UPDATE,REFERENCES')
     or has_table_privilege(r.role::name,c.oid,'DELETE,TRUNCATE,TRIGGER'))`,[roles,schemas]);
+  const institutionalDirect=await query(`select r.role,n.nspname as schema,c.relname as name from unnest($1::text[]) r(role)
+   cross join pg_class c join pg_namespace n on n.oid=c.relnamespace
+   where ((n.nspname='public' and c.relname='lcm_profiles') or (n.nspname='auth' and c.relname in ('users','sessions')))
+   and (has_any_column_privilege(r.role::name,c.oid,'SELECT,INSERT,UPDATE,REFERENCES')
+    or has_table_privilege(r.role::name,c.oid,'DELETE,TRUNCATE,TRIGGER'))`,[roles.filter(r=>r.startsWith("lcm_"))]);
+  const ownerAuth=await query("select table_name,column_name,privilege_type from information_schema.column_privileges where table_schema='auth' and grantee='lcm_preview_owner' order by 1,2,3");
   const owner=await query("select has_any_column_privilege('lcm_preview_owner','public.lcm_profiles','SELECT') as allowed");
   const policies=await query("select policyname,roles,cmd,qual,with_check from pg_policies where schemaname='public' and tablename='lcm_profiles' order by policyname");
   const membership=await query(`select r.role,pg_has_role(r.role::name,'lcm_preview_owner','MEMBER') as owner
    from unnest($1::text[]) r(role) order by 1`,[roles]);
-  return {functions,usage,create,direct,owner:owner[0].allowed,policies,membership};
+  return {functions,usage,create,direct,institutionalDirect,ownerAuth,owner:owner[0].allowed,policies,membership};
  };
  const assertActive=a=>{
-  assert.deepEqual(a.create,[]);assert.deepEqual(a.direct,[]);
+  assert.deepEqual(a.create,[]);assert.deepEqual(a.direct,[]);assert.deepEqual(a.institutionalDirect,[]);
   assert(a.membership.every(r=>!r.owner));
   assert.equal(a.owner,true);
   assert(a.policies.some(p=>p.policyname==="lcm_preview_active_participants"));
@@ -112,9 +122,7 @@ module.exports=async function exercise(t,{db,root,transaction,local,database,rea
  await t.test("03G.6Q wrong database, missing marker and concurrent installer fail closed",async()=>{
   await assert.rejects(transaction(root,body),/destination/);
   await assert.rejects(transaction(db,body,false),/destination/);
-  const c=await root.connect();
   // Advisory locks are per database; use a separate connection to the target.
-  c.release();
   const other=new Pool({...local,database,user:"postgres",password:"disposable_ci_only"});
   const lock=await other.connect();
   try{
@@ -137,7 +145,8 @@ module.exports=async function exercise(t,{db,root,transaction,local,database,rea
   await drained();await transaction(db,body);
   const after=await access();
   assert.deepEqual(after.functions,[]);assert.deepEqual(after.usage,[]);
-  assert.deepEqual(after.create,[]);assert.deepEqual(after.direct,[]);
+  assert.deepEqual(after.create,[]);assert.deepEqual(after.direct,[]);assert.deepEqual(after.institutionalDirect,[]);
+  assert.deepEqual(after.ownerAuth,prior.ownerAuth);
   assert.equal(after.owner,false);assert.deepEqual(after.membership,prior.membership);
   assert.deepEqual(after.policies,prior.policies.filter(p=>!["lcm_preview_active_participants","lcm_pending_review_participants"].includes(p.policyname)));
   assert.deepEqual(await evidence(),before);assert.deepEqual(await state(db),original);
