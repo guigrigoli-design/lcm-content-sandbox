@@ -38,7 +38,7 @@ test("03G.7B malformed encodings and duplicate JSON keys rejected even when sign
   good.replace(/^[^.]+/,"_w")])await deny(()=>f.verify(t));
  const c=f.claims(),h={alg:"ES256",kid:f.ec.kid};
  const dup=JSON.stringify(c).replace('"aal":"aal2"','"aal":"aal1","aal":"aal2"');
- const escaped=JSON.stringify(c).replace('"aal":"aal2"','"aal":"aal1","a\\u0061l":"aal2"');
+ const escaped=JSON.stringify(c).replace('"aal":"aal2"',String.raw`"aal":"aal1","a\u0061l":"aal2"`);
  const nested=JSON.stringify(c).slice(0,-1)+',"user_metadata":{"role":"author","role":"reviewer"}}';
  for(const raw of [dup,escaped,nested])await deny(async()=>f.verify(await f.sign(f.ec,raw,h)));
  await deny(async()=>f.verify(await f.sign(f.ec,c,'{"alg":"none","alg":"ES256","kid":"ec-primary"}')));
