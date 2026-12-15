@@ -134,6 +134,9 @@ module.exports=async function exercise(t,ctx){
     await withdraw(r);assert.equal((await call({...ref(r),action:"read",attempt})).status,409);
    }finally{await http.close();}
   });
+  await t.test("03G.6Y local workerd with real segregated PostgreSQL transport",async()=>{
+   await require("./worker-pg-smoke-run.cjs")({...ctx,receipt});
+  });
  }finally{
   await transaction(db,readFile("../../tools/content-review/shared-queue/suspend.sql"));
   await Promise.all([queue.end(),receipt.end(),other.end()]);

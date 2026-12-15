@@ -34,7 +34,7 @@ function createRecovery(server,pool){
    check(result.rows.length===1);
    const r=result.rows[0].value;
    await c.query("rollback");
-   c.release();c=null;
+   await c.release();c=null;
    const after=await context(bearer);
    check(after.every((v,i)=>v===actor[i]));
    if(exact(r,"state")&&["not_visible","unmatched"].includes(r.state))return Object.freeze({state:r.state,mayRetry:false});
@@ -43,7 +43,7 @@ function createRecovery(server,pool){
      Object.hasOwn(allowed,r.decision)&&allowed[r.decision].includes(r.reasonCode)&&
      typeof r.decidedAt==="string"&&Number.isFinite(Date.parse(r.decidedAt)));
    return Object.freeze({...r,mayRetry:false});
-  }catch{if(c)c.release(true);throw Error("RECOVERY_UNAVAILABLE");}
+  }catch{if(c)await c.release(true);throw Error("RECOVERY_UNAVAILABLE");}
  }
  return Object.freeze({recover});
 }
