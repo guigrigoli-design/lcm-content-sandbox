@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "mode": "local-test",
+  "stage": "03g7f5-local-only",
+  "origin": "http://127.0.0.1:18771",
+  "target": {
+    "worker": "lcm-eceme-dev",
+    "projectRef": "myfgimscxvczmkhxunij",
+    "status": "unconfigured"
+  },
+  "deployment": "blocked",
+  "invitesEnabled": false,
+  "mutationsEnabled": false,
+  "entrypoint": {
+    "path": "tools/content-review/dev-integration/persistent-private-boundary.mjs",
+    "gitBlob": "d05381528313237a58f331c401d096d8512e0ad9"
+  },
+  "assets": [
+    {
+      "route": "/",
+      "path": "tools/admin-center/private-readonly/index.html",
+      "gitBlob": "807ff9719a73b9a977cc6d619b7a66a75d95f6f7"
+    },
+    {
+      "route": "/start.mjs",
+      "path": "tools/admin-center/private-readonly/start.mjs",
+      "gitBlob": "9d4ad0606f5aad84504a118ff4311b7dc99f93e9"
+    },
+    {
+      "route": "/review.css",
+      "path": "tools/admin-center/reviewer/review.css",
+      "gitBlob": "67749f807351139d913fc69b08f35cdf0f3416e5"
+    }
+  ],
+  "requiredHostedEvidence": [
+    "cloudflare-access-application-and-policy",
+    "auth-session-policy",
+    "isolated-connection-credentials",
+    "tls-cache-and-hyperdrive",
+    "identity-link-governance",
+    "transactional-grant-revocation",
+    "backup-and-suspension",
+    "independent-review",
+    "explicit-dev-write-authorization"
+  ]
+}

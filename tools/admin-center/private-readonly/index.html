@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LCM · Consulta administrativa</title>
+<link rel="stylesheet" href="/review.css">
+<script type="module" src="/start.mjs"></script>
+</head>
+<body>
+<a href="#main" class="skip">Ir à consulta</a>
+<header><div class="wrap bar"><div class="brand"><strong>LCM</strong><span>Central administrativa</span></div>
+<button id="exit" type="button" hidden>Encerrar consulta local</button></div></header>
+<main class="wrap" id="main">
+<p class="label">ENSAIO LOCAL · SOMENTE LEITURA</p>
+<h1>Consulta de propostas</h1>
+<p>Utilize exclusivamente a credencial sintética do ensaio. Nenhuma decisão ou publicação é permitida.</p>
+<form id="login"><label for="key">JWT institucional de teste</label>
+<input id="key" type="password" required maxlength="16384" autocomplete="off" spellcheck="false">
+<button class="primary" type="submit">Consultar fila</button></form>
+<p id="status" role="status" tabindex="-1"></p>
+<section id="workspace" hidden aria-labelledby="title">
+<div class="bar"><h2 id="title">Propostas recebidas</h2><button id="refresh" type="button">Atualizar</button></div>
+<ul id="queue"></ul>
+</section>
+</main>
+</body>
+</html>

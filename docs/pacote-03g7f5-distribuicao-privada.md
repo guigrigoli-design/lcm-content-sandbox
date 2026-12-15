@@ -1,0 +1,21 @@
+# 03G.7F.5 — Cadeia privada persistente e distribuição candidata
+
+Base PR 115, 587b4a24680ad7d9f77ec3c38d1ebb9958ea16ed; CI 49595074744: quatro grupos aprovados, 628/628 núcleo, 142/142 PostgreSQL, 5/5 HTTP. Todos os quatro subtestes do registro persistente aprovados. Nenhum artefato histórico fixado foi modificado.
+
+## Composição
+
+persistent-private-boundary.mjs combina leitores SQL parametrizados de 03G.7F.4, identidade vinculada 03G.7F.3, Access 03G.7F.2 e fronteira 03G.7F.1. Gate exclusivamente local-test, 03g7f5-local-only, origem 127.0.0.1:18771. Autoridade e política fixadas pelo servidor. Os vínculos e grants são recuperados de registros persistentes; não há autorização construída por demanda. A identidade e sessão vivas são reavaliadas pelo contrato existente, antes e durante a consulta; a fronteira segue somente leitura e não admite logout remoto. A composição não introduz provedor de JWKS remoto, login técnico, emissão/revogação institucional ou autorização transacional de gravação.
+
+A integração PostgreSQL passa a utilizar duas credenciais assinadas independentes, perfis e sessões sintéticas reais no banco descartável, registro persistente de links/grants e fila real. Duas instâncias da fronteira; credencial cruzada recusada antes da fila, listagem autorizada, abertura negada sem grant específico, abertura autorizada após seed explícito, save bloqueado, retirada persistente de grant durante leitura e recusa subsequente. Confere ausência de recibo e recusa após suspensão. Os leitores técnicos são exercitados via SET LOCAL ROLE em transação read-only, exclusivamente fixture, não logins reais. A retirada feita pelo superusuário de fixture não é implementação de autoridade humana.
+
+## Distribuição
+
+docs/03g7f5-private-distribution.json identifica DEV (Worker lcm-eceme-dev, ref myfgimscxvczmkhxunij), exclusivamente como destino futuro não configurado; deployment=blocked, invitesEnabled=false, mutationsEnabled=false. Não é configuração Wrangler executável. Nenhum ID de binding, segredo, rota hospedada, endpoint de JWKS real ou política Access inventados. Não usar pipeline institucional autenticado, pois consulta PROD. O manifesto antigo 03G.7F permanece histórico.
+
+private-package.cjs lê somente três caminhos fixados e o entrypoint candidato, verifica regularidade, caminho real, tamanho, UTF-8 e blob SHA-1 Git; retorna carregador em memória de ativos, não cria arquivos nem executa build/upload/deploy. Não é bundle do Worker nem prova de segurança do pipeline público. O arquivo index.html e start.mjs da nova interface privada de leitura substituem somente no pacote de ensaio os antigos ativos com controles de decisão; CSS reutilizado. UI de consulta da fila (list/received), sem comandos open/save/write/logout, sem armazenamento persistente de token ou innerHTML. Credencial sintética em memória, descarte no erro/saída/pagehide, cancelamento e geração de requisição para evitar resposta tardia. A saída é local, não revoga a sessão do provedor. Access deve proteger a entrada; a fixture não implementa fluxo real de login nem inclusão do cabeçalho Access pelo navegador. API permanece capaz de consultas previamente autorizadas. Não se afirma usabilidade completa ou homologação visual.
+
+Três testes de núcleo: ativos e exclusões, destino/gates/hash inválidos, composição e admissão. Um novo subteste PostgreSQL com ativos reais, credenciais independentes e registro persistente, sem alterar os quatro testes de 03G.7F.4 salvo contagem acumulada. CI pendente. Nenhum novo ensaio do navegador ou workerd para esta composição.
+
+## Próximos portões
+
+03G.7G: consolidar evidências, testar a cadeia completa navegador-workerd-PostgreSQL e suspensão integrada do novo registro com os componentes anteriores; preparar revisão independente do candidato fixado. Ainda faltam E07–E11, configuração real de Access e Auth, fontes de chaves, isolamento de logins/Hyperdrive, TLS/cache, autoridade humana, vinculação/retirada auditável, fronteira transacional de autorização e migrações institucionais específicas. Só após evidências e autorização de escrita específica preparar implantação DEV; manter PROD excluído. Não houve alteração em DEV/PROD, site, main, usuários, convites, Cloudflare, migrações ou merge.
