@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "stage": "03g8j-release-local-only",
+  "mode": "local-test",
+  "deployment": "blocked",
+  "decision": "NO_GO",
+  "source": {
+    "repository": "guigrigoli-design/lcm-content-sandbox",
+    "repositoryId": 1489289295,
+    "commit": "d43ca1f2a829ab54174435f1d8ed9ce34c330752",
+    "delta": {
+      ".github/workflows/integrated-distribution.yml": "430dbc5ffd4c8176370174a5479dfe9112b677d2",
+      "docs/03g8i-integrated-distribution.json": "ffe2605ce58dd9025abb8d9c00bc8a7797867591",
+      "docs/pacote-03g8i-distribuicao-integrada.md": "fdb11262d44de0bc32e42abd1f5e053bee9becbe",
+      "tests/integrated-distribution.test.cjs": "a636797ffb8996dbae6018e917be7a664b6716e5",
+      "tools/content-review/dev-integration/integrated-distribution.cjs": "40c6fae2dfa406921bec0861d8ecb8fa7c1ea9f8"
+    }
+  },
+  "composition": {
+    "run": 49636080760,
+    "job": 152870017026,
+    "evidence": {
+      "stage": "03g8i-composition-local-only",
+      "publicAssets": 79,
+      "privateAssets": 3,
+      "publicDigest": "87d38dbea5fc1ec77ed8fada6d7c3a45f98416a710e2e31abbd033788a6446ec",
+      "privateAssetHashes": {
+        "/": "7fd3d3c683bd0fcf9b92fb29f84f8c34a719c92e82ee0f45c99049640cd59b6a",
+        "/start.mjs": "79c148a26fe7a85a7181c53318dc4a5c887102d90f468a8047876634d811c9ff",
+        "/review.css": "9f7cbaa80a016cb078f04d74391f466f8da3960571c1ab9f9c0dde07eb947812"
+      },
+      "distributionIdentity": "0275cc47c2084e059124fa9706f210796519b1769f7b94451bcea3c7fe89beab",
+      "negativePublicPaths": 6,
+      "negativePrivatePaths": 4,
+      "anonymousDenied": true,
+      "adapterCalls": 0,
+      "identityCalls": 0,
+      "networkNamespace": true,
+      "hostedVerified": false,
+      "deployable": false,
+      "deployment": "blocked"
+    }
+  },
+  "institutional": {
+    "repository": "guigrigoli-design/lcm-eceme",
+    "commit": "1d04d278528f770bf098d28b4e778600e14f3c6b",
+    "existingProdConfigs": {
+      "wrangler.jsonc": "01d51acdded8aa8002c036720bc8e7da1683fc50",
+      "wrangler.auth-release.jsonc": "fb2655e2a03b8b358a6c051dee1da42d113af8e5",
+      "wrangler.auth-preview.jsonc": "d55d4b9c7b1800a7958f38c183c0575f74389377",
+      "scripts/worker-pipeline.cjs": "54500b29fb56b025459473b7bc78bb96cb43f2ea"
+    },
+    "reuseProdPipeline": false
+  },
+  "local": {
+    "publicOrigin": "http://127.0.0.1:18772",
+    "privateOrigin": "http://127.0.0.1:18771",
+    "sharedDispatcher": false
+  },
+  "proposedHosted": {
+    "environment": "DEV",
+    "privateWorker": "lcm-eceme-dev",
+    "publicDistribution": "separate-static-assets-proposal",
+    "privateOrigin": null,
+    "accessIssuer": null,
+    "accessAudience": null,
+    "jwks": null,
+    "identityProvider": null,
+    "bindings": null,
+    "releaseHash": null,
+    "configGenerated": false,
+    "authorized": false
+  },
+  "invitesEnabled": false,
+  "editorialMutationsEnabled": false,
+  "independentReview": "pending"
+}
