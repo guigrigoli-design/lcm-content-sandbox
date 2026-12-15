@@ -1,0 +1,314 @@
+{
+  "schema": 1,
+  "stage": "03g8m-review-supplement-only",
+  "scope": "documentary-local-only",
+  "deployment": "blocked",
+  "decision": "NO_GO",
+  "independentReview": "pending",
+  "source": {
+    "repository": "guigrigoli-design/lcm-content-sandbox",
+    "repositoryId": 1489289295,
+    "originalCandidate": "b9dbcbe10d38f9f93cae9580f27a8c4ae8094d5e",
+    "candidate": "616ad556a9383b04f5cc37c999f6a9f0928c931d",
+    "tree": "ede7f1731a51617e033ecf1c4c49accc17395b81",
+    "commits": 37,
+    "behind": 0,
+    "delta": {
+      ".github/workflows/integrated-distribution.yml": "430dbc5ffd4c8176370174a5479dfe9112b677d2",
+      ".github/workflows/migration-recovery.yml": "27da382a2d29f30a01fb4287fa1f0ab7c3b81f0d",
+      ".github/workflows/private-bundle-rehearsal.yml": "587600ea352b2ae2fcb9415d981de90b0634cde1",
+      ".github/workflows/private-workerd-compatibility.yml": "4e3d2b3b3264ba89b97e16cff0f854fbb7abd818",
+      ".github/workflows/public-homologation.yml": "316091fae6777e6e2018944f631caad78826d247",
+      ".github/workflows/release-boundary.yml": "03bb845106e004a71e628f843ffd3b675662165d",
+      ".github/workflows/supply-chain.yml": "209bc3150940cd6436a25df0156310470681a6f9",
+      ".github/workflows/tool-lock-capture.yml": "76e1598fbc313a27d0de58281c9c96a26db2853f",
+      "docs/03g7g3-review-candidate.json": "e8f36826db88d25934c3362e1df9500193599d15",
+      "docs/03g7h-deployment-readiness.json": "220b718c4a0f8f5a69e68911f4f606c28b4cb005",
+      "docs/03g8a-public-reconciliation.json": "8edd64ce92903f26da82ba84271d16abc0f7fad0",
+      "docs/03g8b-public-asset-pins.json": "af1f762f973a0b3e979b09183bec6917c597468a",
+      "docs/03g8d-integrated-inventory.json": "c2fddd066003d264cc0567233ec6a3e1d4e6e79d",
+      "docs/03g8f-workerd-parity.json": "dae33e0569814078d9598b6abd722fa993ad72bc",
+      "docs/03g8g-candidate-evidence.json": "3d916287f89e1c152cb97270c7a1cc53516ffa41",
+      "docs/03g8h-public-homologation.json": "0357071b66211aa432cc29321a485d0fa12a67cc",
+      "docs/03g8i-integrated-distribution.json": "ffe2605ce58dd9025abb8d9c00bc8a7797867591",
+      "docs/03g8j-release-boundary.json": "e107a9e5fc0c4604933a77968afaf0e282016a21",
+      "docs/03g8k-supply-chain.json": "95d18cc1bf20a876ecd38309a136a188f0d4ae04",
+      "docs/03g8k1-audit-consolidation.json": "d02818af57bfcf43d9d91eb9b9666487077f16e1",
+      "docs/03g8l-migration-recovery.json": "31773c9f3ef7190f403a37e8b2d724efd4046821",
+      "docs/pacote-03g7g3-protocolo-revisao-independente.md": "673a94c69d496bcb61ac230cdc14f90638513eb8",
+      "docs/pacote-03g7h-plano-implantacao-controlada.md": "a44abc782f60a3b38bbff39170064050f456b9c7",
+      "docs/pacote-03g8a-reconciliacao-publica.md": "6ae36b2a02cbe851db2bc72042ddba93ada0a766",
+      "docs/pacote-03g8b-regressao-publica.md": "763c06e173acb59fde6779ce69d4f000931d4abf",
+      "docs/pacote-03g8c-composicao-seletiva.md": "d24e6905c0e5922fad91d44331a37e11fd11867f",
+      "docs/pacote-03g8d-inventario-integrado.md": "92d84032da7437f2433bee462ec3fafb37d43d4e",
+      "docs/pacote-03g8e-bundle-privado.md": "d8a729b6aaa9f63f3d2d7084e1a6132c06c71218",
+      "docs/pacote-03g8f-workerd.md": "2c7be8ec2a8957109c1f0f8ed8a9136053002586",
+      "docs/pacote-03g8g-dossie-integrado.md": "d20d14a617ea2afe96995459b64e534e92f3d610",
+      "docs/pacote-03g8h-homologacao-publica.md": "b91a1e2cd62e7a3c2dba462b3ec0030d4f3a708c",
+      "docs/pacote-03g8i-distribuicao-integrada.md": "fdb11262d44de0bc32e42abd1f5e053bee9becbe",
+      "docs/pacote-03g8j-fronteira-release.md": "84f3e2d2c06b56259c2f7735bc6b49ec582b4886",
+      "docs/pacote-03g8k-seguranca-dependencias.md": "5280deef50d5aff9e68931add243b6aeeda0b446",
+      "docs/pacote-03g8k1-consolidacao-auditoria.md": "c6f2fa4be11454a16de739b565881bef41f78025",
+      "docs/pacote-03g8l-migracao-recuperacao.md": "80cb275d9345630bcabf332b847ebf66d48318b7",
+      "docs/sbom/03g8k-private-runtime.cdx.json": "7dd8f1c4b7607c34bd6d6bcb526732472fe1c4a5",
+      "docs/sbom/03g8k-site-tooling.cdx.json": "2371561c544e5d8404f3d1f09fcc592175f8f29e",
+      "docs/sbom/03g8k1-rehearsal-tools.cdx.json": "9bacdcf2a825e5497cf980e4cdfa0e5a856933cf",
+      "tests/candidate-evidence.test.cjs": "760a3bbb86e9fb03bedc4aa60c2f9c5da9acd9f9",
+      "tests/deployment-readiness.test.cjs": "bda6e5720b98bea7c954612c97a7fc34d113a0c0",
+      "tests/fixtures/site-03g8a/content-safety.cjs": "6ec05dcfd6bd06e579b8b2e2fa9133f1d6e496aa",
+      "tests/fixtures/site-03g8a/public-assets.json": "658c55a07aac0876aecb549aa5acf158366324d2",
+      "tests/integrated-distribution.test.cjs": "a636797ffb8996dbae6018e917be7a664b6716e5",
+      "tests/integrated-inventory.test.cjs": "af16f219cb965ff168a18c3397e48ab69299cc8c",
+      "tests/migration-recovery.test.cjs": "c3444d565bdf414600524c794d1d6c6167409a36",
+      "tests/private-bundle.test.cjs": "a5b0f3e4ac8498faf4c64d837ba4803c67337a4c",
+      "tests/public-homologation.test.cjs": "42c1584ef6bc8fa3f844ce37f95afd431822122c",
+      "tests/public-reconciliation.test.cjs": "e016f7542353bfee254e2f45c3aeea5b261577c1",
+      "tests/public-regression.test.cjs": "f6291dd0bd56bb1f13cf34af417e57e0a79af5ff",
+      "tests/release-boundary.test.cjs": "04c78556d8f462c56aefd328d15923bc6cc7c7c9",
+      "tests/review-candidate-manifest.test.cjs": "5e7bbb38da9fbef6b75b6f29ab65cd7d2a2bcd02",
+      "tests/selective-composition.test.cjs": "17508171346c9c127cf8d841e745dd54ea53f2cc",
+      "tests/supply-chain.test.cjs": "6210804236c6cf19becfa075b0d75a204d137daf",
+      "tests/tool-lock-verify.test.cjs": "2c4fe72294baa5b386aabb479cb8048ed34258d2",
+      "tests/workerd-parity.test.cjs": "851c53302c5ece0e8d5e01648c0916fe77ccfa13",
+      "tools/content-review/dev-integration/candidate-evidence.cjs": "3ba35ff4fa8989df94a8c89ca53305f43c2a1489",
+      "tools/content-review/dev-integration/integrated-distribution.cjs": "40c6fae2dfa406921bec0861d8ecb8fa7c1ea9f8",
+      "tools/content-review/dev-integration/integrated-inventory.cjs": "613873ee7a1842f6ae2f696223ebaecd76d73528",
+      "tools/content-review/dev-integration/migration-recovery.cjs": "126205186521e14783dc7fcef1169b10370fe220",
+      "tools/content-review/dev-integration/private-bundle.cjs": "9ee58da0deec3907bdc105839b190b49c7ef8663",
+      "tools/content-review/dev-integration/public-browser-regression.cjs": "e48dc343c5106c2aece919bafe71c23366c5ae37",
+      "tools/content-review/dev-integration/public-homologation.cjs": "86a33a8dd1368eb75dac7444675dd62a0caee4b9",
+      "tools/content-review/dev-integration/public-reconciliation.cjs": "a69d152d5edca9e19fa4bfde2238fb672544e722",
+      "tools/content-review/dev-integration/public-regression.cjs": "4219f16e7d39de32628414a16d541a3b87677e34",
+      "tools/content-review/dev-integration/release-boundary.cjs": "e6199d742c702c3efe1defd5aef7c9be3fa592d5",
+      "tools/content-review/dev-integration/selective-composition.cjs": "38112bfbf7cf0aeae922827824b7351c2c35ff60",
+      "tools/content-review/dev-integration/supply-chain.cjs": "e3f3a1fb49730b52705d527e8a4e325ae97b8bcb",
+      "tools/content-review/dev-integration/tool-lock-capture.cjs": "a407632ba4ecb86a3b080dcef6b6e97ab6ef8e79",
+      "tools/content-review/dev-integration/tool-lock-verify.cjs": "bbc383e3da02db9c0c19e242bfce2014a28de01b",
+      "tools/content-review/dev-integration/workerd-parity.cjs": "fa70022be7d77c608ac67f7a555dcdfafe76f2dd",
+      "tools/rehearsal-deps/package-lock.json": "597630a31acef98134e2ae40cc333e223b6af115",
+      "tools/rehearsal-deps/package.json": "ca520c8ebeda689b931eaa6952e13bfdf67f8052"
+    }
+  },
+  "originalProtocol": {
+    "commit": "9179bf9801f49cbabe4262988ce4190e73260bf0",
+    "manifest": "docs/03g7g3-review-candidate.json",
+    "blob": "e8f36826db88d25934c3362e1df9500193599d15",
+    "criteria": [
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12"
+    ],
+    "review": "pending"
+  },
+  "site": {
+    "repository": "guigrigoli-design/lcm-eceme",
+    "main": "1d04d278528f770bf098d28b4e778600e14f3c6b",
+    "candidate": "0b674180eadf2b8ccabd66192029bda567bc136a",
+    "pull": 29,
+    "integrated": false
+  },
+  "evidence": {
+    "core": {
+      "run": 49644568055,
+      "tests": 681,
+      "jobs": [
+        {
+          "name": "sandbox-real-driver",
+          "id": 152900327556,
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "name": "sandbox-journal",
+          "id": 152900328075,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "sandbox-core",
+          "id": 152900328197,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "sandbox-workerd",
+          "id": 152900328223,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "public": {
+      "run": 49633012841,
+      "job": 152858976736,
+      "assets": 79,
+      "vm": 45,
+      "browser": 42
+    },
+    "privateNode": {
+      "run": 49625587970,
+      "job": 152832355946
+    },
+    "privateWorkerd": {
+      "run": 49627543215,
+      "job": 152839386122,
+      "tests": 123
+    },
+    "composition": {
+      "run": 49636080760,
+      "job": 152870017026
+    },
+    "boundary": {
+      "run": 49636588522,
+      "job": 152871810087
+    },
+    "security": {
+      "run": 49638241566,
+      "job": 152877704305,
+      "entries": 266,
+      "reportedFindings": 0,
+      "adoptionPending": true
+    },
+    "suspension": {
+      "run": 49638893738,
+      "job": 152880030849,
+      "tests": 123,
+      "rollbackBoundaries": 8,
+      "marker": "EIGHT_COMPONENT_SUSPENSION_OK",
+      "restoreParity": "failed"
+    },
+    "recovery": {
+      "run": 49644567956,
+      "job": 152900326625,
+      "status": "completed",
+      "conclusion": "failure",
+      "marker": null
+    }
+  },
+  "checks": [
+    {
+      "id": "R13",
+      "subject": "Identidade e delta complementar",
+      "criterion": "Conferir 73 blobs, 37 commits, base original, site PR 29 e manifesto histórico. Examinar diff completo, inclusive workflows; não inferir revisão de arquivos fora do escopo.",
+      "prerequisites": [
+        "P01",
+        "P06",
+        "P08"
+      ],
+      "review": "not-reviewed"
+    },
+    {
+      "id": "R14",
+      "subject": "Regressão pública real",
+      "criterion": "Verificar 79 ativos, 10 buckets, 65/43/2 registros, 45 VM e 42 Chromium, três idiomas e apenas dois arquivos alterados; hashes dos conjuntos; não declarar equivalência visual ou CDN.",
+      "prerequisites": [
+        "P01",
+        "P06"
+      ],
+      "review": "not-reviewed"
+    },
+    {
+      "id": "R15",
+      "subject": "Inventário e empacotamento privados",
+      "criterion": "Conferir 19 módulos, 14 entradas npm, bundle Node e 3 ativos; verificar Workerd, JWT, Chromium/PG e limites da paridade. Hash Workerd executável ausente.",
+      "prerequisites": [
+        "P01",
+        "P04",
+        "P05",
+        "P06"
+      ],
+      "review": "not-reviewed"
+    },
+    {
+      "id": "R16",
+      "subject": "Composição e isolamento",
+      "criterion": "Verificar digest de composição, ausência de fallback, 79 GET/HEAD, rejeição de credenciais e origens cruzadas; preservar pipeline PROD sem executá-lo. Fronteira local não é Worker hospedável.",
+      "prerequisites": [
+        "P01",
+        "P06"
+      ],
+      "review": "not-reviewed"
+    },
+    {
+      "id": "R17",
+      "subject": "Segurança da cadeia de dependências",
+      "criterion": "Conferir três SBOMs e 266 entradas, lock SHA-256, auditorias npm e riscos S01–S06; confirmar adoção operacional pendente, recursos CDN e licenças não integralmente auditados.",
+      "prerequisites": [
+        "P01",
+        "P06",
+        "P08"
+      ],
+      "review": "not-reviewed"
+    },
+    {
+      "id": "R18",
+      "subject": "Migração e preservação de histórico",
+      "criterion": "Conferir cinco migrações históricas, 21 fingerprints históricos, oito pares de scripts e 29 pins; impedir reaplicação ou adaptação de SQL descartável para DEV.",
+      "prerequisites": [
+        "P02",
+        "P07"
+      ],
+      "review": "not-reviewed"
+    },
+    {
+      "id": "R19",
+      "subject": "Suspensão e recuperação",
+      "criterion": "Conferir oito limites de rollback, commit conjunto e 123 testes. Examinar falha inicial de paridade e resultado do novo comparador; sem marcador de êxito e revisão do diagnóstico, recuperação permanece pendente. Ensaio mesmo cluster não cobre globals/PITR/DEV.",
+      "prerequisites": [
+        "P07",
+        "P08"
+      ],
+      "review": "not-reviewed"
+    },
+    {
+      "id": "R20",
+      "subject": "Governança e provedores hospedados",
+      "criterion": "Registrar E03/E12 parciais, E07–E11 pendentes, designações, Auth/Access/Hyperdrive, aviso de senhas e bloqueio de convites; não promover evidência sintética a institucional.",
+      "prerequisites": [
+        "P02",
+        "P03",
+        "P04",
+        "P05"
+      ],
+      "review": "not-reviewed"
+    },
+    {
+      "id": "R21",
+      "subject": "Mudança e contingência",
+      "criterion": "Revisar pré-condições, drenagem, resultado incerto, RPO/RTO, janela, backup, escopo e autorização específica ainda ausente; P10–P12 posteriores.",
+      "prerequisites": [
+        "P07",
+        "P08",
+        "P09",
+        "P10",
+        "P11",
+        "P12"
+      ],
+      "review": "not-reviewed"
+    },
+    {
+      "id": "R22",
+      "subject": "Conclusão complementar",
+      "criterion": "Emitir parecer próprio associado aos SHAs exatos e à conclusão R01–R12, com achados, gravidade e justificativas. Nenhuma aprovação de release ou ambiente hospedado decorre do parecer de sandbox.",
+      "prerequisites": [
+        "P01",
+        "P08"
+      ],
+      "review": "not-reviewed"
+    }
+  ],
+  "hostedPrerequisitesSatisfied": 0,
+  "hostedChecksRun": 0,
+  "authorization": null,
+  "releaseHash": null,
+  "reviewerConclusion": null
+}
