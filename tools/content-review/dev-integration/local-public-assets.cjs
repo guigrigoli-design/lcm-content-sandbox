@@ -36,7 +36,7 @@ async function build(bundle,directory,flagDir){
  for(const [k,b] of baseline){if(k==="index.html")local.set(k,Buffer.from(rewriteIndex(b.toString())));else if(k.endsWith(".js")){const s=b.toString(),r=replaceFallback(s);if(s!==r)local.set(k,Buffer.from(r));}}
  const changed=[...baseline].filter(([k,b])=>!b.equals(local.get(k))).map(([k])=>k).sort();
  check(changed.includes("index.html")&&changed.every(k=>["index.html","js/app_core.js","js/modules/view_domains.js","js/modules/view_researchers.js","js/modules/view_emeriti.js"].includes(k)),"changed");
- const licenses={};for(const [pkg,files] of [["tailwindcss",["LICENSE"]],["alpinejs",["LICENSE.md","LICENSE"]],["@fortawesome/fontawesome-free",["LICENSE.txt","LICENSE"]]]){const f=files.find(f=>fs.existsSync(path.join(pkgRoot[pkg],f)));check(f,"license-file:"+pkg);licenses[pkg]=sha(read(pkg,f));}
+ const licenses={};for(const [pkg,files] of [["tailwindcss",["LICENSE"]],["alpinejs",["LICENSE.md","LICENSE"]],["@fortawesome/fontawesome-free",["LICENSE.txt","LICENSE"]]]){const f=files.find(f=>fs.existsSync(path.join(pkgRoot[pkg],f)));licenses[pkg]=f?{file:f,sha256:sha(read(pkg,f)),state:"present-not-reviewed"}:{file:null,sha256:null,state:"missing-license-text"};}
  return {baseline,local,changed,fonts,licenses,chromium:req("@playwright/test").chromium};
 }
 async function compare(b,browser){
@@ -90,7 +90,7 @@ async function run(){
  const directory=path.join(process.env.RUNNER_TEMP,"lcm-public-site"),flagDir=path.join(process.env.RUNNER_TEMP,"lcm-flags");check(fs.realpathSync(directory)===directory&&fs.realpathSync(flagDir)===flagDir,"directories");
  const bundle=prepareFromLocalGit({mode:"local-test",configuredMarker:source.stage,sourceDirectory:directory});const original=await comparePortal(bundle);
  const b=await build(bundle,directory,flagDir),browser=await b.chromium.launch({headless:true,args:["--disable-background-networking"]});let evidence;try{evidence=await compare(b,browser);}finally{await browser.close();}
- return {stage:p.stage,baseAssets:79,candidateAssets:b.local.size,changed:b.changed,added:[...b.local.keys()].filter(k=>!b.baseline.has(k)).sort(),vendorHashes:Object.fromEntries([...b.local].filter(([k])=>k.startsWith("vendor/")).map(([k,v])=>[k,sha(v)])),licenseFileHashes:b.licenses,baseVmComparisons:original.renderComparisons,...evidence,distributionSha256:digest(b.local),flagPermanentPins:false,hostedVerified:false,deployment:"blocked"};
+ return {stage:p.stage,baseAssets:79,candidateAssets:b.local.size,changed:b.changed,added:[...b.local.keys()].filter(k=>!b.baseline.has(k)).sort(),vendorHashes:Object.fromEntries([...b.local].filter(([k])=>k.startsWith("vendor/")).map(([k,v])=>[k,sha(v)])),licenseEvidence:b.licenses,licenseRedistributionApproved:false,baseVmComparisons:original.renderComparisons,...evidence,distributionSha256:digest(b.local),flagPermanentPins:false,hostedVerified:false,deployment:"blocked"};
 }
 module.exports={scope,rewriteIndex,replaceFallback,digest};
 if(require.main===module)run().then(r=>console.log("LOCAL_PUBLIC_ASSETS_EVIDENCE "+JSON.stringify(r)),e=>{console.error(e.message);process.exitCode=1;});
