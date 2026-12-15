@@ -108,6 +108,29 @@ test("03G.6D incremental rehearsal on the five pinned site migrations",async t=>
     assert(roles.every(x=>!x.rolsuper&&!x.rolbypassrls));
     assert.deepEqual(aggregate,[{at_most_one_admin:true,one_active_admin:true}]);
     assert.equal(result.at(-1).command,"ROLLBACK");
+    // Evidence comparison only. A different catalog rendering or definition
+    // is a finding to reconcile, never permission to mutate DEV.
+    const expected=require("../../docs/03g7e-dev-catalog-fingerprints.json");
+    const groups=[
+     ["routines",routines,x=>x.schema_name+"."+x.routine,"definition_sha256"],
+     ["policies",policies,x=>x.schema_name+"."+x.relation_name+"."+x.policy,"expression_sha256"],
+     ["index",index,x=>x.index_name,"definition_sha256"],
+     ["triggers",triggers,x=>x.trigger_name,"definition_sha256"]
+    ];
+    const comparison=[];
+    for(const [group,rows,key,hash] of groups){
+     const actual=new Map(rows.map(x=>[key(x),x[hash]]));
+     assert.equal(actual.size,rows.length,"unexpected overload or duplicate catalog identity");
+     for(const name of new Set([...Object.keys(expected[group]),...actual.keys()])){
+      const reference=expected[group][name],observed=actual.get(name);
+      if(reference)assert.match(reference,/^[a-f0-9]{64}$/);
+      if(observed)assert.match(observed,/^[a-f0-9]{64}$/);
+      comparison.push({group,name,state:!reference?"extra_local":!observed?"missing_local":reference===observed?"equal":"different",...(reference?{reference}:{}),...(observed?{observed}:{})});
+     }
+    }
+    assert.equal(comparison.filter(x=>x.reference).length,21);
+    console.log("DEV_CATALOG_COMPARISON "+JSON.stringify({remoteVersion:expected.postgresVersion,localVersion:env[0].postgres_version,results:comparison}));
+
    }finally{try{await client.query("rollback");}finally{client.release();}}
    assert.deepEqual(await state(db),original);
   });
