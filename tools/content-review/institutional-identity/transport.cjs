@@ -30,9 +30,10 @@ function createAuthenticatedTransport({mode,identity,readHead,authorize,createRe
   [readHead,authorize,createReviewer,readAuthor,now].every(f=>typeof f==="function")&&Number.isInteger(maxSessions)&&maxSessions>=1&&maxSessions<=100);
  const sessions=new Map();
  // A closed or invalidated session stays tombstoned for this process; no reentry via refreshed token.
- const dead=new Set();let admission=false;
+ const dead=new Set();
  const key=a=>a.userId+"/"+a.sessionId;
- const scope=(g,a,role,head,t)=>exact(g,"active,expiresAt,grantedAt,head,id,role,sessionId,userId")&&
+ const scope=(g,a,role,head,t,cmd)=>exact(g,"action,active,expiresAt,grantedAt,head,id,mandate,page,proposal,role,sessionId,userId")&&
+  g.action===cmd.action&&g.page===(cmd.page??null)&&g.proposal===(cmd.id??null)&&g.mandate===(cmd.mandate??null)&&
   uuid(g.id)&&g.active===true&&g.role===role&&g.head===head&&g.userId===a.userId&&g.sessionId===a.sessionId&&
   Number.isSafeInteger(g.grantedAt)&&Number.isSafeInteger(g.expiresAt)&&g.grantedAt<=t&&t<g.expiresAt;
  const context=async(bearer,cmd)=>{
@@ -44,14 +45,14 @@ function createAuthenticatedTransport({mode,identity,readHead,authorize,createRe
   check(sha(head)&&Number.isSafeInteger(t));validate(cmd,role);
   const g=await authorize(Object.freeze({userId:a.userId,sessionId:a.sessionId,role,head,
    proposal:cmd.id??null,mandate:cmd.mandate??null,action:cmd.action,page:cmd.page??null}));
-  check(scope(g,a,role,head,now()));
+  const stamp=now();check(Number.isSafeInteger(stamp)&&scope(g,a,role,head,stamp,cmd));
   return {actor:a,role,head,grant:Object.freeze({...g})};
  };
  const stable=(a,b)=>same(a.actor,b.actor)&&a.role===b.role&&a.head===b.head&&a.grant.id===b.grant.id&&
    a.grant.grantedAt===b.grant.grantedAt&&a.grant.expiresAt===b.grant.expiresAt;
  async function close(k,s){
   dead.add(k);sessions.delete(k);
-  if(s?.handler)await s.handler({action:"logout"}).catch(()=>{});
+  if(s?.handler){try{await s.handler({action:"logout"});}catch{/* local session is already closed */}}
  }
  async function dispatch(input){
   let s,k,claimed=false,started=false;
@@ -68,12 +69,12 @@ function createAuthenticatedTransport({mode,identity,readHead,authorize,createRe
    s=sessions.get(k);
    if(s){check(!s.busy);s.busy=true;claimed=true;}
    else{
-    check(!admission&&sessions.size+dead.size<maxSessions);admission=true;
-    s={busy:true};sessions.set(k,s);claimed=true;admission=false;
+    check(sessions.size+dead.size<maxSessions);
+    s={busy:true,writes:new Set()};sessions.set(k,s);claimed=true;
    }
    const ctx=await context(bearer,cmd);check(key(ctx.actor)===k&&same(initial,ctx.actor));
-   if(s.ctx)check(stable(s.ctx,ctx));
    if(s.uncertain)check(!["save","write"].includes(cmd.action));
+   if(s.ctx)check(stable(s.ctx,ctx));
    else{s.ctx=ctx;if(ctx.role==="reviewer"){
      // Provider receives only a revalidated per-request context, never browser role/identity.
      s.handler=await createReviewer({authorize:async()=>{
@@ -86,7 +87,10 @@ function createAuthenticatedTransport({mode,identity,readHead,authorize,createRe
     }}
    s.live={bearer,cmd};
    check(stable(ctx,await context(bearer,cmd)));
-   started=cmd.action==="write";
+   if(cmd.action==="write"){
+    check(s.writes.size<100&&!s.writes.has(cmd.attempt));
+    s.writes.add(cmd.attempt);started=true;
+   }
    const result=ctx.role==="author"?await readAuthor({bearer,identity:ctx.actor,head:ctx.head}):await s.handler(cmd);
    check(stable(ctx,await context(bearer,cmd)));
    return result;
