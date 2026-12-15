@@ -1,0 +1,6 @@
+"use strict";
+const {test}=require("node:test"),assert=require("node:assert/strict"),{scope,rewriteIndex,replaceFallback}=require("../tools/content-review/dev-integration/local-public-assets.cjs");
+const m=require("../docs/03g8o-local-public-assets.json");
+test("03G.8O candidate refuses hosted mode",()=>{assert.doesNotThrow(()=>scope({mode:"local-test",configuredMarker:m.stage}));assert.throws(()=>scope({mode:"production",configuredMarker:m.stage}),/scope/);});
+test("03G.8O exact CDN substitutions fail closed on missing or duplicate references",()=>{const s='<script src="https://cdn.tailwindcss.com"></script> https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css https://flagcdn.com/w40/br.png https://flagcdn.com/w40/us.png https://flagcdn.com/w40/es.png';const r=rewriteIndex(s);assert(!r.includes("https://"));assert(r.includes("vendor/tailwind.css"));assert.throws(()=>rewriteIndex(s+s),/tailwind-tag/);assert.throws(()=>rewriteIndex(""),/tailwind-tag/);});
+test("03G.8O fallback image references are local and external navigation remains unchanged",()=>{assert.equal(replaceFallback("https://via.placeholder.com/150?text=Ausente https://instagram.com/lcmeceme"),"vendor/placeholder.svg https://instagram.com/lcmeceme");});
