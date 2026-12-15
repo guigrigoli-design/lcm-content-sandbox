@@ -42,7 +42,8 @@ jobs:
           mkdir -m 700 "$RUNNER_TEMP/lcm-runtime-audit" "$RUNNER_TEMP/lcm-tool-audit"
           cp tools/runtime-deps/package.json tools/runtime-deps/package-lock.json "$RUNNER_TEMP/lcm-runtime-audit/"
           printf '%s\n' '{"name":"lcm-rehearsal-tools","version":"0.1.0","private":true,"dependencies":{"esbuild":"0.25.12","wrangler":"4.171.1","playwright":"1.56.1"}}' > "$RUNNER_TEMP/lcm-tool-audit/package.json"
-          env -i PATH="$PATH" HOME="$RUNNER_TEMP" CI=true npm_config_userconfig=/dev/null npm_config_globalconfig=/dev/null npm install --prefix "$RUNNER_TEMP/lcm-tool-audit" --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          touch "$RUNNER_TEMP/lcm-tool-audit/empty-user.npmrc" "$RUNNER_TEMP/lcm-tool-audit/empty-global.npmrc"
+          env -i PATH="$PATH" HOME="$RUNNER_TEMP" CI=true npm_config_userconfig="$RUNNER_TEMP/lcm-tool-audit/empty-user.npmrc" npm_config_globalconfig="$RUNNER_TEMP/lcm-tool-audit/empty-global.npmrc" npm install --prefix "$RUNNER_TEMP/lcm-tool-audit" --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
       - name: Verify SBOM and collect registry advisory evidence without fixes
         run: |
           set -euo pipefail

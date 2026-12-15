@@ -53,7 +53,7 @@ function run(options){
  records.tools={packages:toolBom.components.length,lockSha256:sha(toolLock),sbomSha256:sha(JSON.stringify(toolBom)),transitiveLockCommitted:false};
  const audits={};
  for(const [name,directory] of [["runtime",runtime],["site",site],["tools",tools]]){
-  const r=spawnSync("npm",["audit","--package-lock-only","--json","--ignore-scripts","--registry=https://registry.npmjs.org"],{cwd:directory,env:{PATH:process.env.PATH,HOME:temp,CI:"true",npm_config_userconfig:"/dev/null",npm_config_globalconfig:"/dev/null",npm_config_registry:"https://registry.npmjs.org"},encoding:"utf8",timeout:90000,maxBuffer:8*1024*1024});
+  const r=spawnSync("npm",["audit","--package-lock-only","--json","--ignore-scripts","--registry=https://registry.npmjs.org"],{cwd:directory,env:{PATH:process.env.PATH,HOME:temp,CI:"true",npm_config_userconfig:path.join(tools,"empty-user.npmrc"),npm_config_globalconfig:path.join(tools,"empty-global.npmrc"),npm_config_registry:"https://registry.npmjs.org"},encoding:"utf8",timeout:90000,maxBuffer:8*1024*1024});
   check(!r.error&&typeof r.stdout==="string","audit-process");
   audits[name]=summarizeAudit(JSON.parse(r.stdout),r.status);
  }
