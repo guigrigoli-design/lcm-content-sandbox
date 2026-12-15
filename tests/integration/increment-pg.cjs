@@ -11,7 +11,6 @@ const baseline=require("../../tools/content-review/access-history-03g6b.json");
 const readFile=f=>readFileSync(join(__dirname,f),"utf8");
 const dir="../fixtures/access-03g6d";
 const install=readFile("../../tools/content-review/preview-increment/install.sql");
-const suspend=readFile("../../tools/content-review/preview-increment/suspend.sql");
 const uuid=n=>"00000000-0000-4000-8000-"+String(n).padStart(12,"0");
 const author={userId:uuid(1),sessionId:uuid(2)},reviewer={userId:uuid(3),sessionId:uuid(4)};
 const id=uuid(5),draft=uuid(6),decision=uuid(7),head="a".repeat(40);
@@ -60,6 +59,7 @@ test("03G.6D incremental rehearsal on the five pinned site migrations",async t=>
  const root=new Pool({...admin,database:"lcm_local_ci"});
  const db=new Pool({...admin,database});
  const reader=new Pool({...local,database,user:"lcm_preview_login",password:"synthetic-local-reader-only"});
+ let readerClosed=false;
  const read=()=>preview(server,reader,database,{id,bearer:"synthetic"});
  const deny=()=>assert.rejects(read(),/^Error: PREVIEW_UNAVAILABLE$/);
  const scalar=async sql=>(await db.query(sql)).rows[0].v;
@@ -194,24 +194,17 @@ test("03G.6D incremental rehearsal on the five pinned site migrations",async t=>
   await t.test("03G.6E scoped review with a single administrator",async group=>{
    await require("./mandate-pg.cjs")(group,{db,reader,transaction,author,reviewer,uuid,head,database,local,readFile});
   });
-  const stopAll=readFile("../../tools/content-review/review-recovery/suspend.sql")+"\n"+readFile("../../tools/content-review/review-mandate/suspend.sql")+"\n"+suspend;
-  await t.test("interrupted suspension restores the original access",async()=>{
-   await assert.rejects(transaction(db,stopAll+"\nselect 1/0;"),e=>e.code==="22012");
-   assert.equal((await read()).version,1);
+  await reader.end();readerClosed=true;
+  const freshRead=async()=>{
+   const pool=new Pool({...local,database,user:"lcm_preview_login",password:"synthetic-local-reader-only"});
+   try{return await preview(server,pool,database,{id,bearer:"synthetic"});}
+   finally{await pool.end();}
+  };
+  await t.test("03G.6Q six-component integrated suspension",async group=>{
+   await require("./integrated-suspension-pg.cjs")(group,{db,root,transaction,local,database,read:freshRead,state,original,author,reviewer,head});
   });
-  await t.test("suspend the reader and preserve decisions, evidence and original audit",async()=>{
-   const evidence="select jsonb_build_array((select jsonb_agg(to_jsonb(d) order by submission_id) from lcm_review_queue.decisions d),(select jsonb_agg(to_jsonb(m) order by submission_id) from lcm_review_queue.preview_permissions m),(select jsonb_agg(to_jsonb(v) order by draft_id,version) from lcm_admin_drafts.versions v),(select jsonb_agg(to_jsonb(g) order by id) from lcm_review_queue.mandates g),(select jsonb_agg(to_jsonb(c) order by attempt) from lcm_review_queue.receipts c)) v";
-   const before=await scalar(evidence);
-   await transaction(db,stopAll);
-   await deny();
-   assert.equal(await scalar("select has_any_column_privilege('lcm_preview_owner','public.lcm_profiles','SELECT') v"),false);
-   assert.equal(await scalar("select has_schema_privilege('lcm_preview_reader','lcm_review_queue','USAGE') v"),false);
-   for(const user of ["lcm_assessment_login","lcm_nomination_login","lcm_receipt_login"]){
-    assert.equal((await db.query("select has_schema_privilege($1::name,'lcm_review_queue','USAGE') as ok",[user])).rows[0].ok,false);
-   }
-   assert.deepEqual(await scalar(evidence),before);
-   assert.deepEqual(await state(db),original);
+  await t.test("suspended incremental schema cannot be silently reinstalled",async()=>{
    await assert.rejects(transaction(db,install),/schema conflict/);
   });
- }finally{await Promise.all([root.end(),reader.end(),db.end()]);}
+ }finally{await Promise.all([root.end(),...(readerClosed?[]:[reader.end()]),db.end()]);}
 });
