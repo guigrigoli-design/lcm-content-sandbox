@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revisão persistente · LCM</title>
+<link rel="stylesheet" href="/review.css">
+<script type="module" src="/start.mjs"></script>
+</head>
+<body>
+<a href="#main" class="skip">Ir para a revisão</a>
+<header><div class="wrap bar">
+<div class="brand"><strong>LCM</strong><span>Central administrativa</span></div>
+<button id="exit" hidden>Sair desta interface</button>
+</div></header>
+<main class="wrap" id="main">
+<div class="intro bar">
+<div><p class="label">AMBIENTE DE ENSAIO · CHECKPOINT PERSISTENTE</p><h1>Revisão editorial</h1>
+<p>Ensaio isolado. Consulte o estado registrado antes de confirmar uma decisão. Não publica conteúdo.</p></div>
+<button id="refresh" hidden>Atualizar fila</button>
+</div>
+<form id="login"><label for="key">Código da sessão de teste</label>
+<input type="password" id="key" required maxlength="128" autocomplete="off">
+<button class="primary">Entrar</button></form>
+<p id="status" role="status" tabindex="-1"></p>
+<div id="workspace" hidden>
+<aside aria-labelledby="queue-title"><div class="bar"><h2 id="queue-title">Recebidas</h2><span id="total"></span></div>
+<nav id="queue" aria-label="Propostas recebidas"></nav></aside>
+<section id="detail" aria-labelledby="heading" tabindex="-1"></section>
+</div>
+</main>
+<dialog aria-labelledby="confirmTitle"><h2 id="confirmTitle">Confirmar decisão</h2>
+<p id="summary"></p><p>A decisão será encaminhada uma única vez. Em caso de interrupção, consulte o estado persistente.</p>
+<div class="bar"><button id="cancel" autofocus>Voltar</button><button class="primary" id="confirm">Confirmar decisão</button></div>
+</dialog>
+</body></html>
