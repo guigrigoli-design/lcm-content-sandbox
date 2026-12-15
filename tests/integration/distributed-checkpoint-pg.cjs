@@ -80,5 +80,8 @@ module.exports=async function exercise(t,ctx){
    await deny(next.status({...r,bearer:"author"}));
    await withdraw(r);await deny(next.status(r));await deny(next.decide({...x,...decision}));await withdraw(otherProposal);
   });
+  await t.test("03G.6W stateless integrated service",async group=>{
+   await require("./stateless-service-pg.cjs")(group,ctx);
+  });
  }finally{await Promise.all([receipts.end(),other.end()]);}
 };
