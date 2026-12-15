@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "stage": "03g8k-supply-chain-only",
+  "scope": "local-test",
+  "deployment": "blocked",
+  "decision": "NO_GO",
+  "base": "33b998eb4c2fa1b8bd110847754b0933a00dba2c",
+  "source": {
+    "repository": "guigrigoli-design/lcm-content-sandbox",
+    "repositoryId": 1489289295,
+    "siteCommit": "1d04d278528f770bf098d28b4e778600e14f3c6b"
+  },
+  "releaseBoundary": {
+    "run": 49636588522,
+    "job": 152871810087,
+    "core": 672,
+    "conclusion": "success"
+  },
+  "locks": {
+    "runtime": {
+      "path": "tools/runtime-deps/package-lock.json",
+      "gitBlob": "9c1e050062d1273074c8fb82ec90712d6715aa32",
+      "packages": 14,
+      "bom": "docs/sbom/03g8k-private-runtime.cdx.json",
+      "group": "lcm-private-runtime"
+    },
+    "site": {
+      "path": "package-lock.json",
+      "gitBlob": "03f6f717848888f5db24391df2796841ba625af0",
+      "packages": 89,
+      "bom": "docs/sbom/03g8k-site-tooling.cdx.json",
+      "group": "lcm-site-tooling"
+    }
+  },
+  "tools": {
+    "direct": {
+      "esbuild": "0.25.12",
+      "wrangler": "4.171.1",
+      "playwright": "1.56.1"
+    },
+    "transitiveLockCommitted": false,
+    "scope": "historical rehearsal tool versions; site playwright 1.58.2 separately pinned"
+  },
+  "externalBrowser": [
+    {
+      "resource": "https://cdn.tailwindcss.com",
+      "version": null
+    },
+    {
+      "resource": "https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js",
+      "version": "3.13.3"
+    },
+    {
+      "resource": "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css",
+      "version": "6.4.2"
+    },
+    {
+      "resource": "https://flagcdn.com/w40/{br,us,es}.png",
+      "version": null
+    }
+  ],
+  "optionalPeer": "pg-native",
+  "auditResult": null,
+  "hostedVerified": false,
+  "independentReview": "pending",
+  "automaticUpdate": false
+}
