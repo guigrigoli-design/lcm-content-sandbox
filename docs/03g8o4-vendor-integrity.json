@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "stage": "03g8o4-pinned-vendor-local-only",
+  "mode": "local-test",
+  "decision": "NO_GO",
+  "deployment": "blocked",
+  "base": "8c8c875c412bc9d5dc4fe27d135983a814d7bea1",
+  "source": {
+    "repository": "guigrigoli-design/lcm-content-sandbox",
+    "repositoryId": 1489289295,
+    "siteCommit": "1d04d278528f770bf098d28b4e778600e14f3c6b",
+    "builderBlob": "20cd8bb70f41f6d3bfcb8582606fcda83c907d84",
+    "originalManifestBlob": "8c722acdbc4a6bec963893f6db689c1547dcf7b1"
+  },
+  "publicEvidence": {
+    "run": 49648770563,
+    "job": 152915440168,
+    "commit": "8c8c875c412bc9d5dc4fe27d135983a814d7bea1",
+    "conclusion": "success",
+    "result": {
+      "stage": "03g8o-public-vendor-local-only",
+      "baseAssets": 79,
+      "candidateAssets": 95,
+      "changed": [
+        "index.html",
+        "js/app_core.js",
+        "js/modules/view_domains.js",
+        "js/modules/view_emeriti.js",
+        "js/modules/view_home.js",
+        "js/modules/view_researchers.js"
+      ],
+      "added": [
+        "vendor/alpine.js",
+        "vendor/flags/br.png",
+        "vendor/flags/es.png",
+        "vendor/flags/us.png",
+        "vendor/fontawesome/css/all.min.css",
+        "vendor/fontawesome/webfonts/fa-brands-400.ttf",
+        "vendor/fontawesome/webfonts/fa-brands-400.woff2",
+        "vendor/fontawesome/webfonts/fa-regular-400.ttf",
+        "vendor/fontawesome/webfonts/fa-regular-400.woff2",
+        "vendor/fontawesome/webfonts/fa-solid-900.ttf",
+        "vendor/fontawesome/webfonts/fa-solid-900.woff2",
+        "vendor/fontawesome/webfonts/fa-v4compatibility.ttf",
+        "vendor/fontawesome/webfonts/fa-v4compatibility.woff2",
+        "vendor/news-image.jpg",
+        "vendor/placeholder.svg",
+        "vendor/tailwind.css"
+      ],
+      "vendorHashes": {
+        "vendor/tailwind.css": "7930f4d82629df9557f91e65fedfd46d65910190e8664cfa41abb9033f591a92",
+        "vendor/alpine.js": "c8fa8ff457abdcd212f37a07ef2f292c999011dffabcaa577fb1e1e0076ca658",
+        "vendor/fontawesome/css/all.min.css": "0934b1fc0d3a766d41d3adf5e7a115875e66e98ebba408d965a41cf3d2cb4ab5",
+        "vendor/fontawesome/webfonts/fa-brands-400.ttf": "003f11541856a649a6c8235c6266c8936224c5d609e51442da24dc5556d14fbf",
+        "vendor/fontawesome/webfonts/fa-brands-400.woff2": "faae6fc0aa94cc5bde5076647c817a23206096a1cbeda10d1c6f3d89d6163ed1",
+        "vendor/fontawesome/webfonts/fa-regular-400.ttf": "7d81a1a7cc07e1ab196e40496d3f4359e9759f79d8ec883a46675ee69912950b",
+        "vendor/fontawesome/webfonts/fa-regular-400.woff2": "9169d8be7a8177e5a92a4d04b6de7f6504b938573bf4da5889871c4f376d3849",
+        "vendor/fontawesome/webfonts/fa-solid-900.ttf": "cea79b345caf49d6223098b8a2b04d70273e8d7c6b9e3d03cf7f7a267793e9aa",
+        "vendor/fontawesome/webfonts/fa-solid-900.woff2": "886c86112a804ef1ddd1cb206af4c8c40e34b73c26652ca231404aa35a6b30d9",
+        "vendor/fontawesome/webfonts/fa-v4compatibility.ttf": "455e8e7241eece00643d05d78bfb2cee0380d7d58b030db2a5ddf6603f66220e",
+        "vendor/fontawesome/webfonts/fa-v4compatibility.woff2": "335fd7d9af58c44df12132fc9fd760b04af779b6d8580beb74ab5672f4526e77",
+        "vendor/flags/br.png": "12d4080ba2138d1a7b0cde97a52a0e5f26b314d48490cf6cebe24dde1227ab76",
+        "vendor/flags/us.png": "09dd59a3417221f62c23c3abb37e9b598357502643a0ea9ad6561a50b2dcc1dc",
+        "vendor/flags/es.png": "5a56dcaa46c8322da58e08ac0163f44e4f036fc82b866f7c2608f02e31ce0641",
+        "vendor/placeholder.svg": "349216ade5bb0f4d42bf2acd47e0ad41c40888de74c256842d78aee9b970b075",
+        "vendor/news-image.jpg": "955f9945e493233b360c236e5a29779aac61bb50954a86a5570fc77465bfa4d2"
+      },
+      "licenseEvidence": {
+        "tailwindcss": {
+          "file": "LICENSE",
+          "sha256": "60e0b68c0f35c078eef3a5d29419d0b03ff84ec1df9c3f9d6e39a519a5ae7985",
+          "state": "present-not-reviewed"
+        },
+        "alpinejs": {
+          "file": null,
+          "sha256": null,
+          "state": "missing-license-text"
+        },
+        "@fortawesome/fontawesome-free": {
+          "file": "LICENSE.txt",
+          "sha256": "0aa8f86525273b2efa4f40f4272a188e187704252170e979dc06879adf68d43c",
+          "state": "present-not-reviewed"
+        }
+      },
+      "licenseRedistributionApproved": false,
+      "baseVmComparisons": 45,
+      "browserComparisons": 42,
+      "layoutComparisons": 9,
+      "controlledLocalReference": true,
+      "liveVisualParity": false,
+      "externalMapRetained": true,
+      "distributionSha256": "c6cceaac8b39d70dc3badf0e5536aabf808fe84e2b34f2e67234959bf2de565f",
+      "flagPermanentPins": false,
+      "newsPermanentPin": false,
+      "newsRedistributionApproved": false,
+      "hostedVerified": false,
+      "deployment": "blocked"
+    }
+  },
+  "privateEvidence": {
+    "run": 49648385541,
+    "job": 152914051706,
+    "commit": "b314b878be90057a1b3c4147ba65236c7d1eb4f2",
+    "conclusion": "success",
+    "result": {
+      "stage": "03g8n-locked-tools-only",
+      "installed": 86,
+      "omittedOptional": 77,
+      "lockEntries": 163,
+      "lockSha256": "8b417adc1fd501e5f2ef71431134f40a1d33d215aa5c265dd7739bf9b8891d0a",
+      "versions": {
+        "esbuild": "0.25.12",
+        "wrangler": "4.171.1",
+        "playwright": "1.56.1"
+      },
+      "bundleSha256": "3b14832054fea29d235298167ac5749cc87504af9055ff1b06e36749a90f6655",
+      "assetByteParity": true,
+      "integratedTests": 123,
+      "localWranglerInvocations": 5,
+      "allFourFixtures": true,
+      "hostedVerified": false,
+      "deployment": "blocked"
+    }
+  },
+  "media": {
+    "sources": {
+      "br.png": "https://flagcdn.com/w40/br.png",
+      "es.png": "https://flagcdn.com/w40/es.png",
+      "us.png": "https://flagcdn.com/w40/us.png",
+      "news-image.jpg": "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=2070&auto=format&fit=crop"
+    },
+    "bytesCommitted": false,
+    "redistributionApproved": false
+  },
+  "licenseApproval": null,
+  "independentReview": "pending",
+  "hostedVerified": false,
+  "result": null
+}

@@ -1,0 +1,6 @@
+"use strict";
+const {test}=require("node:test"),assert=require("node:assert/strict"),{createHash}=require("node:crypto");
+const p=require("../docs/03g8o4-vendor-integrity.json"),{verifyPlan,verifyBytes,verifyDistribution}=require("../tools/content-review/dev-integration/public-vendor-pins.cjs");
+test("03G.8O.4 approved local evidence binds all sixteen vendor hashes and four media pins",()=>assert.deepEqual(verifyPlan({mode:"local-test",configuredMarker:p.stage}),{stage:p.stage,expectedAssets:95,vendorPins:16,mediaPins:4,decision:"NO_GO"}));
+test("03G.8O.4 pin checker rejects altered bytes, unlisted paths and incomplete distribution",()=>{const b=Buffer.from("synthetic"),pins={"vendor/example":createHash("sha256").update(b).digest("hex")};assert(verifyBytes("vendor/example",b,pins));assert.throws(()=>verifyBytes("vendor/example",Buffer.from("changed"),pins),/asset/);assert.throws(()=>verifyBytes("vendor/other",b,pins),/asset/);assert.throws(()=>verifyDistribution({baseline:new Map(),local:new Map()}),/count/);});
+test("03G.8O.4 refuses hosted or fabricated licensing authorization",()=>{assert.throws(()=>verifyPlan({mode:"production",configuredMarker:p.stage}),/scope/);assert.throws(()=>verifyPlan({mode:"local-test",configuredMarker:p.stage,manifest:{...p,licenseApproval:"approved"}}),/scope/);});
