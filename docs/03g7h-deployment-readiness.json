@@ -1,0 +1,306 @@
+{
+  "schema": 1,
+  "scope": "planning-only",
+  "deployment": "blocked",
+  "currentDecision": "NO_GO",
+  "candidate": {
+    "sandbox": "b9dbcbe10d38f9f93cae9580f27a8c4ae8094d5e",
+    "site": "0b674180eadf2b8ccabd66192029bda567bc136a",
+    "reviewPacket": "9179bf9801f49cbabe4262988ce4190e73260bf0",
+    "reviewManifestBlob": "e8f36826db88d25934c3362e1df9500193599d15",
+    "integratedRelease": null
+  },
+  "target": {
+    "environment": "DEV",
+    "worker": "lcm-eceme-dev",
+    "projectRef": "myfgimscxvczmkhxunij",
+    "hostedChangesAuthorized": false
+  },
+  "invariants": {
+    "productionAccess": false,
+    "merge": false,
+    "invitesEnabled": false,
+    "editorialMutationsEnabled": false,
+    "existingUsersPreserved": true,
+    "publicPortalPreserved": true,
+    "automaticRetry": false,
+    "automaticRollback": false,
+    "automaticApproval": false
+  },
+  "prerequisites": [
+    {
+      "id": "P01",
+      "requirement": "Independent sandbox review",
+      "gates": [
+        "G09"
+      ],
+      "evidence": "Signed R01–R12 conclusion on exact sandbox/site candidate; material findings resolved",
+      "state": "pending"
+    },
+    {
+      "id": "P02",
+      "requirement": "DEV baseline and configuration",
+      "gates": [
+        "G04"
+      ],
+      "evidence": "E03/E07–E12 completed; approved treatment of password protection warning; invite block verified",
+      "state": "pending"
+    },
+    {
+      "id": "P03",
+      "requirement": "Institutional authority",
+      "gates": [
+        "G02"
+      ],
+      "evidence": "Formal designation, separation of duties, identity-link and grant issuance/revocation rules",
+      "state": "pending"
+    },
+    {
+      "id": "P04",
+      "requirement": "Real identity and session providers",
+      "gates": [
+        "G01",
+        "G03"
+      ],
+      "evidence": "Verified DEV issuers/audiences/JWKS, live session policy, revocation semantics and scoped identity lookup",
+      "state": "pending"
+    },
+    {
+      "id": "P05",
+      "requirement": "Hosted connection design",
+      "gates": [
+        "G05"
+      ],
+      "evidence": "Verified DEV Access coverage, distinct least-privilege logins, TLS/cache/pool plan, no PROD binding",
+      "state": "pending"
+    },
+    {
+      "id": "P06",
+      "requirement": "Integrated DEV release candidate",
+      "gates": [
+        "G06"
+      ],
+      "evidence": "Reconciled validator, isolated entrypoint, full diff, exact SHA/build hash, private/public asset exclusions; no deploy workflow",
+      "state": "pending"
+    },
+    {
+      "id": "P07",
+      "requirement": "Institutional migration and recovery design",
+      "gates": [
+        "G07"
+      ],
+      "evidence": "Reviewed new migration and suspension hashes, baseline drift check, documented backup/recovery drill in disposable copy, drain plan",
+      "state": "pending"
+    },
+    {
+      "id": "P08",
+      "requirement": "Candidate-specific review and change window",
+      "gates": [
+        "G09"
+      ],
+      "evidence": "Independent review of actual integrated release/migrations, named authorized roles, approved change window and impact assessment",
+      "state": "pending"
+    },
+    {
+      "id": "P09",
+      "requirement": "Specific authorization for isolated DEV validation",
+      "gates": [
+        "G10"
+      ],
+      "evidence": "Explicit permission limited to exact SHA, DEV resources, permitted changes, validation window and contingency actions",
+      "state": "pending"
+    },
+    {
+      "id": "P10",
+      "requirement": "Evidence from isolated hosted DEV validation",
+      "gates": [
+        "G01",
+        "G03",
+        "G05",
+        "G06",
+        "G07",
+        "G08"
+      ],
+      "evidence": "Post-change catalog, real Access/identity/session, denied mutations, isolation, public regression, suspension/recovery, no unexplained effects",
+      "state": "pending"
+    },
+    {
+      "id": "P11",
+      "requirement": "Independent acceptance of hosted evidence",
+      "gates": [
+        "G09"
+      ],
+      "evidence": "Separate recorded conclusion for exact hosted candidate and observed state; resolve findings",
+      "state": "pending"
+    },
+    {
+      "id": "P12",
+      "requirement": "Specific authorization for restricted DEV availability",
+      "gates": [
+        "G10"
+      ],
+      "evidence": "Explicit release authorization for exact validated candidate and named audience; no mutation or invitation change",
+      "state": "pending"
+    }
+  ],
+  "phases": [
+    {
+      "id": "H0",
+      "name": "Documentary preparation",
+      "state": "in-progress",
+      "requires": [],
+      "writes": false,
+      "output": "Approved planning documents only"
+    },
+    {
+      "id": "H1",
+      "name": "Read-only evidence and governance",
+      "state": "blocked",
+      "requires": [
+        "P01",
+        "P02",
+        "P03"
+      ],
+      "writes": false,
+      "output": "Verified baseline and governance; no configuration changes"
+    },
+    {
+      "id": "H2",
+      "name": "Integrated release and recovery rehearsal",
+      "state": "blocked",
+      "requires": [
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "P05",
+        "P06",
+        "P07",
+        "P08"
+      ],
+      "writes": false,
+      "output": "Reviewed DEV-specific candidate, deployment and recovery plans; repository sandbox only"
+    },
+    {
+      "id": "H3",
+      "name": "Isolated hosted DEV validation",
+      "state": "blocked",
+      "requires": [
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "P05",
+        "P06",
+        "P07",
+        "P08",
+        "P09"
+      ],
+      "writes": true,
+      "output": "Restricted validation evidence P10; no general availability or editorial writes"
+    },
+    {
+      "id": "H4",
+      "name": "Restricted DEV read-only availability",
+      "state": "blocked",
+      "requires": [
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "P05",
+        "P06",
+        "P07",
+        "P08",
+        "P09",
+        "P10",
+        "P11",
+        "P12"
+      ],
+      "writes": true,
+      "output": "Read-only availability for specifically authorized audience; no PROD promotion"
+    },
+    {
+      "id": "H5",
+      "name": "Any editorial write or PROD release",
+      "state": "excluded",
+      "requires": [],
+      "writes": true,
+      "output": "Separate future scope, risk assessment and explicit authorization"
+    }
+  ],
+  "stopConditions": [
+    "wrong-project-or-worker",
+    "unreviewed-artifact-or-baseline-drift",
+    "missing-or-expired-authorization",
+    "unexpected-public-route-or-private-asset-exposure",
+    "failed-auth-or-privilege-isolation",
+    "invite-or-editorial-mutation-enabled",
+    "unexpected-user-or-data-change",
+    "unconfirmed-transaction-outcome",
+    "unavailable-backup-or-unverified-recovery",
+    "missing-required-telemetry-or-evidence"
+  ],
+  "acceptanceChecks": [
+    {
+      "id": "T01",
+      "description": "Target and artifact identity",
+      "state": "not-run"
+    },
+    {
+      "id": "T02",
+      "description": "Portal public regression and asset exclusion",
+      "state": "not-run"
+    },
+    {
+      "id": "T03",
+      "description": "Access application and anonymous denial",
+      "state": "not-run"
+    },
+    {
+      "id": "T04",
+      "description": "Supabase JWT and live AAL2/session",
+      "state": "not-run"
+    },
+    {
+      "id": "T05",
+      "description": "Crossed identity and missing/revoked grant denial",
+      "state": "not-run"
+    },
+    {
+      "id": "T06",
+      "description": "Separate technical logins and ACL/RLS",
+      "state": "not-run"
+    },
+    {
+      "id": "T07",
+      "description": "Read-only behavior and invite block without sending invite",
+      "state": "not-run"
+    },
+    {
+      "id": "T08",
+      "description": "Catalog and migration evidence, aggregate admin invariant",
+      "state": "not-run"
+    },
+    {
+      "id": "T09",
+      "description": "Cache/TLS/connection lifecycle and generic errors",
+      "state": "not-run"
+    },
+    {
+      "id": "T10",
+      "description": "Revocation/uncertain outcome and no retry",
+      "state": "not-run"
+    },
+    {
+      "id": "T11",
+      "description": "Containment, drain, suspension and recovery evidence",
+      "state": "not-run"
+    },
+    {
+      "id": "T12",
+      "description": "Independent sign-off, baseline comparison and restricted release authorization",
+      "state": "not-run"
+    }
+  ]
+}
