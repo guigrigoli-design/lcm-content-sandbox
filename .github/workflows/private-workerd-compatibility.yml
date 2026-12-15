@@ -1,0 +1,68 @@
+name: Private Workerd compatibility rehearsal
+on:
+  push:
+    branches:
+      - 'dev/03g8f-*'
+permissions:
+  contents: read
+jobs:
+  private-workerd:
+    if: github.repository == 'guigrigoli-design/lcm-content-sandbox' && github.repository_id == '1489289295' && startsWith(github.ref, 'refs/heads/dev/03g8f-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: disposable_ci_only
+          POSTGRES_DB: lcm_local_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+      PGPASSWORD: disposable_ci_only
+      PGDATABASE: lcm_local_ci
+      LCM_PRIVATE_BROWSER_CI: 'yes'
+      LCM_WORKERD_PARITY_CI: 'yes'
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned disposable dependencies and Chromium
+        run: |
+          set -euo pipefail
+          echo 'b693db880731390d798f8a5b99f956822f475e3e04f133ab52d855d929d59fae  tools/runtime-deps/package-lock.json' | sha256sum -c -
+          npm ci --prefix tools/runtime-deps --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1
+          npx --no-install playwright install chromium
+      - name: Create only disposable cluster roles
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = guigrigoli-design/lcm-content-sandbox
+          test "$GITHUB_REPOSITORY_ID" = 1489289295
+          test "$PGHOST" = 127.0.0.1
+          test "$PGDATABASE" = lcm_local_ci
+          psql -v ON_ERROR_STOP=1 -c "create role anon; create role authenticated; create role service_role; create role lcm_preview_owner nologin noinherit; create role lcm_preview_reader nologin noinherit; create role lcm_preview_login login noinherit password 'synthetic-local-reader-only'; grant lcm_preview_reader to lcm_preview_login;"
+      - name: Exercise integrated private chain and suspension
+        env:
+          NODE_PATH: ${{ github.workspace }}/tools/runtime-deps/node_modules
+        run: |
+          set -euo pipefail
+          node --test tests/integration/increment-pg.cjs | tee "$RUNNER_TEMP/private-browser-results.txt"
+          grep -q 'PRIVATE_BROWSER_WORKER_PG_OK:' "$RUNNER_TEMP/private-browser-results.txt"
+          grep -q 'EIGHT_COMPONENT_SUSPENSION_OK:' "$RUNNER_TEMP/private-browser-results.txt"
+          test ! -e tests/integration/.private-browser-generated.mjs
+          git diff --exit-code -- tools/runtime-deps/package.json tools/runtime-deps/package-lock.json
+      - name: Compare exact private asset responses against Node bundle evidence
+        run: |
+          set -euo pipefail
+          node tools/content-review/dev-integration/workerd-parity.cjs
+          test ! -e tests/integration/.private-browser-generated.mjs
+          git diff --exit-code

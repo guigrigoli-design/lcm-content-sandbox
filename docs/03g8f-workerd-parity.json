@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "stage": "03g8f-local-only",
+  "deployment": "blocked",
+  "base": "c3074e485ef6706ab67438ccaa467e5aa14e6d0f",
+  "reference": {
+    "commit": "c3074e485ef6706ab67438ccaa467e5aa14e6d0f",
+    "run": 49625587970,
+    "bundleSha256": "3b14832054fea29d235298167ac5749cc87504af9055ff1b06e36749a90f6655",
+    "assets": {
+      "/": "7fd3d3c683bd0fcf9b92fb29f84f8c34a719c92e82ee0f45c99049640cd59b6a",
+      "/start.mjs": "79c148a26fe7a85a7181c53318dc4a5c887102d90f468a8047876634d811c9ff",
+      "/review.css": "9f7cbaa80a016cb078f04d74391f466f8da3960571c1ab9f9c0dde07eb947812"
+    }
+  },
+  "fixture": {
+    "entry": "tests/integration/private-browser-worker.mjs",
+    "entryBlob": "9f8d08695341b9338aa6fee837b6287e9ec4cf23",
+    "config": "tests/integration/wrangler-private-browser.json",
+    "configBlob": "b1fd16da7824c0151817b9f24df290632492ffac",
+    "origin": "http://127.0.0.1:18771",
+    "wrangler": "4.171.1",
+    "compatibilityDate": "2026-12-07",
+    "bindings": [
+      "QUEUE",
+      "RECEIPT",
+      "ASSESSMENT",
+      "LINK",
+      "GRANT",
+      "IDENTITY"
+    ]
+  },
+  "workerdBundleHash": null,
+  "hostedVerified": false
+}
