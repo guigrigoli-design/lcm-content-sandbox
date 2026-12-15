@@ -13,6 +13,7 @@ const actors=Object.freeze({author:{userId:id(1),sessionId:id(2),role:"administr
 export default {async fetch(request,env){
  if(env.LCM_REHEARSAL!=="03g6y-local-only"||new URL(request.url).origin!==origin)return new Response("BLOCKED",{status:403});
  if(request.method==="GET"&&request.url===origin+"/")return new Response("READY");
+ let stage="identity-contract";
  try{
   const stamp=Date.now();
   const identity=identityModule.createIdentityContract({mode:"local-test",policy:{maxAgeSeconds:3600,idleSeconds:600,singleSession:true},
@@ -26,7 +27,9 @@ export default {async fetch(request,env){
     return {...a,domainId:1,active:true,aal:"aal2",createdAt:stamp-1000,refreshedAt:stamp-1000,cutoff:null,notAfter:null,
      sessionCount:1,deleted:false,anonymous:false,bannedUntil:null};
    }});
+  stage="binding-validation";
   const pools=createWorkerPgAdapters({mode:"local-test",Client:pg.Client,bindings:{queue:env.QUEUE,receipt:env.RECEIPT,assessment:env.ASSESSMENT}});
+  stage="service-construction";
   const service=serviceModule.createStatelessService({mode:"local-test",identity,readHead:async()=>head,
    authorize:async scope=>{
     const a=actors[scope.role];if(!a)throw Error("scope");
@@ -36,6 +39,9 @@ export default {async fetch(request,env){
     checkpoint:checkpointModule.createDistributedCheckpoint(server,pools.assessment,pools.receipt),
     recover:recoveryModule.createRecovery(server,pools.receipt).recover})
   });
-  return createPersistentFetchBoundary({mode:"local-test",origin,dispatch:service.dispatch})(request);
- }catch{return Response.json({error:"BLOCKED",mayRetry:false},{status:409,headers:{"Cache-Control":"no-store"}});}
+  stage="fetch-boundary";
+  return await createPersistentFetchBoundary({mode:"local-test",origin,dispatch:async input=>{
+   try{return await service.dispatch(input);}catch{console.log("03G.6Y fixture dispatch denied");throw Error("BLOCKED");}
+  }})(request);
+ }catch{console.log("03G.6Y fixture setup blocked at "+stage);return Response.json({error:"BLOCKED",mayRetry:false},{status:409,headers:{"Cache-Control":"no-store"}});}
 }};
