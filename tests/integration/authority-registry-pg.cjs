@@ -63,11 +63,16 @@ module.exports=async function exercise(t,context){
    const {identity,tokens,makeAdapters,request,withdraw,receiptCount}=context;
    const r=await request();
    let loads=0,afterLoad=()=>{};
+   const {createPrivatePackage}=require("../../tools/content-review/dev-integration/private-package.cjs");
+   const bundle=createPrivatePackage({mode:"local-test",configuredMarker:"03g7f5-local-only"});
    const options={mode:"local-test",configuredOrigin:v.origin,configuredMarker:"03g7f5-local-only",policyRevision:rev,authorityId:aid,
     queryLinks:executor("lcm_link_reader"),queryGrants:executor("lcm_grant_reader"),access,identity,
     readHead:async()=>head,createAdapters:async bound=>{const a=await makeAdapters(bound);return {...a,loadSnapshot:async x=>{loads++;const data=await a.loadSnapshot(x);await afterLoad();return data;}};},
-    loadAsset:async()=>"<h1>PRIVATE FIXTURE</h1>"};
+    loadAsset:bundle.loadAsset};
    const first=createPersistentPrivateBoundary(options),second=createPersistentPrivateBoundary(options);
+   const page=await first(v.request("/",assertion));assert.equal(page.status,200);assert.match(await page.text(),/SOMENTE LEITURA/);
+   assert.equal((await first(v.request("/"))).status,403);
+   assert.equal((await first(v.request("/docs/03g7f5-private-distribution.json",assertion))).status,404);
    const list={action:"list",page:"received"};
    const call=(b=first,token=tokens.reviewer,cmd=list)=>b(v.request("/console",assertion,{method:"POST",headers:{Origin:v.origin,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(cmd)}));
    const denied=async p=>{const x=await p;assert([403,409].includes(x.status));assert(!(await x.text()).includes(r.id));};
