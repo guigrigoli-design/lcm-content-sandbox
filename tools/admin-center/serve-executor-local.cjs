@@ -21,6 +21,10 @@ async function serveLocal(dispatch,prefix,profiles) {
     assets.set("/app.mjs",["reviewer/app.mjs","application/javascript"]);
     assets.set("/panel.mjs",["../content-review/review-recovery/panel.mjs","application/javascript"]);
   }
+  if(prefix==="supervision/index"){
+    assets.clear();
+    for(const [url,file,type] of [["/","supervision/index.html","text/html"],["/supervision.css","supervision/style.css","text/css"],["/supervision.js","supervision/app.js","application/javascript"]])assets.set(url,[file,type]);
+  }
   if(review){
     assets.clear();
     for(const [url,file,type] of [["/","reviewer/index.html","text/html"],["/review.css","reviewer/review.css","text/css"],
@@ -64,4 +68,5 @@ const serveReconciliation=config=>serveLocal(require("./reconciliation-console-l
 const serveGovernance=config=>serveLocal(require("./governance-console-local.cjs").createConsole(config),"governance-local");
 const serveCentral=profiles=>serveLocal(null,"central-local",profiles);
 const serveReview=handler=>serveLocal(null,"reviewer/index",{reviewer:handler});
-module.exports={serveReview,serveExecutor,serveReconciliation,serveGovernance,serveCentral};
+const serveSupervision=handler=>serveLocal(null,"supervision/index",{issuer:handler});
+module.exports={serveSupervision,serveReview,serveExecutor,serveReconciliation,serveGovernance,serveCentral};
