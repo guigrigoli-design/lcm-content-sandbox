@@ -1,0 +1,171 @@
+{
+  "schema": 1,
+  "stage": "03g8o9-local-render-repeatability-only",
+  "scope": "local-test",
+  "sourceCommit": "a9dc173c15eb193022f9c99547f796f6ef8260fd",
+  "decision": "NO_GO",
+  "deployment": "blocked",
+  "hostedVerified": false,
+  "licenseRedistributionApproved": false,
+  "independentReview": "pending",
+  "result": null,
+  "criteria": {
+    "viewports": [
+      {
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "width": 1920,
+        "height": 1080
+      }
+    ],
+    "orders": [
+      "reference-first",
+      "candidate-first"
+    ],
+    "target": "en/publications",
+    "samplesPerContext": 4,
+    "contextsPerSidePerViewport": 2,
+    "pixelTolerance": 0,
+    "exactPngHash": true,
+    "mask": "iframe-only",
+    "fixedSamplesWithoutSelection": true,
+    "fullApproval": false
+  },
+  "prior": {
+    "run": 49700946267,
+    "job": 153097865105,
+    "coreRun": 49700946042,
+    "coreTests": 707,
+    "coreJobs": [
+      {
+        "name": "sandbox-journal",
+        "id": 153097864501,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "sandbox-core",
+        "id": 153097865014,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "sandbox-real-driver",
+        "id": 153097865019,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "sandbox-workerd",
+        "id": 153097865022,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "visual": {
+      "trials": [
+        {
+          "order": "reference-first",
+          "domPairs": 84,
+          "geometryPairs": 18,
+          "screenshotPairs": 18,
+          "matching": 17,
+          "differences": [
+            {
+              "viewport": {
+                "width": 1920,
+                "height": 1080
+              },
+              "key": "en/publications"
+            }
+          ],
+          "newOverflow": [],
+          "passed": false
+        },
+        {
+          "order": "candidate-first",
+          "domPairs": 84,
+          "geometryPairs": 18,
+          "screenshotPairs": 18,
+          "matching": 16,
+          "differences": [
+            {
+              "viewport": {
+                "width": 1280,
+                "height": 900
+              },
+              "key": "en/publications"
+            },
+            {
+              "viewport": {
+                "width": 1920,
+                "height": 1080
+              },
+              "key": "en/publications"
+            }
+          ],
+          "newOverflow": [],
+          "passed": false
+        }
+      ],
+      "selfComparison": [
+        {
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "referenceStable": true,
+          "candidateStable": false,
+          "referencePointStable": true,
+          "candidatePointStable": true,
+          "referenceHashes": [
+            "06fe20bd62d3e5efa9bfd97e7a9873600f2cfbb7383109666d5c96af3f443337",
+            "06fe20bd62d3e5efa9bfd97e7a9873600f2cfbb7383109666d5c96af3f443337"
+          ],
+          "candidateHashes": [
+            "06fe20bd62d3e5efa9bfd97e7a9873600f2cfbb7383109666d5c96af3f443337",
+            "7fa5ac102ee4e3dae48233612359f91c1cf73da56798655c1a766eaf978da548"
+          ]
+        },
+        {
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "referenceStable": false,
+          "candidateStable": false,
+          "referencePointStable": true,
+          "candidatePointStable": true,
+          "referenceHashes": [
+            "c4b03abe0060b836ad32031895d151d6a30a7f683fc102107959ab125d9dc37c",
+            "818bfc98096e668b6c6d9a554e4b6e7135b3b0d1110ea215a48ed99b163cf784"
+          ],
+          "candidateHashes": [
+            "06a55c7a63a965911731c07575d9de9d47fbbea44ec235f694c5653d42b8f2d2",
+            "c4b03abe0060b836ad32031895d151d6a30a7f683fc102107959ab125d9dc37c"
+          ]
+        }
+      ],
+      "candidateAssets": 95,
+      "distributionSha256": "c6cceaac8b39d70dc3badf0e5536aabf808fe84e2b34f2e67234959bf2de565f",
+      "pixelTolerance": 0,
+      "fullVisualApproval": false,
+      "licenseRedistributionApproved": false,
+      "hostedVerified": false,
+      "deployment": "blocked",
+      "decision": "NO_GO"
+    }
+  },
+  "pins": {
+    "tools/content-review/dev-integration/local-public-assets-visual-localization.cjs": "6cb5f328596b91a9af1cbdb7077a3999842e5b1a",
+    "tools/content-review/dev-integration/visual-localization.cjs": "369447bd96013aa387e4559654cda300e9c3fd63",
+    "tools/content-review/dev-integration/visual-diagnostics.cjs": "efdeafc31cf476383a48a77b4510e4f815b5c0dd",
+    "tools/content-review/dev-integration/visual-stability.cjs": "1bf104e1068f4cc8e3937348dbb0770724997277",
+    "docs/03g8o8-visual-localization.json": "d9dfeb419086c70b7a5c959ee4f3c18c715a28e1",
+    "docs/03g8q-preliminary-review-delta.json": "647e85e63120d4162346a9a16d59e49de8fdd87e",
+    ".github/workflows/public-visual-localization.yml": "f33a0987980e08b1047a945debcf3b161fd56dfb",
+    "tests/visual-localization.test.cjs": "9d15b72c91d2c90cc97e50b0ae1edb306d3746a1"
+  }
+}
