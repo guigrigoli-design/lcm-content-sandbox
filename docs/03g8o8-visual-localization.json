@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "stage": "03g8o8-local-visual-localization-only",
+  "mode": "local-test",
+  "sourceCommit": "f698dad9bb0a85570ec322558f377c37ba30f8d8",
+  "decision": "NO_GO",
+  "deployment": "blocked",
+  "hostedVerified": false,
+  "licenseRedistributionApproved": false,
+  "independentReview": "pending",
+  "result": null,
+  "criteria": {
+    "viewports": [
+      {
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "width": 1920,
+        "height": 1080
+      }
+    ],
+    "orders": [
+      "reference-first",
+      "candidate-first"
+    ],
+    "target": "en/publications",
+    "coordinate": {
+      "centerOffsetX": -115,
+      "y": 98,
+      "height": 2
+    },
+    "pixelTolerance": 0,
+    "exactPngHash": true,
+    "mask": "iframe-only",
+    "fullApproval": false
+  },
+  "prior": {
+    "run": 49696438769,
+    "job": 153082754551,
+    "domPairs": 336,
+    "geometryPairs": 72,
+    "screenshotPairs": 72,
+    "matches": 69,
+    "differences": [
+      {
+        "order": "reference-first",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "key": "en/publications",
+        "pixels": {
+          "sameDimensions": true,
+          "width": 1280,
+          "height": 900,
+          "totalPixels": 1152000,
+          "changedPixels": 2,
+          "maxChannelDelta": 7,
+          "bounds": {
+            "x": 525,
+            "y": 98,
+            "width": 1,
+            "height": 2
+          }
+        }
+      },
+      {
+        "order": "candidate-first",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "key": "en/publications",
+        "pixels": {
+          "sameDimensions": true,
+          "width": 1280,
+          "height": 900,
+          "totalPixels": 1152000,
+          "changedPixels": 2,
+          "maxChannelDelta": 49,
+          "bounds": {
+            "x": 525,
+            "y": 98,
+            "width": 1,
+            "height": 2
+          }
+        }
+      },
+      {
+        "order": "candidate-first",
+        "viewport": {
+          "width": 1920,
+          "height": 1080
+        },
+        "key": "en/publications",
+        "pixels": {
+          "sameDimensions": true,
+          "width": 1920,
+          "height": 1080,
+          "totalPixels": 2073600,
+          "changedPixels": 2,
+          "maxChannelDelta": 12,
+          "bounds": {
+            "x": 845,
+            "y": 98,
+            "width": 1,
+            "height": 2
+          }
+        }
+      }
+    ]
+  },
+  "pins": {
+    "tools/content-review/dev-integration/visual-diagnostics.cjs": "efdeafc31cf476383a48a77b4510e4f815b5c0dd",
+    "tools/content-review/dev-integration/local-public-assets-responsive-diagnostics.cjs": "3a486308f9bcf2bebf4f0f45bcc476e94a0e5db2",
+    ".github/workflows/public-responsive-diagnostics.yml": "41e5bb28cb150f95fe2c7517743c7a1b943e997e",
+    "docs/03g8o7-visual-diagnostics.json": "b0761a03e65b2721ac8ff339442aeb3e6bc53aad",
+    "docs/03g8p-institutional-readiness.json": "6ef7cb0b4e1f972601dcb7566c1f6413ba5cd65f"
+  }
+}
