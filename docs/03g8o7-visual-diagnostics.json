@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "stage": "03g8o7-visual-diagnostics-local-only",
+  "mode": "local-test",
+  "deployment": "blocked",
+  "decision": "NO_GO",
+  "base": "a1de627045d8c140993e9644ba4725aa9f8414e7",
+  "pins": {
+    "docs/03g8p-institutional-readiness.json": "6ef7cb0b4e1f972601dcb7566c1f6413ba5cd65f",
+    "docs/03g8o6-visual-stability.json": "1e96f732a96cf39ad870e64ba9e0be6845d8215e",
+    "tools/content-review/dev-integration/visual-stability.cjs": "1bf104e1068f4cc8e3937348dbb0770724997277",
+    "tools/content-review/dev-integration/local-public-assets-responsive-stable.cjs": "3c5c1b7892c25cd32292cb11e98f511cbfd695a0",
+    ".github/workflows/public-responsive-stable.yml": "597551047ef8a72cd7edc99272d5699d89003650"
+  },
+  "prior": {
+    "run": 49650359086,
+    "job": 152921147954,
+    "visualMatches": 35,
+    "visualPairs": 36,
+    "domPairs": 168,
+    "geometryPairs": 36,
+    "failure": "en/publications",
+    "viewport": {
+      "width": 1280,
+      "height": 900
+    }
+  },
+  "core": {
+    "run": 49650914355,
+    "job": 152923137470,
+    "tests": 701,
+    "failed": 0,
+    "allFourJobsPassed": true
+  },
+  "criteria": {
+    "orders": [
+      "reference-first",
+      "candidate-first"
+    ],
+    "domPairsPerOrder": 168,
+    "geometryPairsPerOrder": 36,
+    "screenshotPairsPerOrder": 36,
+    "exactPngHash": true,
+    "pixelTolerance": 0,
+    "mask": "iframe-only",
+    "pointer": {
+      "x": 0,
+      "y": 0
+    },
+    "mismatchDiagnostic": "RGBA pixel count and bounding rectangle; no screenshot upload"
+  },
+  "hostedVerified": false,
+  "licenseRedistributionApproved": false,
+  "independentReview": "pending",
+  "result": null
+}
