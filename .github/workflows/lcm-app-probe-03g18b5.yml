@@ -1,0 +1,56 @@
+name: LCM 03G.18B.5 sandbox App probe
+on:
+  push:
+    branches: ['dev/03g18b5-app-probe']
+permissions:
+  contents: read
+concurrency:
+  group: lcm-app-probe-03g18b5
+  cancel-in-progress: false
+jobs:
+  offline-fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fetch the exact public sandbox revision (no credentials)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = guigrigoli-design/lcm-content-sandbox
+          test "$GITHUB_REPOSITORY_ID" = 1489289295
+          test "$GITHUB_REF" = refs/heads/dev/03g18b5-app-probe
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git init -q probe
+          git -C probe fetch --no-tags --depth=1 https://github.com/guigrigoli-design/lcm-content-sandbox.git "$GITHUB_SHA"
+          git -C probe checkout -q --detach FETCH_HEAD
+          test "$(git -C probe rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Offline fixtures (no API and no secrets)
+        run: python3 probe/scripts/lcm-app-probe-03g18b5.py --self-test
+  live-app-probe:
+    needs: offline-fixtures
+    if: >-
+      ${{ startsWith(github.event.head_commit.message, 'test(03g18b5): execute authorized credential probe') && github.repository == 'guigrigoli-design/lcm-content-sandbox' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: lcm-app-probe-03g18b5
+    steps:
+      - name: Fetch reviewed revision without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = guigrigoli-design/lcm-content-sandbox
+          test "$GITHUB_REPOSITORY_ID" = 1489289295
+          test "$GITHUB_REF" = refs/heads/dev/03g18b5-app-probe
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git init -q probe
+          git -C probe fetch --no-tags --depth=1 https://github.com/guigrigoli-design/lcm-content-sandbox.git "$GITHUB_SHA"
+          git -C probe checkout -q --detach FETCH_HEAD
+          test "$(git -C probe rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Scoped App authentication and synthetic proposal
+        env:
+          LCM_APP_PROBE_PRIVATE_KEY: ${{ secrets.LCM_APP_PROBE_PRIVATE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${LCM_APP_PROBE_PRIVATE_KEY:-}"
+          python3 probe/scripts/lcm-app-probe-03g18b5.py
