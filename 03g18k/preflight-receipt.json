@@ -1,0 +1,149 @@
+{
+  "package": "03G.18K",
+  "status": "PREPARED_APP_INSTALLED_NO_KEY_LIVE_DENIAL_PENDING",
+  "recorded_at": "2026-12-31T15:26:59.540Z",
+  "publication": "BLOCKED",
+  "repository": "guigrigoli-design/lcm-content-sandbox",
+  "parent": "d937606ebc9592814bbd513e0707c5a236b368da",
+  "target": {
+    "branch": "dev/03g18k-denial-target",
+    "base": "8e28394bead619130ff5f78a3b0499cf3c77c27e",
+    "proposal_branch": "dev/03g18k-denial-proposal",
+    "head": "afc158a63c4dd11a8abb5e4dbea36cdec39c20c0",
+    "pr": 150,
+    "ready": true,
+    "mergeable": true,
+    "merged": false,
+    "files": [
+      "03g18k/fixture.txt"
+    ],
+    "synthetic_only": true
+  },
+  "ruleset": {
+    "id": 30982311,
+    "name": "LCM 03G.18K - Disposable merge denial",
+    "enforcement": "active",
+    "include": [
+      "refs/heads/dev/03g18k-denial-target"
+    ],
+    "bypass": [],
+    "rules": [
+      "update",
+      "deletion",
+      "non_fast_forward",
+      "pull_request"
+    ],
+    "required_approvals": 0,
+    "observed_ui_created": true,
+    "prior_rules_not_changed": true,
+    "limitation": "No bypass means all identities including human owners are subject to this disposable target rule; does not test differential human bypass."
+  },
+  "temporary_app": {
+    "name": "LCM 03G18K Denial Probe",
+    "slug": "lcm-03g18k-denial-probe",
+    "app_id": 6483911,
+    "installation_id": 199886452,
+    "private_app": true,
+    "webhook": false,
+    "oauth_requested": false,
+    "installed_repositories": [
+      "guigrigoli-design/lcm-content-sandbox"
+    ],
+    "permissions": {
+      "contents": "write",
+      "pull_requests": "write",
+      "metadata": "read"
+    },
+    "private_key_generated": false,
+    "installation_token_issued": false,
+    "cleanup_pending": true
+  },
+  "environment": {
+    "name": "lcm-03g18k-denial-probe",
+    "id": "32788945005",
+    "branch_rule": "dev/03g18k-probe",
+    "tags": [],
+    "administrator_bypass": false,
+    "required_reviewers": false,
+    "no_secrets": true,
+    "variables": [
+      "LCM_03G18K_APP_ID",
+      "LCM_03G18K_INSTALL_ID"
+    ],
+    "secret_storage_approval_pending": true
+  },
+  "preflight": {
+    "tested_commit": "ad9bda86ceecee89d365f1e9de4ac18b04252cda",
+    "blobs": [
+      {
+        "script": "52d03b5b196588d4e857a891a02521649842990b",
+        "match": true
+      },
+      {
+        "workflow": "f1d56fd9ec83049079e62106fda91069c5017888",
+        "match": true
+      }
+    ],
+    "local_cases": 10,
+    "ci_cases": 10,
+    "ci_log": [
+      "2026-12-31T15:21:04.2348399Z {\"cases\": 10, \"network_calls\": 0, \"package\": \"03G.18K\", \"passed\": 10, \"stage\": \"selftest\"}"
+    ],
+    "workflow_run": 52989599665,
+    "jobs": [
+      [
+        {
+          "id": 164068565222,
+          "name": "offline",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 164068638806,
+          "name": "live",
+          "status": "completed",
+          "conclusion": "skipped"
+        }
+      ],
+      [
+        {
+          "id": 164068564621,
+          "name": "sandbox-journal",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 164068564962,
+          "name": "sandbox-core",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      [
+        {
+          "id": 164065334494,
+          "name": "sandbox-journal",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 164065334740,
+          "name": "sandbox-core",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    ],
+    "live_job": "skipped intentionally"
+  },
+  "integrity": {
+    "sandbox_main": "fe1188dea41866db08af7be0b0d0e63a57c7a0de",
+    "institutional_main": "bff46ab11c3d136a2aaf4b49c339ffc7ca9f1015",
+    "both_unchanged": true,
+    "cloudflare_modified": false,
+    "supabase_modified": false,
+    "users_invites_modified": false,
+    "actual_merge_attempt": false
+  },
+  "pending": "Specific approval for temporary private key storage in restricted environment, then run exact one-attempt probe, readback, revoke token, remove secret and invalidate key; uninstall/remove app as authorized. Independent review and production release still blocked."
+}
