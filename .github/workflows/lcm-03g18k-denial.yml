@@ -1,0 +1,48 @@
+name: LCM 03G.18K temporary App protected-branch denial
+on:
+  push:
+    branches: ['dev/03g18k-probe']
+permissions:
+  contents: read
+concurrency:
+  group: lcm-03g18k-disposable-negative-probe
+  cancel-in-progress: false
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exact checkout and local-only fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = guigrigoli-design/lcm-content-sandbox
+          test "$GITHUB_REPOSITORY_ID" = 1489289295
+          test "$GITHUB_REF" = refs/heads/dev/03g18k-probe
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 03g18k/negative_merge_probe.py --self-test
+  live:
+    needs: offline
+    if: >-
+      ${{ github.repository == 'guigrigoli-design/lcm-content-sandbox' && github.run_attempt == 1 && startsWith(github.event.head_commit.message, 'test(03g18k): execute authorized one-time denial probe') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: lcm-03g18k-denial-probe
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: One authorized negative attempt and readback
+        env:
+          LCM_03G18K_PRIVATE_KEY: ${{ secrets.LCM_03G18K_PRIVATE_KEY }}
+          LCM_03G18K_APP_ID: ${{ vars.LCM_03G18K_APP_ID }}
+          LCM_03G18K_INSTALL_ID: ${{ vars.LCM_03G18K_INSTALL_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -n "${LCM_03G18K_PRIVATE_KEY:-}"
+          python3 03g18k/negative_merge_probe.py
