@@ -1,0 +1,196 @@
+{
+  "package": "03G.18G",
+  "status": "SYNTHETIC_PR_MERGE_ARTIFACT_LINK_PREVIEW_PROMOTION_ROLLBACK_VERIFIED",
+  "execution_local_date": "2026-12-30",
+  "receipt_date_local": "2026-12-31",
+  "timezone": "America/New_York",
+  "scope": {
+    "repository": "guigrigoli-design/lcm-content-sandbox",
+    "worker": "lcm-release-sandbox",
+    "synthetic_data_only": true,
+    "institutional_main_merge": false,
+    "sandbox_main_merge": false,
+    "institutional_dev_modified": false,
+    "institutional_prod_modified": false,
+    "supabase_writes": 0,
+    "users_changed": false,
+    "invites_changed": false,
+    "new_cloudflare_credential": false,
+    "cloudflare_worker_uploads": 0,
+    "cloudflare_sandbox_only_traffic_operations": 2
+  },
+  "prior_api_attestation": {
+    "repo": "guigrigoli-design/lcm-content-sandbox",
+    "commit": "a21604e7e56e565507a95264b37eec5ecc0bcb1f",
+    "blob": "63c251ccf74a104804ed657c42ca2e26592831f5",
+    "run": 52897535546,
+    "raw_bytes_matched": true,
+    "credential_closed": true
+  },
+  "github": {
+    "proposal": {
+      "type": "SYNTHETIC_FIXTURE_ONLY",
+      "pr": 149,
+      "base": "dev/03g18g-rehearsal-base",
+      "head": "dev/03g18g-rehearsal-proposal",
+      "base_sha": "fd28e1987b99965446378ce759eea5b08e5271fc",
+      "head_sha": "260589a20c91a4f7b8d18309d3610a76b00ba584",
+      "merge_sha": "13ad4746c4051ed46cf5fdc61cac1923c1361d6a",
+      "merge_method": "merge",
+      "merged": true,
+      "files": [
+        "03g18g/worker.mjs"
+      ],
+      "change": "baseline-v1 -> candidate-v2 only",
+      "actual_human_independent_reviews_observed": 0,
+      "technical_merge_only": true,
+      "formal_editorial_approval": false,
+      "app_identity_used": false
+    },
+    "ci": {
+      "specific_runs": [
+        {
+          "id": 52902832173,
+          "job": 163781485383,
+          "stage": "baseline",
+          "record": {
+            "marker": "baseline-v1",
+            "bytes": 819,
+            "sha256": "918984a0bd822f6b456ca69980d944a625f68331ec25dc0bf135369941347280",
+            "gitBlob": "529665177e9d4d3b3ac20b1a2cd9b17041f6b2dd",
+            "workerVersion": "ab49ab34-ff16-492a-9ef1-a4c2a56393f1",
+            "sourceCommit": "fd28e1987b99965446378ce759eea5b08e5271fc",
+            "production": false
+          }
+        },
+        {
+          "id": 52902856131,
+          "job": 163781568585,
+          "stage": "candidate",
+          "record": {
+            "marker": "candidate-v2",
+            "bytes": 820,
+            "sha256": "c47b9a429908f66bc51f2df1f07a76486f430fe289c92b3b663f4ff3462ec765",
+            "gitBlob": "780e69f07052b056842a6d8ac8107f68f263b2c0",
+            "workerVersion": "41158c47-7a88-4b24-aebe-84c22213e434",
+            "sourceCommit": "260589a20c91a4f7b8d18309d3610a76b00ba584",
+            "production": false
+          }
+        },
+        {
+          "id": 52902874090,
+          "job": 163781627743,
+          "stage": "pr",
+          "record": {
+            "marker": "candidate-v2",
+            "bytes": 820,
+            "sha256": "c47b9a429908f66bc51f2df1f07a76486f430fe289c92b3b663f4ff3462ec765",
+            "gitBlob": "780e69f07052b056842a6d8ac8107f68f263b2c0",
+            "workerVersion": "41158c47-7a88-4b24-aebe-84c22213e434",
+            "sourceCommit": "260589a20c91a4f7b8d18309d3610a76b00ba584",
+            "production": false
+          }
+        },
+        {
+          "id": 52903165974,
+          "job": 163782573568,
+          "stage": "merged",
+          "record": {
+            "marker": "candidate-v2",
+            "bytes": 820,
+            "sha256": "c47b9a429908f66bc51f2df1f07a76486f430fe289c92b3b663f4ff3462ec765",
+            "gitBlob": "780e69f07052b056842a6d8ac8107f68f263b2c0",
+            "workerVersion": "41158c47-7a88-4b24-aebe-84c22213e434",
+            "sourceCommit": "13ad4746c4051ed46cf5fdc61cac1923c1361d6a",
+            "production": false
+          }
+        }
+      ],
+      "all_four_success": true,
+      "general_runs_confirmed_success": [
+        52902853968,
+        52902832153,
+        52902856208,
+        52903165954
+      ],
+      "verified_build_bytes_match_prior_raw_api": true,
+      "merge_tree_same_as_proposal": true
+    },
+    "protected_refs_after": {
+      "sandbox_main": "fe1188dea41866db08af7be0b0d0e63a57c7a0de",
+      "institutional_main": "bff46ab11c3d136a2aaf4b49c339ffc7ca9f1015",
+      "both_preserved": true
+    },
+    "previous_probe_pr": {
+      "number": 148,
+      "head": "dev/03g18b5-app-proposal-52683115630-1",
+      "base": "main",
+      "merged": false,
+      "draft": true,
+      "state": "open",
+      "merge_commit_sha": "16e58ae825e2698e8e8de227bf5a3a8e1b81dabc"
+    }
+  },
+  "cloudflare": {
+    "host": "lcm-release-sandbox.guigrigoli.workers.dev",
+    "baseline_uuid": "ab49ab34-ff16-492a-9ef1-a4c2a56393f1",
+    "candidate_uuid": "41158c47-7a88-4b24-aebe-84c22213e434",
+    "both_full_uuids_reconfirmed_by_ui_clipboard": true,
+    "artifact_reuse": "Existing immutable and previously API-attested version; no duplicate upload. CI derived same module bytes from actual candidate and merged commit.",
+    "observations": [
+      {
+        "stage": "initial",
+        "baseline_traffic": 100,
+        "candidate_traffic": 0,
+        "health_marker": "baseline-v1"
+      },
+      {
+        "stage": "protected_preview",
+        "anonymous_login_required": true,
+        "authenticated_preview_health_marker": "candidate-v2",
+        "baseline_health_after_preview": "baseline-v1",
+        "actual_account_member_session": true
+      },
+      {
+        "stage": "promoted",
+        "utc": "2026-12-31T04:44:03Z",
+        "message": "03G18G PR149 13ad4746 sandbox promote",
+        "baseline_traffic": 0,
+        "candidate_traffic": 100,
+        "health_marker": "candidate-v2"
+      },
+      {
+        "stage": "rollback",
+        "utc": "2026-12-31T04:44:43Z",
+        "message": "03G18G PR149 13ad4746 restore baseline",
+        "baseline_traffic": 100,
+        "candidate_traffic": 0,
+        "health_marker": "baseline-v1"
+      }
+    ],
+    "promotion_to_rollback_seconds": 40,
+    "post_state": "BASELINE_RESTORED",
+    "all_sampled_payloads": {
+      "environment": "synthetic-release-sandbox",
+      "content": "FICTITIOUS_ONLY",
+      "production": false
+    },
+    "rollout_events_confirmed_in_dashboard": true
+  },
+  "release_gate": "PUBLICATION_BLOCKED",
+  "remaining": [
+    "DEDICATED_OPERATIONAL_APP_AND_MERGE_DENIAL",
+    "EFFECTIVE_PROTECTION_AND_INSTITUTIONAL_APPROVAL_POLICY",
+    "ACTIVE_PROPOSAL_AND_HUMAN_INDEPENDENT_REVIEW",
+    "AUTOMATED_DISTRIBUTED_IDEMPOTENCY_AND_FAILURE_RECONCILIATION",
+    "CANDIDATE_SPECIFIC_PRODUCTION_AUTHORIZATION"
+  ],
+  "limitations": [
+    "Actual merge was to a disposable branch, not a protected institutional main; no formal human approval was produced or bypassed.",
+    "The candidate was already uploaded; no newly uploaded version or fresh API readback during this rehearsal. Prior raw API evidence is linked by immutable UUID and content digest.",
+    "Promotion and rollback were manually controlled from the Cloudflare Dashboard; endpoint observations are samples, not an exhaustive traffic audit.",
+    "No independently authenticated unauthorized preview identity was tested.",
+    "No full runtime metadata, distributed atomicity or automated replay recovery proven. No Supabase or real publication action performed.",
+    "Production and DEV preservation is based on bounded actions and branch comparisons; no full new production audit performed."
+  ]
+}
