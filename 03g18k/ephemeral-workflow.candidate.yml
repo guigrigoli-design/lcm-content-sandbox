@@ -1,0 +1,49 @@
+# CANDIDATE ONLY: deliberately outside .github/workflows; do not activate without authorization.
+name: LCM 03G.18K ephemeral Actions token denial
+on:
+  push:
+    branches: ['dev/03g18k-probe']
+permissions:
+  contents: read
+concurrency:
+  group: lcm-03g18k-disposable-negative-probe
+  cancel-in-progress: false
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check scope and run offline fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = guigrigoli-design/lcm-content-sandbox
+          test "$GITHUB_REPOSITORY_ID" = 1489289295
+          test "$GITHUB_REF" = refs/heads/dev/03g18k-probe
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 03g18k/ephemeral_negative_merge_probe.py --self-test
+  live:
+    needs: offline
+    if: >-
+      ${{ github.repository == 'guigrigoli-design/lcm-content-sandbox' && github.run_attempt == 1 && github.event.head_commit.message == 'test(03g18k): execute authorized one-time ephemeral denial probe' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: lcm-03g18k-denial-probe
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Single synthetic protected-branch negative attempt and readback
+        env:
+          LCM_03G18K_JOB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 03g18k/ephemeral_negative_merge_probe.py
