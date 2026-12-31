@@ -1,0 +1,21 @@
+name: LCM 03G.18J observation reconciliation
+on:
+  push:
+    branches: [dev/03g18j-reconciliation]
+    paths: ['03g18j/reconcile.cjs','03g18j/reconcile.test.cjs','03g18j/observed-github.json','.github/workflows/lcm-03g18j-reconciliation.yml']
+permissions:
+  contents: read
+jobs:
+  reconciliation:
+    if: github.repository == 'guigrigoli-design/lcm-content-sandbox' && github.ref == 'refs/heads/dev/03g18j-reconciliation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Read-only contracts and regression
+        run: node --test 03g18j/reconcile.test.cjs 03g18i/recovery.test.cjs 03g18g/fixture.test.mjs
