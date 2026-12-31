@@ -1,0 +1,181 @@
+{
+  "package": "03G.18F.1",
+  "status": "RAW_API_MODULE_BYTES_VERIFIED_TEMPORARY_CREDENTIAL_REVOKED_AND_REMOVED",
+  "date_local": "2026-12-30",
+  "timezone": "America/New_York",
+  "source_attestation": {
+    "repository": "guigrigoli-design/lcm-eceme",
+    "commit": "60b92db3e142a1157b2976a1731de7461733e39b",
+    "receipt_blob": "c5f57b3ec617e9e7a7dcdd66d9e2e4275cc5ef8d",
+    "method": "existing version editor UTF-8 comparison (03G.18F), supplemented by independently retrieved API module bytes (03G.18F.1)"
+  },
+  "execution": {
+    "repository": "guigrigoli-design/lcm-content-sandbox",
+    "branch": "dev/03g18f1-api-readback",
+    "workflow_commit": "4a51ff91c0b3e9d23052d709f500cbbcb19d65f4",
+    "workflow_blob": "a84b33a6d4654a1bca8e5fa7264505473d876e06",
+    "trigger_commit": "c46d960a8c00ad1bc93228d983f03e2678022a0c",
+    "run_id": 52897535546,
+    "job_id": 163764175139,
+    "run_conclusion": "success",
+    "selftest_positive": 1,
+    "selftest_negative": 10,
+    "ci": [
+      {
+        "id": 52897535546,
+        "name": "LCM 03G.18F.1 isolated API readback",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 52897535411,
+        "name": "LCM sandbox isolated checks",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "jobs": [
+      {
+        "id": 163764175139,
+        "name": "readback",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "readback": {
+    "include": "modules",
+    "method": "GET",
+    "requests": 2,
+    "result": "RAW_API_MODULE_BYTES_VERIFIED",
+    "source_commit": "60b92db3e142a1157b2976a1731de7461733e39b",
+    "versions": [
+      {
+        "byte_length": 819,
+        "created_on_utc": "2026-12-30T00:05:17Z",
+        "exact_digest_match": true,
+        "git_blob": "529665177e9d4d3b3ac20b1a2cd9b17041f6b2dd",
+        "http_status": 200,
+        "id": "ab49ab34-ff16-492a-9ef1-a4c2a56393f1",
+        "main_module": "worker.js",
+        "metadata_inventory": {
+          "assets_present": false,
+          "bindings_present": false,
+          "containers_present": false,
+          "env_present": false,
+          "package_dependencies_present": false
+        },
+        "module_count": 1,
+        "module_type": "application/javascript+module",
+        "number": 2,
+        "role": "baseline",
+        "sha256": "918984a0bd822f6b456ca69980d944a625f68331ec25dc0bf135369941347280",
+        "source": "not_reported_or_other"
+      },
+      {
+        "byte_length": 820,
+        "created_on_utc": "2026-12-30T00:06:44Z",
+        "exact_digest_match": true,
+        "git_blob": "780e69f07052b056842a6d8ac8107f68f263b2c0",
+        "http_status": 200,
+        "id": "41158c47-7a88-4b24-aebe-84c22213e434",
+        "main_module": "worker.js",
+        "metadata_inventory": {
+          "assets_present": false,
+          "bindings_present": false,
+          "containers_present": false,
+          "env_present": false,
+          "package_dependencies_present": false
+        },
+        "module_count": 1,
+        "module_type": "application/javascript+module",
+        "number": 3,
+        "role": "candidate",
+        "sha256": "c47b9a429908f66bc51f2df1f07a76486f430fe289c92b3b663f4ff3462ec765",
+        "source": "not_reported_or_other"
+      }
+    ],
+    "worker": "lcm-release-sandbox",
+    "writes": 0
+  },
+  "credential": {
+    "temporary": true,
+    "token_name": "LCM 03G.18F.1 - sandbox source readback temporary",
+    "scope_worker": "lcm-release-sandbox",
+    "sole_permission": "Individual Workers Content Read-Only",
+    "valid_from_utc": "2026-12-31T03:44:00Z",
+    "expires_utc": "2026-12-31T05:44:00Z",
+    "issue_utc_observed": "2026-12-31T03:55:14Z",
+    "ip_restriction": "none; ephemeral GitHub-hosted runner; sole Worker content-read scope and short TTL",
+    "environment": "lcm-cf-readback-03g18f1",
+    "environment_id": "32735606788",
+    "allowed_branch": "dev/03g18f1-api-readback",
+    "allowed_tags": 0,
+    "admin_bypass_disabled": true,
+    "secret_name": "LCM_CF_READBACK_TOKEN",
+    "token_revoked_cloudflare_ui": true,
+    "token_absent_after_deletion": true,
+    "existing_dev_prod_scoped_tokens_retained": true,
+    "secret_removal_confirmed_github_ui": true,
+    "auxiliary_variable_removal_confirmed_github_ui": true,
+    "environment_has_no_secrets": true,
+    "environment_has_no_variables": true,
+    "environment_retained_with_restriction": true,
+    "reconfirmation_required_for_cleanup": true,
+    "credential_value_in_receipt": false
+  },
+  "post_run": {
+    "sandbox_traffic": {
+      "baseline": 100,
+      "candidate": 0,
+      "baseline_prefix": "ab49ab34",
+      "candidate_prefix": "41158c47",
+      "observed_in_sandbox_worker_dashboard": true
+    },
+    "github_refs_unchanged": [
+      {
+        "status": "identical",
+        "base": "fe1188dea41866db08af7be0b0d0e63a57c7a0de",
+        "head": "main"
+      },
+      {
+        "status": "identical",
+        "base": "bff46ab11c3d136a2aaf4b49c339ffc7ca9f1015",
+        "head": "main"
+      },
+      {
+        "status": "identical",
+        "base": "60b92db3e142a1157b2976a1731de7461733e39b",
+        "head": "dev/03g18f-source-attestation"
+      },
+      {
+        "status": "identical",
+        "base": "c46d960a8c00ad1bc93228d983f03e2678022a0c",
+        "head": "dev/03g18f1-api-readback"
+      }
+    ],
+    "cloudflare_worker_config_writes": 0,
+    "cloudflare_traffic_changes": 0,
+    "supabase_writes": 0,
+    "institutional_dev_changes": false,
+    "institutional_prod_changes": false,
+    "users_changed": false,
+    "invites_changed": false,
+    "main_merge": false
+  },
+  "limitations": [
+    "Version source value not reported or not within the allowlist; prior UI attests Dashboard source.",
+    "API response did not report the selected optional metadata fields; their absence in this response does not constitute an audit of all runtime bindings, configuration or compiled bytecode.",
+    "No independent human reviewer; API retrieval is a distinct verification method, not a substitute for institutional independent review.",
+    "No effective cross-worker authorization test executed, because no other Worker is in scope.",
+    "Scope of production unchanged is based on operation restriction and main ref verification; no full production audit repeated."
+  ],
+  "release_gate": "PUBLICATION_BLOCKED",
+  "pending": [
+    "INTEGRATED_LIVE_RELEASE_REHEARSAL",
+    "OPERATIONAL_APP_AND_MERGE_DENIAL",
+    "EFFECTIVE_PROTECTION",
+    "ACTIVE_PROPOSAL_AND_INDEPENDENT_REVIEW",
+    "SPECIFIC_PRODUCTION_AUTHORIZATION"
+  ]
+}
