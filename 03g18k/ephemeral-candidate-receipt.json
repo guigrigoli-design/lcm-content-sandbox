@@ -1,0 +1,47 @@
+{
+  "package": "03G.18K",
+  "date": "2026-12-31",
+  "status": "EPHEMERAL_TOKEN_CANDIDATE_PREPARED_NOT_ACTIVATED",
+  "parent": "d3e92c7101f35313c13b4897c50b2bfdcd9f8737",
+  "script": {
+    "path": "03g18k/ephemeral_negative_merge_probe.py",
+    "blob": "e1807296d14a16e9cfa42ab3702d020494c86673",
+    "local_fixture_cases": 14,
+    "passed": 14,
+    "network_calls": 0
+  },
+  "workflow": {
+    "path": "03g18k/ephemeral-workflow.candidate.yml",
+    "blob": "05195fd7f5029242bb97084d8d3b3b66868ed1a5",
+    "yaml_parse_valid": true,
+    "active": false,
+    "runner_branch": "dev/03g18k-probe",
+    "live_permissions": {
+      "contents": "write",
+      "pull-requests": "read"
+    },
+    "token_type": "GitHub Actions generated GITHUB_TOKEN",
+    "credential_storage": "none; per-job managed token",
+    "only_target": "PR 150 in sandbox on refs/heads/dev/03g18k-denial-target",
+    "run_attempt": 1
+  },
+  "sources": [
+    "https://docs.github.com/en/actions/concepts/security/github_token",
+    "https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax",
+    "https://docs.github.com/en/rest/pulls/pulls#merge-a-pull-request",
+    "https://docs.github.com/en/rest/repos/rules#get-rules-for-a-branch"
+  ],
+  "live_test": {
+    "activated": false,
+    "executed": false,
+    "merge_attempts": 0,
+    "rule_denial_attributable_from_real_request": false,
+    "formal_review": false
+  },
+  "limitations": [
+    "A built-in Actions installation token is not the deleted custom App identity, nor a substitute for a human reviewer.",
+    "Readback and token scope endpoints must be verified live before any PUT; if an endpoint denies access the test aborts.",
+    "Job permissions cover the sandbox repository, not only one branch; transport allowlist and target rules enforce test scope, and no production repository is targeted."
+  ],
+  "next": "Obtain authorization for changing the actor to the ephemeral built-in job token and activate exactly once; verify preserved rules and refs before live execution; do not merge or promote."
+}
