@@ -1,0 +1,157 @@
+name: LCM 03G.18F.1 isolated API readback
+on:
+  push:
+    branches:
+      - dev/03g18f1-api-readback
+    paths:
+      - '03g18f1/execute-readback.txt'
+permissions: {}
+concurrency:
+  group: lcm-03g18f1-readback
+  cancel-in-progress: false
+jobs:
+  readback:
+    if: github.repository == 'guigrigoli-design/lcm-content-sandbox' && github.ref == 'refs/heads/dev/03g18f1-api-readback'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: lcm-cf-readback-03g18f1
+    steps:
+      - name: Verify two immutable Worker versions (GET only)
+        shell: bash
+        env:
+          LCM_CF_READBACK_TOKEN: ${{ secrets.LCM_CF_READBACK_TOKEN }}
+          LCM_CF_ACCOUNT_ID: ${{ vars.LCM_CF_ACCOUNT_ID }}
+        run: |
+          python3 - --live <<'PY'
+          import base64, copy, datetime as dt, hashlib, json, os, re, sys, urllib.error, urllib.request
+          
+          WORKER = "lcm-release-sandbox"
+          VERSIONS = [
+              {"role":"baseline","id":"ab49ab34-ff16-492a-9ef1-a4c2a56393f1","created":"2026-12-30T00:05:17Z","length":819,"sha256":"918984a0bd822f6b456ca69980d944a625f68331ec25dc0bf135369941347280","git_blob":"529665177e9d4d3b3ac20b1a2cd9b17041f6b2dd"},
+              {"role":"candidate","id":"41158c47-7a88-4b24-aebe-84c22213e434","created":"2026-12-30T00:06:44Z","length":820,"sha256":"c47b9a429908f66bc51f2df1f07a76486f430fe289c92b3b663f4ff3462ec765","git_blob":"780e69f07052b056842a6d8ac8107f68f263b2c0"},
+          ]
+          
+          class Rejected(Exception):
+              pass
+          
+          def need(condition, code):
+              if not condition:
+                  raise Rejected(code)
+          
+          def utc_second(value):
+              need(isinstance(value, str), "created_on_missing")
+              try:
+                  parsed = dt.datetime.fromisoformat(value.replace("Z","+00:00"))
+              except ValueError:
+                  raise Rejected("created_on_invalid") from None
+              need(parsed.tzinfo is not None, "created_on_invalid")
+              return parsed.astimezone(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00","Z")
+          
+          def verify(payload, expected):
+              need(isinstance(payload, dict) and payload.get("success") is True and not payload.get("errors"), "api_unsuccessful")
+              version = payload.get("result")
+              need(isinstance(version, dict), "result_missing")
+              need(version.get("id") == expected["id"], "version_id_mismatch")
+              need(utc_second(version.get("created_on")) == expected["created"], "created_on_mismatch")
+              need(version.get("main_module") == "worker.js", "main_module_mismatch")
+              modules = version.get("modules")
+              need(isinstance(modules, list) and len(modules) == 1, "module_inventory_mismatch")
+              module = modules[0]
+              need(isinstance(module, dict) and module.get("name") == "worker.js", "module_name_mismatch")
+              need(module.get("content_type") == "application/javascript+module", "module_type_mismatch")
+              encoded = module.get("content_base64")
+              need(isinstance(encoded, str) and len(encoded) <= 10000, "module_content_missing_or_oversize")
+              try:
+                  raw = base64.b64decode(encoded, validate=True)
+              except Exception:
+                  raise Rejected("module_base64_invalid") from None
+              need(base64.b64encode(raw).decode("ascii") == encoded, "module_base64_noncanonical")
+              need(len(raw) == expected["length"], "byte_length_mismatch")
+              digest = hashlib.sha256(raw).hexdigest()
+              need(digest == expected["sha256"], "sha256_mismatch")
+              blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+              need(blob == expected["git_blob"], "git_blob_mismatch")
+              count = version.get("number")
+              need(type(count) is int and count >= 1, "version_number_missing")
+              source = version.get("source")
+              safe_source = source if source in ("dashboard","api","wrangler","other","terraform","Dashboard") else "not_reported_or_other"
+              metadata = {}
+              for k in ("bindings","env","assets","package_dependencies","containers"):
+                  if k in version:
+                      v = version[k]
+                      metadata[k+"_present"] = True
+                      metadata[k+"_count"] = len(v) if isinstance(v,(list,dict)) else None
+                  else:
+                      metadata[k+"_present"] = False
+              return {"role":expected["role"],"id":expected["id"],"created_on_utc":expected["created"],"number":count,"source":safe_source,"main_module":"worker.js","module_type":"application/javascript+module","module_count":1,"byte_length":len(raw),"sha256":digest,"git_blob":blob,"exact_digest_match":True,"metadata_inventory":metadata}
+          
+          def selftest():
+              raw = b"synthetic test\n"
+              e = {"role":"test","id":"test-version","created":"2026-12-30T00:05:17Z","length":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+              p = {"success":True,"errors":[],"result":{"id":e["id"],"created_on":e["created"],"main_module":"worker.js","modules":[{"name":"worker.js","content_type":"application/javascript+module","content_base64":base64.b64encode(raw).decode()}],"number":1,"source":"dashboard"}}
+              need(verify(p,e)["exact_digest_match"],"selftest_positive")
+              failures = [
+                  ("version_id_mismatch", lambda q:q["result"].update(id="wrong")),
+                  ("created_on_mismatch", lambda q:q["result"].update(created_on="2026-12-30T00:06:17Z")),
+                  ("module_inventory_mismatch", lambda q:q["result"]["modules"].append(q["result"]["modules"][0])),
+                  ("module_inventory_mismatch", lambda q:q["result"].pop("modules")),
+                  ("module_base64_invalid", lambda q:q["result"]["modules"][0].update(content_base64="!!!")),
+                  ("sha256_mismatch", lambda q:q["result"]["modules"][0].update(content_base64=base64.b64encode(b"synthetic tesT\n").decode())),
+                  ("module_type_mismatch", lambda q:q["result"]["modules"][0].update(content_type="text/plain")),
+                  ("main_module_mismatch", lambda q:q["result"].update(main_module="other.js")),
+                  ("api_unsuccessful", lambda q:q.update(success=False)),
+                  ("version_number_missing", lambda q:q["result"].pop("number")),
+              ]
+              for code, mutate in failures:
+                  q = copy.deepcopy(p)
+                  mutate(q)
+                  try:
+                      verify(q,e)
+                  except Rejected as exc:
+                      need(str(exc)==code,"selftest_wrong_rejection")
+                  else:
+                      raise Rejected("selftest_failed_to_reject")
+              print("SELFTEST_OK: 1 positive, 10 negative")
+          
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  raise Rejected("redirect_rejected")
+          
+          def live():
+              account = os.environ.get("LCM_CF_ACCOUNT_ID","")
+              token = os.environ.pop("LCM_CF_READBACK_TOKEN","")
+              need(re.fullmatch(r"[0-9a-f]{32}",account) is not None,"account_id_invalid")
+              need(bool(token) and "\r" not in token and "\n" not in token,"credential_missing_or_invalid")
+              opener = urllib.request.build_opener(NoRedirect())
+              records = []
+              for expected in VERSIONS:
+                  url = "https://api.cloudflare.com/client/v4/accounts/"+account+"/workers/workers/"+WORKER+"/versions/"+expected["id"]+"?include=modules"
+                  req = urllib.request.Request(url, headers={"Authorization":"Bearer "+token,"Accept":"application/json"},method="GET")
+                  try:
+                      with opener.open(req, timeout=30) as response:
+                          need(response.status==200,"http_status_not_200")
+                          body = response.read(1000001)
+                          need(len(body)<=1000000,"response_too_large")
+                  except urllib.error.HTTPError as exc:
+                      raise Rejected("http_status_"+str(exc.code)) from None
+                  try:
+                      payload = json.loads(body)
+                  except Exception:
+                      raise Rejected("json_invalid") from None
+                  record = verify(payload,expected)
+                  record["http_status"] = 200
+                  records.append(record)
+                  print("VERIFIED "+expected["role"])
+              print("LCM_03G18F1_RECEIPT "+json.dumps({"worker":WORKER,"method":"GET","include":"modules","source_commit":"60b92db3e142a1157b2976a1731de7461733e39b","versions":records,"result":"RAW_API_MODULE_BYTES_VERIFIED","requests":2,"writes":0},sort_keys=True,separators=(",",":")))
+          
+          try:
+              selftest()
+              if "--live" in sys.argv:
+                  live()
+          except Rejected as exc:
+              print("FAIL_CLOSED: "+str(exc),file=sys.stderr)
+              sys.exit(1)
+          except Exception as exc:
+              print("FAIL_CLOSED: "+type(exc).__name__,file=sys.stderr)
+              sys.exit(1)
+          PY
