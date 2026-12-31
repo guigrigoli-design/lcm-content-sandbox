@@ -1,5 +1,5 @@
 // 03G.18B isolated rollback fixture. No external resources, credentials or institutional data.
-const version = "baseline-v1";
+const version = "candidate-v2";
 export default {
   async fetch(request) {
     const path = new URL(request.url).pathname;
