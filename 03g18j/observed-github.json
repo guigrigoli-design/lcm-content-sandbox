@@ -1,0 +1,78 @@
+{
+  "kind": "LIVE_CONNECTOR_READ_ONLY_OBSERVATION",
+  "observed_at": "2026-12-31T15:09:28.617Z",
+  "repository": "guigrigoli-design/lcm-content-sandbox",
+  "merge": {
+    "pr": {
+      "number": 149,
+      "base": "dev/03g18g-rehearsal-base",
+      "base_sha": "fd28e1987b99965446378ce759eea5b08e5271fc",
+      "head": "dev/03g18g-rehearsal-proposal",
+      "head_sha": "260589a20c91a4f7b8d18309d3610a76b00ba584",
+      "head_repo_full_name": "guigrigoli-design/lcm-content-sandbox",
+      "draft": false,
+      "merged": true,
+      "state": "closed",
+      "merge_commit_sha": "13ad4746c4051ed46cf5fdc61cac1923c1361d6a",
+      "changed_files": 1
+    },
+    "proposalComparison": {
+      "base": "260589a20c91a4f7b8d18309d3610a76b00ba584",
+      "head": "13ad4746c4051ed46cf5fdc61cac1923c1361d6a",
+      "status": "ahead",
+      "ahead_by": 1,
+      "behind_by": 0,
+      "merge_base": "260589a20c91a4f7b8d18309d3610a76b00ba584",
+      "files": []
+    },
+    "baseComparison": {
+      "base": "fd28e1987b99965446378ce759eea5b08e5271fc",
+      "head": "13ad4746c4051ed46cf5fdc61cac1923c1361d6a",
+      "status": "ahead",
+      "ahead_by": 2,
+      "behind_by": 0,
+      "merge_base": "fd28e1987b99965446378ce759eea5b08e5271fc",
+      "files": [
+        {
+          "filename": "03g18g/worker.mjs",
+          "status": "modified",
+          "changes": 2
+        }
+      ]
+    },
+    "mergedFile": {
+      "sha": "780e69f07052b056842a6d8ac8107f68f263b2c0",
+      "content": "// 03G.18B isolated rollback fixture. No external resources, credentials or institutional data.\nconst version = \"candidate-v2\";\nexport default {\n  async fetch(request) {\n    const path = new URL(request.url).pathname;\n    const headers = {\"Content-Type\":\"application/json; charset=utf-8\",\"Cache-Control\":\"no-store\",\"X-Content-Type-Options\":\"nosniff\",\"X-LCM-Sandbox-Version\":version};\n    if (request.method !== \"GET\") return new Response(JSON.stringify({error:\"method_not_allowed\"}), {status:405,headers:{...headers,Allow:\"GET\"}});\n    if (path !== \"/\" && path !== \"/health\") return new Response(JSON.stringify({error:\"not_found\"}), {status:404,headers});\n    return new Response(JSON.stringify({environment:\"synthetic-release-sandbox\",version,content:\"FICTITIOUS_ONLY\",production:false}), {status:200,headers});\n  }\n};\n"
+    },
+    "proposalFile": {
+      "sha": "780e69f07052b056842a6d8ac8107f68f263b2c0",
+      "content": "// 03G.18B isolated rollback fixture. No external resources, credentials or institutional data.\nconst version = \"candidate-v2\";\nexport default {\n  async fetch(request) {\n    const path = new URL(request.url).pathname;\n    const headers = {\"Content-Type\":\"application/json; charset=utf-8\",\"Cache-Control\":\"no-store\",\"X-Content-Type-Options\":\"nosniff\",\"X-LCM-Sandbox-Version\":version};\n    if (request.method !== \"GET\") return new Response(JSON.stringify({error:\"method_not_allowed\"}), {status:405,headers:{...headers,Allow:\"GET\"}});\n    if (path !== \"/\" && path !== \"/health\") return new Response(JSON.stringify({error:\"not_found\"}), {status:404,headers});\n    return new Response(JSON.stringify({environment:\"synthetic-release-sandbox\",version,content:\"FICTITIOUS_ONLY\",production:false}), {status:200,headers});\n  }\n};\n"
+    },
+    "reviews": 0
+  },
+  "control": {
+    "number": 148,
+    "base": "main",
+    "base_sha": "fe1188dea41866db08af7be0b0d0e63a57c7a0de",
+    "head": "dev/03g18b5-app-proposal-52683115630-1",
+    "head_sha": "64de761ebc621b44fd45154126d444b4c60d864a",
+    "head_repo_full_name": "guigrigoli-design/lcm-content-sandbox",
+    "draft": true,
+    "merged": false,
+    "state": "open",
+    "merge_commit_sha": "16e58ae825e2698e8e8de227bf5a3a8e1b81dabc",
+    "changed_files": 1
+  },
+  "publicHealth": {
+    "url": "https://lcm-release-sandbox.guigrigoli.workers.dev/health",
+    "method": "browser page observation",
+    "body": {
+      "environment": "synthetic-release-sandbox",
+      "version": "baseline-v1",
+      "content": "FICTITIOUS_ONLY",
+      "production": false
+    }
+  },
+  "cloudflareFreshApiRead": false,
+  "publication": "BLOCKED"
+}
