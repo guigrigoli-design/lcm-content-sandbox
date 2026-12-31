@@ -1,0 +1,29 @@
+name: LCM 03G.18G synthetic artifact linkage
+on:
+  push:
+    branches: [dev/03g18g-rehearsal-base, dev/03g18g-rehearsal-proposal]
+    paths: ['03g18g/worker.mjs', '03g18g/fixture.test.mjs']
+  pull_request:
+    branches: [dev/03g18g-rehearsal-base]
+    paths: ['03g18g/worker.mjs']
+permissions:
+  contents: read
+jobs:
+  fixture:
+    if: github.repository == 'guigrigoli-design/lcm-content-sandbox' && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == 'guigrigoli-design/lcm-content-sandbox' && github.event.pull_request.head.ref == 'dev/03g18g-rehearsal-proposal'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Check immutable fixture artifact and behavior
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CHECKED_COMMIT="$(git rev-parse HEAD)"
+          if [[ "$GITHUB_REF" == refs/heads/dev/03g18g-rehearsal-proposal || "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            export EXPECTED_MARKER=candidate-v2
+          fi
+          node --test 03g18g/fixture.test.mjs
