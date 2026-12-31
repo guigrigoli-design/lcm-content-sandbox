@@ -1,0 +1,88 @@
+{
+  "package": "03G.18H",
+  "kind": "read_only_ruleset_observation",
+  "status": "CONFIGURATION_OBSERVED_NOT_ENFORCEMENT_TESTED",
+  "observed_at": "2026-12-31T07:14:44.084Z",
+  "source": "Authenticated GitHub repository ruleset UI; expanded peer-review and automated-verification sections.",
+  "parent_receipt": "99e1b6ba834399b4e9f22ce9733fd8d8ad1cdb76",
+  "repositories": [
+    {
+      "repository": "guigrigoli-design/lcm-eceme",
+      "visible_rulesets": [
+        {
+          "id": 29071390,
+          "name": "LCM - Main Protection",
+          "active": true,
+          "target": "default branch (main)",
+          "restrictions": [
+            "deletion",
+            "force push",
+            "pull request required",
+            "status checks required"
+          ],
+          "required_approvals": 0,
+          "dismiss_stale_approvals": true,
+          "conversation_resolution_required": true,
+          "checks": [
+            "core",
+            "browser"
+          ],
+          "checks_provider": "GitHub Actions"
+        }
+      ]
+    },
+    {
+      "repository": "guigrigoli-design/lcm-content-sandbox",
+      "visible_rulesets": [
+        {
+          "id": 29074589,
+          "name": "LCM Sandbox - Human Merge Only",
+          "active": true,
+          "target": "default branch",
+          "restriction": "Only users with bypass permission can update matching refs."
+        },
+        {
+          "id": 29073036,
+          "name": "LCM Sandbox - Main Protection",
+          "active": true,
+          "target": "default branch (main)",
+          "restrictions": [
+            "deletion",
+            "force push",
+            "pull request required",
+            "status checks required"
+          ],
+          "required_approvals": 0,
+          "dismiss_stale_approvals": true,
+          "conversation_resolution_required": true,
+          "require_up_to_date": true,
+          "checks": [
+            "sandbox-core",
+            "sandbox-journal"
+          ],
+          "checks_provider": "GitHub Actions"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Ruleset names and visible active settings do not establish actual enforcement or identity of bypass actors.",
+    "Classic branch protection and bypass actor details not independently inspected in this observation.",
+    "No negative merge attempt, no independent human review, no policy change, no production promotion."
+  ],
+  "scope": {
+    "institutional_settings_modified": false,
+    "sandbox_settings_modified": false,
+    "main_ref_modified": false,
+    "supabase_modified": false,
+    "cloudflare_modified": false,
+    "credentials_created": false
+  },
+  "decision": "PUBLICATION_BLOCKED",
+  "next": [
+    "Validate narrowly scoped automation identity and deny unauthorized merge without endangering main.",
+    "Formal human independent review of an active immutable proposal.",
+    "Automated distributed idempotence and failure recovery testing.",
+    "Specific approval before production publication."
+  ]
+}
