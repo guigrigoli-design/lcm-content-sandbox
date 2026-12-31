@@ -1,0 +1,89 @@
+{
+  "package": "03G.18I",
+  "status": "ISOLATED_RECOVERY_CI_PASSED",
+  "publication": "PUBLICATION_BLOCKED",
+  "recorded_at": "2026-12-31T15:04:25.684Z",
+  "scope": "Synthetic-only local processes with two SQLite databases in temporary directories, repeated on GitHub Actions. No GitHub/Cloudflare live mutation adapter.",
+  "parent": "d02eb2a3cf61a519300c67d793a4f2cc2e36c40f",
+  "tested_commit": "4d8c2c91e0f80624feeafcf4ed7d7bb3729fb016",
+  "code": {
+    "recovery": {
+      "path": "03g18i/recovery.cjs",
+      "blob": "aec9e6fa6775fbb93aa91d62ea0304a7e19d94c8",
+      "sha256": "9551f8c1fcded8a5232b4537c685c0c31e94b78561fb129a57b4a7f87dca17e8"
+    },
+    "tests": {
+      "path": "03g18i/recovery.test.cjs",
+      "blob": "369c780f59df425472a5c7184d1e026c55dc8eac",
+      "sha256": "50fcc50cd61b264b1d58fd2530a5bf24dd59cd60e0f2c03717898a8eed517717"
+    }
+  },
+  "local": {
+    "node": "24.24.0",
+    "new_tests": 24,
+    "passed": 24,
+    "failed": 0
+  },
+  "ci": {
+    "recovery_run": 52986898162,
+    "recovery_job": 164059531193,
+    "conclusion": "success",
+    "tests": 31,
+    "passed": 31,
+    "failed": 0,
+    "regression_tests": 7,
+    "log_readback": [
+      "2026-12-31T15:03:12.8484408Z LCM_03G18G_FIXTURE {\"marker\":\"candidate-v2\",\"bytes\":820,\"sha256\":\"c47b9a429908f66bc51f2df1f07a76486f430fe289c92b3b663f4ff3462ec765\",\"gitBlob\":\"780e69f07052b056842a6d8ac8107f68f263b2c0\",\"workerVersion\":\"41158c47-7a88-4b24-aebe-84c22213e434\",\"sourceCommit\":null,\"production\":false}",
+      "2026-12-31T15:03:17.4253067Z ℹ tests 31",
+      "2026-12-31T15:03:17.4254897Z ℹ pass 31",
+      "2026-12-31T15:03:17.4255572Z ℹ fail 0"
+    ],
+    "general_run": 52986898062,
+    "general_jobs": [
+      {
+        "name": "sandbox-core",
+        "id": 164059530750,
+        "conclusion": "success"
+      },
+      {
+        "name": "sandbox-journal",
+        "id": 164059531010,
+        "conclusion": "success"
+      }
+    ],
+    "runner_warning": "checkout@v4 and setup-node@v4 declare Node 20; runner forced Node 24. Nonblocking on observed run."
+  },
+  "scenarios": {
+    "stages": [
+      "merge",
+      "upload",
+      "promote",
+      "rollback"
+    ],
+    "interruption_cases": 12,
+    "interruption_points": [
+      "after durable intent, before effect",
+      "after provider transaction, before readback",
+      "after readback, before journal confirmation"
+    ],
+    "concurrent_duplicate_cases": 4,
+    "concurrent_processes_per_case": 5,
+    "other_cases": 8,
+    "invariant": "One fixture effect and two audit events per completed stage; ultimately baseline-v1. Confirmed effects are not re-executed. Missing evidence without explicitly enabled fixture-only replay remains reconciliation_required."
+  },
+  "limitations": [
+    "Two local databases do not establish real distributed atomicity. The fixture provider guarantees atomic effect plus unique key; real GitHub/Cloudflare API semantics have not been validated.",
+    "The fixture uses a fixed synthetic release and marker, not an independent human-approved immutable active proposal or live API artifacts. Process exit tests are not power-loss tests.",
+    "No real negative merge test; prior disposable App deleted; new operational identity requires scope and credential lifecycle authorization.",
+    "No automatic production recovery, live rollout, proof of real provider idempotence, or human independent review."
+  ],
+  "integrity": {
+    "sandbox_main": "fe1188dea41866db08af7be0b0d0e63a57c7a0de",
+    "institutional_main": "bff46ab11c3d136a2aaf4b49c339ffc7ca9f1015",
+    "main_refs_unchanged": true,
+    "cloudflare_modified": false,
+    "supabase_modified": false,
+    "users_or_invites_modified": false,
+    "credentials_created": false
+  }
+}
