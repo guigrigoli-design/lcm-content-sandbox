@@ -1,0 +1,123 @@
+{
+  "package": "03G.18J",
+  "status": "READ_ONLY_CONTRACT_CI_PASSED_LIVE_GITHUB_AND_HEALTH_OBSERVED",
+  "recorded_at": "2026-12-31T15:12:40.637Z",
+  "release_gate": "PUBLICATION_BLOCKED",
+  "base": "b9dc3745f44e7047c47aff7f033e15eebb401048",
+  "tested_commit": "2f711304eb2f462ef643e026cb5ed9a202752fce",
+  "files": [
+    {
+      "name": "reconcile.cjs",
+      "match": true,
+      "blob": "4bbf4d297809e6c0e6dfac22a19f35ad115698ad"
+    },
+    {
+      "name": "reconcile.test.cjs",
+      "match": true,
+      "blob": "d321b0d6683c1ed60058de9314e9cfd575b7b3ec"
+    },
+    {
+      "name": "observed-github.json",
+      "match": true,
+      "blob": "53d2cdaa68e40656022f682aad0c441242e3f955"
+    }
+  ],
+  "local": {
+    "new_tests": 44,
+    "passed": 44,
+    "failed": 0
+  },
+  "ci": {
+    "run": 52988195438,
+    "job": 164063855490,
+    "tests": 75,
+    "passed": 75,
+    "failed": 0,
+    "regression_tests": 31,
+    "log": [
+      "2026-12-31T15:11:53.1615101Z ℹ tests 75",
+      "2026-12-31T15:11:53.1615646Z ℹ pass 75",
+      "2026-12-31T15:11:53.1615912Z ℹ fail 0",
+      "2026-12-31T15:11:53.5125167Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/"
+    ],
+    "general_run": 52988195254,
+    "job_results": [
+      [
+        {
+          "id": 164063855490,
+          "name": "reconciliation",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      [
+        {
+          "id": 164063854915,
+          "name": "sandbox-core",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 164063855418,
+          "name": "sandbox-journal",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    ]
+  },
+  "live_read": {
+    "github": {
+      "pr149_merged": true,
+      "head": "260589a20c91a4f7b8d18309d3610a76b00ba584",
+      "merge": "13ad4746c4051ed46cf5fdc61cac1923c1361d6a",
+      "target": "dev/03g18g-rehearsal-base",
+      "comparison_proposal_merge_files": 0,
+      "comparison_base_merge_files": 1,
+      "blob": "780e69f07052b056842a6d8ac8107f68f263b2c0",
+      "independent_reviews": 0,
+      "pr148": {
+        "draft": true,
+        "merged": false,
+        "base": "main"
+      }
+    },
+    "cloudflare": {
+      "public_health_observed": {
+        "url": "https://lcm-release-sandbox.guigrigoli.workers.dev/health",
+        "method": "browser page observation",
+        "body": {
+          "environment": "synthetic-release-sandbox",
+          "version": "baseline-v1",
+          "content": "FICTITIOUS_ONLY",
+          "production": false
+        }
+      },
+      "raw_api_read": false,
+      "traffic_allocation_not_reverified": true
+    }
+  },
+  "references": [
+    "https://docs.github.com/en/rest/pulls/pulls",
+    "https://developers.cloudflare.com/api/workers/versions/methods/get/",
+    "https://developers.cloudflare.com/api/workers/deployments/methods/list/",
+    "https://developers.cloudflare.com/api/workers/deployments/methods/create/"
+  ],
+  "limits": [
+    "No transport or mutation capability; normalized GitHub evidence is a point-in-time capture; Cloudflare version/deployment envelopes tested using local mocks. Health sample does not prove active deployment UUIDs or full traffic distribution.",
+    "Without previously acknowledged deployment ID, even matching desired traffic cannot prove causality; freeze retries.",
+    "No live negative merge request sent. No operational App or credentials created. The previous App was deleted.",
+    "No real independent reviewer or production publication authorization. The read-only contract is not itself a production service."
+  ],
+  "integrity": {
+    "sandbox_main": "fe1188dea41866db08af7be0b0d0e63a57c7a0de",
+    "institutional_main": "bff46ab11c3d136a2aaf4b49c339ffc7ca9f1015",
+    "main_refs_unchanged": true,
+    "github_rulesets_modified": false,
+    "cloudflare_modified": false,
+    "supabase_modified": false,
+    "users_invites_modified": false,
+    "credentials_created": false
+  },
+  "next_gate": "Explicitly authorize disposable sandbox-only App, secure credential storage/lifecycle, and separate disposable target protection with no bypass; real negative endpoint test must avoid main."
+}
