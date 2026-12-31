@@ -1,0 +1,1 @@
+Authorized isolated readback of two immutable synthetic Worker versions. No writes or traffic changes.
