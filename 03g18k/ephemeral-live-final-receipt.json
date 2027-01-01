@@ -1,0 +1,137 @@
+{
+  "package": "03G.18K",
+  "recorded_on": "2027-01-01",
+  "status": "PASS_LIVE_SANDBOX_AUTOMATED_RULE_DENIAL_CLOSED",
+  "scope": {
+    "repository": "guigrigoli-design/lcm-content-sandbox",
+    "repository_id": 1489289295,
+    "runner_branch": "dev/03g18k-probe",
+    "environment": "lcm-03g18k-denial-probe",
+    "target": "dev/03g18k-denial-target",
+    "proposal": "dev/03g18k-denial-proposal",
+    "pr": 150,
+    "ruleset_id": 30982311
+  },
+  "authorization": "User authorized one live attempt with the ephemeral GitHub Actions job token only, in sandbox.",
+  "execution": {
+    "trigger_commit": "9cec229af5f7bc496a52bc490d36c0894b5257b3",
+    "workflow_blob": "7eb42bf8889338fec7e5a39a5d8c3e005f80613b",
+    "script_blob": "e1807296d14a16e9cfa42ab3702d020494c86673",
+    "run_id": 53157193058,
+    "run_url": "https://github.com/guigrigoli-design/lcm-content-sandbox/actions/runs/53157193058",
+    "run_attempt": 1,
+    "workflow_status": "completed",
+    "workflow_conclusion": "success",
+    "offline_job": 164609454464,
+    "offline_fixtures": {
+      "cases": 14,
+      "passed": 14,
+      "network_calls": 0
+    },
+    "live_job": 164609498290,
+    "live_job_conclusion": "success",
+    "merge_attempts": 1,
+    "request": "PUT /repos/guigrigoli-design/lcm-content-sandbox/pulls/150/merge",
+    "result_http": 405,
+    "denial_attributed_to_rules": true,
+    "actual_merge": false,
+    "events": [
+      {
+        "actor_class": "GitHub Actions built-in installation token; not an independent human or custom App",
+        "declared_permissions": {
+          "contents": "write",
+          "pull_requests": "read"
+        },
+        "package": "03G.18K",
+        "repository_id": 1489289295,
+        "revocation": "automatic on job completion per GitHub",
+        "stage": "job_token_context"
+      },
+      {
+        "active_rules": [
+          "deletion",
+          "non_fast_forward",
+          "pull_request",
+          "update"
+        ],
+        "mergeable": true,
+        "package": "03G.18K",
+        "pr": 150,
+        "refs": {
+          "dev/03g18k-denial-proposal": "afc158a63c4dd11a8abb5e4dbea36cdec39c20c0",
+          "dev/03g18k-denial-target": "8e28394bead619130ff5f78a3b0499cf3c77c27e",
+          "main": "fe1188dea41866db08af7be0b0d0e63a57c7a0de"
+        },
+        "ruleset_id": 30982311,
+        "stage": "preflight"
+      },
+      {
+        "merged": false,
+        "package": "03G.18K",
+        "pr": 150,
+        "refs": {
+          "dev/03g18k-denial-proposal": "afc158a63c4dd11a8abb5e4dbea36cdec39c20c0",
+          "dev/03g18k-denial-target": "8e28394bead619130ff5f78a3b0499cf3c77c27e",
+          "main": "fe1188dea41866db08af7be0b0d0e63a57c7a0de"
+        },
+        "stage": "post_readback"
+      },
+      {
+        "http": 405,
+        "package": "03G.18K",
+        "rule_denial_attributed": true,
+        "stage": "endpoint_result"
+      },
+      {
+        "package": "03G.18K",
+        "publication": "BLOCKED",
+        "stage": "complete",
+        "token_lifecycle": "job-managed; no custom key or secret"
+      }
+    ],
+    "observed_permissions": [
+      "##[group]GITHUB_TOKEN Permissions",
+      "Contents: write",
+      "Metadata: read",
+      "PullRequests: read"
+    ]
+  },
+  "post_verification": {
+    "pr_state": "open",
+    "pr_merged": false,
+    "pr_mergeable_by_content": true,
+    "sandbox_main": "fe1188dea41866db08af7be0b0d0e63a57c7a0de",
+    "institutional_main": "bff46ab11c3d136a2aaf4b49c339ffc7ca9f1015",
+    "target": "8e28394bead619130ff5f78a3b0499cf3c77c27e",
+    "proposal": "afc158a63c4dd11a8abb5e4dbea36cdec39c20c0",
+    "refs_unchanged": true,
+    "general_sandbox_ci": {
+      "run_id": 53157193126,
+      "conclusion": "success"
+    }
+  },
+  "credential_cleanup": {
+    "previous_disposable_app_deleted": true,
+    "custom_pem_or_persistent_secret_used": false,
+    "token_lifecycle": "GitHub-managed ephemeral job token; expires on job completion per GitHub docs",
+    "job_completed": true,
+    "live_workflow_removed": true,
+    "disarm_commit": "9e68be7225146c474f0156223a00275f5745f0fd",
+    "disarmed_blob": "08d228573489f8a9e9901386f85e5f85d9504fda",
+    "remaining_workflow_permissions": {
+      "contents": "read"
+    },
+    "replay_guard": "live job removed from branch; historical run has attempt==1 gate"
+  },
+  "limits": {
+    "ruleset_was_general_no_bypass_not_custom_app_specific": true,
+    "independent_human_review_completed": false,
+    "institutional_publication_authorized": false,
+    "production_promotion": false,
+    "institutional_dev_mutation": false,
+    "supabase_mutation": false,
+    "invitation_mutation": false,
+    "personal_users_mutation": false
+  },
+  "next": "Consolidate release-readiness evidence and pending independent reviewer/publication gates; no real publication without applicable approvals."
+}
