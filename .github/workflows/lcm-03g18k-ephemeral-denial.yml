@@ -1,4 +1,4 @@
-# Activated on isolated branch with user authorization; live path gated to exact one-time trigger.
+# Authenticated probe executed once and closed; only read-only offline checks remain.
 name: LCM 03G.18K ephemeral Actions token denial
 on:
   push:
@@ -25,25 +25,3 @@ jobs:
           test "$GITHUB_REF" = refs/heads/dev/03g18k-probe
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python3 03g18k/ephemeral_negative_merge_probe.py --self-test
-  live:
-    needs: offline
-    if: >-
-      ${{ github.repository == 'guigrigoli-design/lcm-content-sandbox' && github.run_attempt == 1 && github.event.head_commit.message == 'test(03g18k): execute authorized one-time ephemeral denial probe' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    environment: lcm-03g18k-denial-probe
-    permissions:
-      contents: write
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Single synthetic protected-branch negative attempt and readback
-        env:
-          LCM_03G18K_JOB_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          python3 03g18k/ephemeral_negative_merge_probe.py
